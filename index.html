@@ -56,7 +56,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header class="band"><div class="wrap">
-  <h1>Kernels: twelve UI parts, no glue attached</h1>
+  <h1>Kernels: fourteen UI parts, no glue attached</h1>
   <p class="intro">Every control from Slice Lab, the SSL channel strip and the practice tracker, plus ideas from openflowfm/widgets, rebuilt as single-file parts. Each one only holds its own value and reports what happened. What that value does is up to whatever device you build.</p>
   <div class="filters" role="group" aria-label="Filter kernels">
     <button aria-pressed="true" data-f="all">All kernels</button><button aria-pressed="false" data-f="turn">Turn and slide</button><button aria-pressed="false" data-f="press">Press and pick</button><button aria-pressed="false" data-f="show">Show</button>
@@ -125,12 +125,13 @@ leds.value  = -gainReduction();</code></pre>
   </ul>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
+<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script>
 <script>
 {
 const parts = [
@@ -150,12 +151,16 @@ const parts = [
   h:`<kernel-pad label="A01" sub="Kick" state="selected"></kernel-pad><kernel-pad label="A02" sub="Snare"></kernel-pad><kernel-pad label="A03" sub="Hat"></kernel-pad><kernel-pad label="A04" state="empty"></kernel-pad>`},
  {t:'kernel-dropzone',c:'press',from:'Slice Lab',d:'The red sample box. Click to choose a file or drop one on it. It hands you the file and shows its name.',
   h:`<kernel-dropzone style="width:100%"></kernel-dropzone>`},
+ {t:'kernel-chip',c:'press',from:'Slice Lab',d:'A small tag with an × to remove it, like the parts of a pattern on Slice Lab\'s Patterns page. The × sends a change event; whatever owns the chip decides what to delete.',
+  h:`<kernel-chip label="Drums · 14 hits"></kernel-chip><kernel-chip label="Bass · 5 notes"></kernel-chip><kernel-chip label="Chops (Track 2) · 8 hits"></kernel-chip><kernel-chip label="Read only" removable="false"></kernel-chip>`},
  {t:'kernel-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
   h:`<kernel-meter class="anim" label="L"></kernel-meter><kernel-meter class="anim" label="R"></kernel-meter><kernel-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></kernel-meter>`},
  {t:'kernel-leds',c:'show',from:'SSL strip · Clarion',d:'LED ladder with any steps and colours: gain reduction, a level bar, or with direction="dot" a balance stack where only the nearest LED lights (Clarion\'s 822 Hi Contour − 0 +).',
   h:`<kernel-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds><kernel-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></kernel-leds><kernel-leds class="anim-dot" label="Hi contour" direction="dot" steps="1,0,-1" colors="#45c46a,#e8a33a,#e0453c"></kernel-leds>`},
  {t:'kernel-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
   h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
+ {t:'kernel-steps',c:'show',from:'Slice Lab',d:'A strip of steps showing which ones have a hit, grouped in fours, with an optional playhead. Slice Lab\'s Patterns page shows each pattern this way.',
+  h:`<div style="display:grid;gap:16px"><kernel-steps class="anim-steps" label="Pattern 1" steps="1000100010001010"></kernel-steps><kernel-steps label="Pattern 4 · 32 steps" steps="10101010101010101011101100110110" style="--kernel-accent:#f0a020"></kernel-steps></div>`},
  {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Draws the peaks you give it, plus slice markers and a playhead. Click to seek.',
   h:`<kernel-waveform id="g-wave" position="0.3" style="width:100%"></kernel-waveform>`},
 ];
@@ -216,6 +221,7 @@ function idle() {
   document.querySelectorAll('.anim-gr').forEach((m, i) => m.value = -Math.abs(Math.sin(tt * 1.3 + i)) * (i ? 36 : 18));
   document.querySelectorAll('.anim-dot').forEach(m => m.value = Math.sin(tt * 0.9) * 1.4);
   document.querySelectorAll('.anim-att').forEach(m => m.value = 20 + 18 * Math.sin(tt * 1.7));
+  document.querySelectorAll('.anim-steps').forEach(m => { const p = Math.floor(tt * 4) % 16; if (m.position !== p) m.position = p; });
   requestAnimationFrame(idle);
 }
 idle();

@@ -1,6 +1,6 @@
 # Kernels
 
-Twelve standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
+Fourteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -21,15 +21,24 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-segmented | one of many (pills or tabs) | change |
 | kernel-pad | drum pad with lit edge, sends velocity | trigger, release |
 | kernel-dropzone | click/drop a file | file |
+| kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
+| kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
 | kernel-waveform | draws peaks, markers, playhead | seek |
 
 **Stepped selector knob** (from CrystalShift's LFO Target):
 `<kernel-knob label="Target" options="OFF|Detune|Wah"></kernel-knob>`. The value is the index, the readout
 shows the name, a dot marks each step, and events carry `detail.option` as well as `detail.value`.
 Double-click returns to the first option (or `default`).
+
+**Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
+sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
+`removable="false"` hides the ×.
+
+**Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
+One cell per character of `steps`, lit for `1`, grouped in fours; `position` outlines the step playing.
 
 **Rules every kernel follows:** `input` while moving, `change` on release; drag with Shift for fine control,
 wheel, arrow keys, double-click to reset; theme with `--kernel-*` CSS variables; set `.format = v => text`

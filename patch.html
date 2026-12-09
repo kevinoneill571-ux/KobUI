@@ -163,6 +163,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
+<script src="components/kernel-steps.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -272,6 +273,9 @@ const T = {
   bar:    { name: 'Bar', g: 'basic', html: '<kernel-bar label="Progress" data-unit="%" readout="30%" min="0" max="100" value="30" target="80" style="width:180px"></kernel-bar>',
             ins: ['value', 'target'], outs: [],
             write: (el, p, n) => { const v = num(el, 'min', 0) + n * (num(el, 'max', 1) - num(el, 'min', 0)); el.setAttribute(p, v); if (p === 'value' && el.dataset.unit) el.setAttribute('readout', Math.round(v) + el.dataset.unit); } },
+  steps:  { name: 'Step strip', g: 'basic', html: '<kernel-steps label="Pattern 1" steps="1000100010001010"></kernel-steps>',
+            ins: ['position'], outs: [],
+            write: (el, p, n) => { const k = el.steps.length; el.position = n <= 0 ? -1 : Math.min(k - 1, Math.floor(n * k)); } },
   wave:   { name: 'Waveform', g: 'basic', html: '<kernel-waveform position="0" style="width:240px;--height:80px"></kernel-waveform>',
             listen: ['seek'], ins: ['position'], outs: ['position'],
             init: el => { el.peaks = peaksOf(LOOP); el.markers = [0, .25, .5, .75]; },
@@ -480,6 +484,7 @@ const PRESETS = [
     { id: 'loop', type: 'seg', name: 'Loop', x: 0, y: 960, html: S('Loop off|Forward|Reverse|Alternating', 0) },
     { id: 'tune', type: 'field', name: 'Tune', x: 500, y: 950, html: F('Tune', -24, 24, 0, 'unit=" st"') },
     { id: 'level', type: 'field', name: 'Level', x: 700, y: 950, html: F('Level', 0, 100, 100, 'unit="%"') },
+    { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
   ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value']] },
 
   { key: 'ssl', name: 'SSL channel strip', short: 'SSL', note: 'GritStrip console channel', parts: [
