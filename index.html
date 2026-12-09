@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KornKob Parts</title>
+<meta name="claude:search" content="A catalogue of standalone audio-UI parts: knobs, faders, data fields, toggles, segmented selectors, an XY pad, drum pads, level meters, LED ladders, bars, a waveform and a sample drop box. Each part is live and shows the events it sends. Below the catalogue, a small sample-chopper device is built only from those parts and plays sound. Like a plugin parts bin or a UI kit for music software.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a workshop parts bin, plain and practical, every part on show and working.
+   IDEA: the drawers of an electronics parts catalogue: each part bolted to its own dark sample plate with its part number.
+   PICTURE: the grid of live plates is the picture; further down, one small device built only from those parts.
+   COLOUR and TYPE: chassis black plates, light bench ground, Slice Lab red and SSL amber as the only accents; Barlow Condensed + Barlow.
+   LAYOUT: modest title and filter, then the plate grid; then the assembled device beside its wiring; then the rules. */
+:root{color-scheme:light dark;--bg:light-dark(#f1f2f3,#0c0d0f);--ink:light-dark(#121315,#eceef0);--mute:light-dark(#5d636b,#9aa1a9);--line:light-dark(#d9dce0,#25282d);--card:light-dark(#fff,#15171a);
+--plate:#141619;--red:#e5203a;--amber:#e8a33d;--lego-font:Barlow,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:32px}h3{font-size:21px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:16px;border-top:6px solid var(--red)}
+.intro{max-width:68ch;color:var(--mute);margin:10px 0 0}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:20px}
+.filters button{font:600 15px Barlow,sans-serif;min-height:40px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters button:focus-visible,.copy:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;padding-top:8px}
+.part{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.plate{background:var(--plate);min-height:210px;padding:22px 18px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:center;position:relative}
+.plate::after{content:"";position:absolute;inset:8px;border:1px solid #ffffff0f;border-radius:6px;pointer-events:none}
+.info{padding:14px 16px 16px;display:grid;gap:6px;flex:1;align-content:start}
+.info .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tag{font:600 14px ui-monospace,Menlo,monospace;color:var(--red)}
+.from{font-size:13px;color:var(--mute);white-space:nowrap}
+.info p{margin:0;font-size:15px}
+.log{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--mute);background:var(--bg);border-radius:6px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log b{color:var(--ink);font-weight:600}
+.copy{justify-self:start;font:600 14px Barlow,sans-serif;min-height:36px;padding:0 12px;border-radius:6px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.part[hidden]{display:none}
+.dev{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:20px}
+.box{background:var(--plate);border-radius:14px;padding:18px;display:grid;gap:14px;box-shadow:0 20px 40px -24px #000a;color:#dadde1}
+.box .name{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font:700 20px "Barlow Condensed",sans-serif}
+.box .name small{font:500 13px Barlow,sans-serif;color:#8e959e}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 240px;max-width:330px;--size:100%}
+.knobs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mix{display:flex;gap:12px;align-items:flex-end;--length:130px}
+pre{overflow-x:auto;margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;font:13px/1.55 ui-monospace,Menlo,monospace}
+.side{display:grid;gap:12px}.side p{margin:0;color:var(--mute)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px;margin-top:18px;padding:0;list-style:none}
+.rules li{border-top:2px solid var(--ink);padding-top:10px}.rules li h3{margin-bottom:4px}.rules li p{margin:0;color:var(--mute);font-size:15px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.dev{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="band"><div class="wrap">
+  <h1>Lego box: twelve parts, no glue attached</h1>
+  <p class="intro">Every control from Slice Lab, the SSL channel strip and the practice tracker, plus ideas from openflowfm/widgets, rebuilt as single-file parts. Each one only holds its own value and reports what happened. What that value does is up to whatever device you build.</p>
+  <div class="filters" role="group" aria-label="Filter parts">
+    <button aria-pressed="true" data-f="all">All parts</button><button aria-pressed="false" data-f="turn">Turn and slide</button><button aria-pressed="false" data-f="press">Press and pick</button><button aria-pressed="false" data-f="show">Show</button>
+  </div>
+</div></header>
+
+<main>
+<section class="band" style="padding-top:8px"><div class="wrap grid" id="grid"></div></section>
+
+<section class="band" style="background:var(--card);border-block:1px solid var(--line)"><div class="wrap">
+  <h2>Snapped together: a sample chopper from eight kinds of parts</h2>
+  <p class="intro">None of these parts knows the others exist. The page wires them up with ordinary events: the pads play slices, the knobs shape the sound, and the meter and LEDs read the real output. Drop in your own sample or use the built-in drum loop.</p>
+  <div class="dev">
+    <div class="box" id="dev">
+      <div class="name">Chop box <small>built only from Lego parts</small></div>
+      <lego-dropzone id="d-file" placeholder="Built-in drum loop · click or drop your own"></lego-dropzone>
+      <lego-waveform id="d-wave" style="--height:110px"></lego-waveform>
+      <div class="row">
+        <lego-toggle id="d-play">Play</lego-toggle>
+        <lego-segmented id="d-slices" options="4 slices|8 slices" value="1"></lego-segmented>
+      </div>
+      <div class="row" style="align-items:flex-end">
+        <div class="pads" id="d-pads"></div>
+        <div class="knobs">
+          <lego-knob id="d-tempo" label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%"></lego-knob>
+          <lego-knob id="d-tone" label="Tone" min="0" max="1" value="1" style="--lego-accent:#4f8fd6"></lego-knob>
+          <lego-knob id="d-drive" label="Drive" min="-12" max="12" home="0" value="0" step="0.5" unit="dB" decimals="1"></lego-knob>
+        </div>
+        <div class="mix">
+          <lego-fader id="d-vol" label="Vol" min="-40" max="6" value="0" step="0.5" unit="" decimals="1" style="--length:130px"></lego-fader>
+          <lego-meter id="d-meter" label="Out" style="--length:150px"></lego-meter>
+          <lego-leds id="d-leds" label="GR" steps="-2,-4,-6,-9,-12" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>
+        </div>
+      </div>
+    </div>
+    <div class="side">
+      <p>The whole wiring is ordinary event listeners. Swap any part for another, and nothing else breaks.</p>
+<pre><code>pads.addEventListener('trigger', e =&gt;
+  playSlice(e.target.dataset.i, e.detail.velocity));
+
+tempo.addEventListener('input', e =&gt;
+  rate = e.detail.value / 100);
+
+vol.addEventListener('input', e =&gt;
+  out.gain.value = dbToGain(e.detail.value));
+
+file.addEventListener('file', async e =&gt;
+  load(await decode(e.detail.file)));
+
+// every frame: real level in, display out
+meter.value = levelDb();
+leds.value  = -gainReduction();</code></pre>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The rules every part follows</h2>
+  <ul class="rules">
+    <li><h3>One file, no imports</h3><p>Copy <code>lego-knob.js</code> into any project and add one script tag. It never loads anything else and never needs another part.</p></li>
+    <li><h3>Sealed styles</h3><p>Each part draws inside its own shadow DOM, so your app's CSS can't break it and its CSS can't leak out.</p></li>
+    <li><h3>Only its own value</h3><p>No shared state and no "active field" across parts. A part holds one value and forgets everything else.</p></li>
+    <li><h3>Talks in events</h3><p><code>input</code> while moving and <code>change</code> on release. Pads send <code>trigger</code>, waveforms send <code>seek</code>, drop boxes send <code>file</code>.</p></li>
+    <li><h3>Same hands everywhere</h3><p>Drag, Shift for fine, wheel, arrow keys, and double-click to reset. Every control is reachable by keyboard.</p></li>
+    <li><h3>Themed by variables</h3><p>Set <code>--lego-accent</code> or any <code>--lego-*</code> colour on a part or a whole panel to restyle it. Nothing else to override.</p></li>
+  </ul>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · Drum practice tracker (tempo track) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+
+<script src="components/lego-knob.js"></script><script src="components/lego-fader.js"></script><script src="components/lego-field.js"></script>
+<script src="components/lego-toggle.js"></script><script src="components/lego-segmented.js"></script><script src="components/lego-xypad.js"></script>
+<script src="components/lego-pad.js"></script><script src="components/lego-meter.js"></script><script src="components/lego-leds.js"></script>
+<script src="components/lego-bar.js"></script><script src="components/lego-waveform.js"></script><script src="components/lego-dropzone.js"></script>
+<script>
+{
+const parts = [
+ {t:'lego-knob',c:'turn',from:'SSL strip · Slice Lab',d:'Rotary value. Set home for bipolar or uneven halves, like the tempo dial: 25% to 100% to 200%.',
+  h:`<lego-knob label="Drive" min="0" max="10" value="3.5" decimals="1"></lego-knob><lego-knob label="Gain" min="-15" max="15" home="0" value="4" step="0.5" unit="dB" decimals="1"></lego-knob><lego-knob label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%" style="--lego-accent:#e5203a"></lego-knob>`},
+ {t:'lego-fader',c:'turn',from:'SSL strip',d:'Linear slider, vertical or horizontal. Drag the cap, or click the track to jump.',
+  h:`<lego-fader label="Level" min="-60" max="12" value="0" step="0.5" decimals="1" unit=" dB" style="--length:140px"></lego-fader><lego-fader label="Pan" orientation="horizontal" min="-1" max="1" home="0" value="0" style="--length:150px;--lego-accent:#4f8fd6"></lego-fader>`},
+ {t:'lego-field',c:'turn',from:'Slice Lab',d:'MPC-style data field. Drag, scroll or double-click to type. Give it choices and it becomes a dropdown.',
+  h:`<lego-field label="Start" min="0" max="48000" value="1200"></lego-field><lego-field label="Chop mode" choices="Manual|Threshold|Regions|BPM" value="1" style="--width:130px"></lego-field>`},
+ {t:'lego-xypad',c:'turn',from:'openflowfm/widgets',d:'Two values on one plane. A press jumps the handle to the pointer, then you drag it.',
+  h:`<lego-xypad label="Cutoff / Res" x="0.6" y="0.3"></lego-xypad>`},
+ {t:'lego-toggle',c:'press',from:'Slice Lab · openflowfm',d:'Pill button that latches, or momentary for actions. Three tones: pale, outline, solid.',
+  h:`<lego-toggle on>Link slices</lego-toggle><lego-toggle tone="outline" on>Bank A</lego-toggle><lego-toggle tone="solid" momentary>Export</lego-toggle>`},
+ {t:'lego-segmented',c:'press',from:'Slice Lab · SSL strip',d:'One of many. Joined pills, or bottom-bar tabs with a marker on the selected one.',
+  h:`<lego-segmented options="Manual|Threshold|BPM" value="0"></lego-segmented><lego-segmented variant="tabs" options="Chop|Pad|Process" value="1" style="width:100%"></lego-segmented>`},
+ {t:'lego-pad',c:'press',from:'Slice Lab',d:'Drum pad with a lit edge: red empty, yellow loaded, green selected. Sends velocity from where you hit it.',
+  h:`<lego-pad label="A01" sub="Kick" state="selected"></lego-pad><lego-pad label="A02" sub="Snare"></lego-pad><lego-pad label="A03" sub="Hat"></lego-pad><lego-pad label="A04" state="empty"></lego-pad>`},
+ {t:'lego-dropzone',c:'press',from:'Slice Lab',d:'The red sample box. Click to choose a file or drop one on it. It hands you the file and shows its name.',
+  h:`<lego-dropzone style="width:100%"></lego-dropzone>`},
+ {t:'lego-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
+  h:`<lego-meter class="anim" label="L"></lego-meter><lego-meter class="anim" label="R"></lego-meter><lego-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></lego-meter>`},
+ {t:'lego-leds',c:'show',from:'SSL strip',d:'LED ladder with any steps and colours. Used for compressor and gate gain reduction.',
+  h:`<lego-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds><lego-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></lego-leds>`},
+ {t:'lego-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
+  h:`<div style="display:grid;gap:22px;width:100%"><lego-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--lego-accent:#e5203a"></lego-bar><lego-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></lego-bar></div>`},
+ {t:'lego-waveform',c:'show',from:'Slice Lab',d:'Draws the peaks you give it, plus slice markers and a playhead. Click to seek.',
+  h:`<lego-waveform id="g-wave" position="0.3" style="width:100%"></lego-waveform>`},
+];
+const grid = document.getElementById('grid');
+grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.h}</div><div class="info">
+<div class="top"><span class="tag">&lt;${p.t}&gt;</span><span class="from">${p.from}</span></div><p>${p.d}</p>
+<div class="log" aria-live="off">Try it: events show here</div><button class="copy" data-i="${i}">Copy snippet</button></div></article>`).join('');
+
+/* event log per card */
+const short = d => Object.entries(d || {}).map(([k, v]) => `${k}: ${v instanceof File ? v.name : typeof v === 'number' ? +v.toFixed(3) : v}`).join(', ');
+grid.querySelectorAll('.part').forEach(card => {
+  const log = card.querySelector('.log');
+  ['input', 'change', 'trigger', 'release', 'press', 'seek', 'file'].forEach(t => card.addEventListener(t, e => {
+    if (!e.target.tagName.startsWith('LEGO-')) return;
+    log.innerHTML = `<b>${t}</b> ← ${e.target.tagName.toLowerCase()}`; log.append(' { ' + short(e.detail) + ' }');
+  }));
+});
+grid.addEventListener('click', e => {
+  const b = e.target.closest('.copy'); if (!b) return;
+  const p = parts[b.dataset.i];
+  const txt = `<script src="components/${p.t}.js"><\/script>\n` + p.h.replace(/ class="[^"]*"| id="[^"]*"/g, '').replace(/></g, '>\n<');
+  navigator.clipboard.writeText(txt).then(() => b.textContent = 'Copied', () => b.textContent = 'Copy blocked here').finally(() => setTimeout(() => b.textContent = 'Copy snippet', 1500));
+});
+document.querySelector('.filters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  grid.querySelectorAll('.part').forEach(c => c.hidden = b.dataset.f !== 'all' && c.dataset.c !== b.dataset.f);
+});
+
+/* ---------- a drum loop, synthesised so the demo has sound without a file ---------- */
+const peaksFrom = (d, n) => customElements.get('lego-waveform').peaksFrom(d, n);
+const SR = 44100, STEP = 0.3, PAT = 'KHSHKKSH';
+function drumLoop() {
+  const n = Math.round(SR * STEP * PAT.length), d = new Float32Array(n);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 * 2 - 1;
+  [...PAT].forEach((k, s) => {
+    const o = Math.round(s * STEP * SR); let ph = 0, prev = 0;
+    for (let i = 0; i < SR * STEP; i++) {
+      const t = i / SR; let v = 0;
+      if (k === 'K') { ph += 2 * Math.PI * (45 + 90 * Math.exp(-t * 30)) / SR; v = Math.sin(ph) * Math.exp(-t * 9) * .95; }
+      if (k === 'S') { ph += 2 * Math.PI * 190 / SR; v = (rnd() * .55 * Math.exp(-t * 16) + Math.sin(ph) * .4 * Math.exp(-t * 22)); }
+      if (k === 'H') { const r = rnd(); v = (r - prev) * .3 * Math.exp(-t * 45); prev = r; }
+      d[o + i] += v;
+    }
+  });
+  return d;
+}
+const loopData = drumLoop();
+document.getElementById('g-wave').peaks = peaksFrom(loopData, 300);
+document.getElementById('g-wave').markers = [0, .25, .5, .75];
+
+/* gentle motion for the display samples in the catalogue */
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tt = 0;
+function idle() {
+  tt += still ? .004 : .02;
+  document.querySelectorAll('.anim').forEach((m, i) => m.value = -18 + 14 * Math.sin(tt * 2 + i) * Math.abs(Math.sin(tt * 5.3 + i * 2)));
+  document.querySelectorAll('.anim-gr').forEach((m, i) => m.value = -Math.abs(Math.sin(tt * 1.3 + i)) * (i ? 36 : 18));
+  document.querySelectorAll('.anim-att').forEach(m => m.value = 20 + 18 * Math.sin(tt * 1.7));
+  requestAnimationFrame(idle);
+}
+idle();
+
+/* ---------- the assembled device: only events between parts ---------- */
+const $ = id => document.getElementById(id);
+const wave = $('d-wave'), padsEl = $('d-pads'), meter = $('d-meter'), leds = $('d-leds');
+let ctx, buf, out, tone, drive, analyser, data, count = 8, rate = 1, pos = 0, last = 0, playing = false;
+let samples = loopData, sr = SR;
+padsEl.innerHTML = Array.from({ length: 8 }, (_, i) => `<lego-pad data-i="${i}" label="A0${i + 1}"></lego-pad>`).join('');
+function layout() {
+  wave.peaks = peaksFrom(samples, 600);
+  wave.markers = Array.from({ length: count }, (_, i) => i / count);
+  padsEl.querySelectorAll('lego-pad').forEach((p, i) => { p.setAttribute('state', i < count ? 'loaded' : 'empty'); p.setAttribute('sub', i < count ? 'Slice ' + (i + 1) : 'Empty'); });
+}
+layout();
+function audio() {
+  if (ctx) return true;
+  try {
+    ctx = new AudioContext();
+    out = ctx.createGain(); tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 18000;
+    drive = ctx.createGain(); analyser = ctx.createAnalyser(); analyser.fftSize = 1024; data = new Float32Array(1024);
+    drive.connect(tone).connect(out).connect(analyser).connect(ctx.destination);
+    setBuf(); return true;
+  } catch { return false; }
+}
+function setBuf() { buf = ctx.createBuffer(1, samples.length, sr); buf.copyToChannel(samples, 0); }
+const dbGain = db => Math.pow(10, db / 20);
+function playSlice(i, vel = 100) {
+  if (i >= count || !audio()) return;
+  const len = buf.duration / count, s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vel / 127;
+  s.connect(g).connect(drive); s.start(0, i * len, len);
+  padsEl.children[i].flash();
+}
+padsEl.addEventListener('trigger', e => { const i = +e.target.dataset.i; pos = i / count; wave.setAttribute('position', pos); playSlice(i, e.detail.velocity); });
+$('d-tempo').addEventListener('input', e => rate = e.detail.value / 100);
+$('d-tone').addEventListener('input', e => { if (tone) tone.frequency.value = 200 * Math.pow(90, e.detail.value); });
+$('d-drive').addEventListener('input', e => { if (drive) drive.gain.value = dbGain(e.detail.value); });
+$('d-vol').addEventListener('input', e => { if (out) out.gain.value = dbGain(e.detail.value); });
+$('d-slices').addEventListener('change', e => { count = e.detail.value ? 8 : 4; layout(); });
+wave.addEventListener('seek', e => pos = e.detail.position);
+$('d-play').addEventListener('change', e => { playing = e.detail.on && audio(); last = performance.now(); if (playing && ctx.state === 'suspended') ctx.resume(); });
+$('d-file').addEventListener('file', async e => {
+  if (!audio()) return;
+  try {
+    const ab = await ctx.decodeAudioData(await e.detail.file.arrayBuffer());
+    samples = ab.getChannelData(0); sr = ab.sampleRate; setBuf(); pos = 0; layout();
+  } catch { $('d-file').setAttribute('name', 'Could not read that file'); }
+});
+function frame(now) {
+  if (playing) {
+    const dur = samples.length / sr / rate, prev = pos;
+    pos = (pos + (now - last) / 1000 / dur) % 1;
+    const a = Math.floor(prev * count), b = Math.floor(pos * count);
+    if (a !== b || pos < prev) playSlice(b, 110);
+    wave.setAttribute('position', pos);
+  }
+  last = now;
+  if (analyser) {
+    analyser.getFloatTimeDomainData(data);
+    let pk = 0; for (const v of data) pk = Math.max(pk, Math.abs(v));
+    const db = 20 * Math.log10(pk || 1e-6);
+    meter.value = db; leds.value = -Math.max(0, (db + 14) * .8);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>

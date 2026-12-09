@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KornKob Patch Bench</title>
+<meta name="claude:search" content="A patching canvas for audio UI parts with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kernels (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. Like a modular synth patch bay or a node editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a workbench tool, quiet and hands-on: the parts are the stars, the chrome stays out of the way.
+   IDEA: a modular synth patch bay: parts bolted to a dotted bench, coloured cables between sockets, Kernels as drawers of parts.
+   PICTURE: the empty bench, ready, with the parts drawers open on the left.
+   COLOUR and TYPE: chassis black bench (a hardware mood, same in both themes), Slice Lab red for actions, cable colours per socket; Barlow Condensed + Barlow.
+   LAYOUT: slim top bar, parts tray on the left (stacked on top on phones), bench fills the rest. */
+:root{color-scheme:dark;--bg:#0e0f11;--bench:#121417;--panel:#181a1e;--line:#2a2e35;--ink:#e6eaee;--mute:#8e959e;--red:#e5203a;--lego-font:Barlow,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+h1{font:700 24px/1 "Barlow Condensed",sans-serif;margin:0}
+button{font:600 14px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:36px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--mute)}button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar .hint{color:var(--mute);font-size:14px;flex:1 1 260px}
+.bar .acts{display:flex;gap:6px;flex-wrap:wrap}
+.main{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:0}
+.tray{border-right:1px solid var(--line);overflow:auto;padding:8px 10px 16px;background:var(--panel)}
+details{border-bottom:1px solid var(--line);padding:6px 0}
+summary{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;font:700 17px "Barlow Condensed",sans-serif;list-style:none;padding:0 4px;border-radius:6px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:0;height:0;border:5px solid transparent;border-left:7px solid var(--mute);transition:transform .15s;margin-right:-2px}
+details[open]>summary::before{transform:rotate(90deg) translateX(2px)}
+summary small{margin-left:auto;font:500 12px Barlow,sans-serif;color:var(--mute)}
+summary:focus-visible{outline:2px solid var(--red)}
+.list{display:grid;gap:5px;padding:4px 0 6px}
+.note{font-size:13px;color:var(--mute);margin:0 4px 4px}
+.chip{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;border-radius:6px;background:var(--bench);border:1px solid var(--line);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;font-weight:600;font-size:14px}
+.chip:hover{border-color:var(--mute)}.chip:focus-visible{outline:2px solid var(--red)}
+.chip small{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px;white-space:nowrap}
+.chip.all{background:color-mix(in srgb,var(--red) 16%,var(--bench));border-color:color-mix(in srgb,var(--red) 55%,transparent)}
+.chip.sound{border-left:3px solid #63e463}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.9;transform:translate(-50%,-50%);box-shadow:0 8px 20px #000a}
+.stage{position:relative;overflow:auto;background:var(--bench)}
+.canvas{position:relative;width:3600px;height:2600px;background:radial-gradient(circle,#ffffff14 1px,transparent 1.5px) 0 0/24px 24px}
+svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wire{fill:none;stroke-width:3.5;stroke-linecap:round;opacity:calc(.45 + .55 * var(--n,0));filter:drop-shadow(0 2px 2px #0008)}
+.wire.inv{stroke-dasharray:7 6}
+.hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+.hit:hover+.wire,.wire.sel{stroke-width:5.5}
+.mod{position:absolute;z-index:1;background:#1a1d21;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px -12px #000c;min-width:120px}
+.mod.sel{border-color:var(--red)}
+.mod.snd{background:#171d19;border-color:#2b3a2f}
+.mod.snd.sel{border-color:var(--red)}
+.hd{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-bottom:1px solid var(--line);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;font:600 13px Barlow,sans-serif;color:var(--ink)}
+.hd span{flex:1;white-space:nowrap}
+.hd small{color:var(--mute);font-weight:500;margin-left:6px}
+.hd button{min-height:26px;width:26px;padding:0;border:0;background:none;font-size:16px;color:var(--mute)}
+.hd button:hover{color:var(--ink)}
+.bd{display:grid;grid-template-columns:auto auto auto;align-items:center}
+.part{padding:12px 10px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;max-width:330px}
+.part lego-toggle.cur::part(button){box-shadow:0 0 0 2px #fff}
+.ins,.outs{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.port{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap}
+.port i{width:14px;height:14px;border-radius:50%;background:var(--bench);border:2.5px solid var(--c);flex:none;box-shadow:0 0 0 3px #1a1d21}
+.port.live i{background:var(--c)}
+.port.aud i{border-radius:3px;width:15px;height:15px}
+.wire.aud{stroke-width:5.5}
+.chip.fx{border-left:3px solid #7fd4ff}
+.mod.fx{background:#161b1f;border-color:#2a3640}.mod.fx.sel{border-color:var(--red)}
+.ins .port{margin-left:-8px}.outs .port{margin-right:-8px;flex-direction:row-reverse}
+.port:hover i,.port.target i{transform:scale(1.25)}
+.empty{position:absolute;left:32px;top:32px;max-width:460px;padding:20px 22px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);pointer-events:none}
+.empty button{pointer-events:auto;margin-top:12px}
+.empty b{color:var(--ink);display:block;font:700 22px "Barlow Condensed",sans-serif;margin-bottom:4px}
+.empty p{margin:6px 0 0}
+.menu{position:fixed;z-index:60;display:flex;gap:6px;padding:6px;border-radius:8px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px #000a}
+.menu[hidden]{display:none}
+.menu button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
+.toast.on{opacity:1}
+.cur-name{display:flex;align-items:baseline;gap:6px;color:var(--mute);font-weight:600;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.cur-name b{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.cur-name i{font-style:normal;color:#e5c049}
+#patches-btn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scrim{position:fixed;inset:0;z-index:80;background:#0008}
+.sheet{position:fixed;z-index:81;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--panel);border-left:1px solid var(--line);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;box-shadow:-20px 0 40px #0008}
+.scrim[hidden],.sheet[hidden]{display:none}
+.sh-hd{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh-hd h2{font:700 24px/1 "Barlow Condensed",sans-serif;margin:0;flex:1}
+.sh-save{padding:14px 16px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.sh-save label{font-size:13px;color:var(--mute)}
+.row2{display:flex;gap:6px}
+.row2 input{flex:1}
+.row2[hidden]{display:none}
+input[type=text]{font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--bench);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:0 10px}
+input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.store-note{font-size:13px;color:var(--mute);margin:0}
+.store-note.cloud{color:#7fd4ff}
+.lib{overflow:auto;padding:8px 16px 16px;display:grid;gap:8px;align-content:start}
+.pt{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bench);display:grid;gap:8px}
+.pt.on{border-color:#e5c049}
+.pt-top{display:flex;align-items:baseline;gap:8px}
+.pt-name{font-weight:700;font-size:16px;flex:1;overflow-wrap:anywhere}
+.pt-meta{font-size:13px;color:var(--mute)}
+.pt-acts{display:flex;gap:6px;flex-wrap:wrap}
+.pt-acts button{min-height:34px}
+.pt .warn{font-size:14px;color:var(--ink)}
+.lib-empty{color:var(--mute);border:1.5px dashed var(--line);border-radius:8px;padding:16px}
+.sh-ft{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line)}
+.sh-ft input[type=file]{display:none}
+.tray-hd{margin:14px 10px 2px;font:700 12px/1 Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.tray-hd:first-child{margin-top:8px}
+@media(max-width:700px){
+  .cur-name{display:none}
+  .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38vh) minmax(0,1fr)}
+  .tray{border-right:0;border-bottom:1px solid var(--line)}
+  .bar .hint{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="bar">
+  <h1>Patch bench</h1>
+  <span class="cur-name" id="cur-name" title="Current patch"><b id="cur-label">Untitled patch</b><i id="cur-dirty" hidden title="Unsaved changes">● unsaved</i></span>
+  <span class="hint">Drag parts or whole Kernels onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it.</span>
+  <div class="acts">
+    <button id="patches-btn" aria-haspopup="dialog" aria-controls="sheet">Patches</button>
+    <button id="undo" disabled>Undo</button>
+    <button id="copy">Copy patch</button>
+    <button id="clear">Clear</button>
+  </div>
+</header>
+<div class="main">
+  <aside class="tray" id="tray" aria-label="Parts tray"></aside>
+  <div class="stage" id="stage">
+    <div class="canvas" id="canvas">
+      <svg class="wires" id="wires"></svg>
+      <div class="empty" id="empty"><b>An empty bench</b>
+        <p>Drag single parts from the tray, or open a Kernel and drag it in whole. Mix parts from different Kernels as you like.</p>
+        <p>To hear something: add a Clock, a Step sequencer and a Drum voice, then wire Clock gate → Sequencer clock → Drum trigger, and press Run.</p><p>Then add effects: drag the Drum voice's square audio socket into a Delay or Reverb. Any audio out left unwired plays straight to the speakers.</p><button id="restore" hidden></button></div>
+    </div>
+  </div>
+</div>
+<div class="menu" id="menu" hidden><button id="m-inv" aria-pressed="false">Invert</button><button id="m-del">Remove cable</button></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
+  <div class="sh-hd"><h2 id="sh-title">Patches</h2><button id="sh-close" aria-label="Close patches">×</button></div>
+  <form class="sh-save" id="save-form">
+    <label for="save-name">Save the bench as</label>
+    <div class="row2"><input type="text" id="save-name" maxlength="80" autocomplete="off" placeholder="Patch name"><button class="pri" id="save-go">Save</button></div>
+    <div id="save-confirm" hidden class="row2" style="align-items:center"><span class="warn" style="flex:1">A patch with this name exists. Replace it?</span><button type="button" class="pri" id="save-replace">Replace</button><button type="button" id="save-cancel">Cancel</button></div>
+    <p class="store-note" id="store-note">Checking where patches can be saved…</p>
+  </form>
+  <div class="lib" id="lib" aria-live="polite"></div>
+  <div class="sh-ft">
+    <button id="export-btn">Export current as file</button>
+    <button id="import-btn">Import file</button><input type="file" id="import-file" accept=".json,application/json">
+    <button id="new-btn">New empty bench</button>
+  </div>
+</section>
+
+<script src="components/lego-knob.js"></script><script src="components/lego-fader.js"></script><script src="components/lego-field.js"></script>
+<script src="components/lego-toggle.js"></script><script src="components/lego-segmented.js"></script><script src="components/lego-xypad.js"></script>
+<script src="components/lego-pad.js"></script><script src="components/lego-meter.js"></script><script src="components/lego-leds.js"></script>
+<script src="components/lego-bar.js"></script><script src="components/lego-waveform.js"></script><script src="components/lego-dropzone.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const q = (m, sel) => m.root.querySelector(sel), qa = (m, sel) => [...m.root.querySelectorAll(sel)];
+
+/* ================= sound engine (app-level; the parts know nothing about it) ================= */
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+const master = AC.createGain(), masterAn = AC.createAnalyser();
+masterAn.fftSize = 512; master.connect(masterAn).connect(AC.destination);
+const scratch = new Float32Array(512);
+document.addEventListener('pointerdown', () => { if (AC.state === 'suspended') AC.resume(); }, true);
+document.addEventListener('keydown', () => { if (AC.state === 'suspended') AC.resume(); }, true);
+const noiseBuf = (() => { const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
+const dbGain = db => Math.pow(10, db / 20);
+function levelOf(an) { an.getFloatTimeDomainData(scratch); let pk = 0; for (let i = 0; i < an.fftSize; i++) pk = Math.max(pk, Math.abs(scratch[i])); return clamp01((20 * Math.log10(pk || 1e-6) + 48) / 48); }
+const sink = AC.createGain(); sink.gain.value = 0; sink.connect(AC.destination);   /* keeps level taps running silently */
+function tap(m) { m.an = AC.createAnalyser(); m.an.fftSize = 512; m.an.connect(sink); }
+function voiceOut(m) { m.g = AC.createGain(); m.aout = m.g; tap(m); }
+function fxWire(m) { ['input', 'change'].forEach(ev => m.root.addEventListener(ev, () => m.apply())); m.apply(); }
+function dryWet(m) { m.inG = AC.createGain(); m.outG = AC.createGain(); m.dry = AC.createGain(); m.wet = AC.createGain(); m.inG.connect(m.dry).connect(m.outG); m.wet.connect(m.outG); m.ains = { in: m.inG }; m.aout = m.outG; tap(m); }
+function impulse(sec) {
+  const len = Math.max(1, Math.floor(AC.sampleRate * sec)), b = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  return b;
+}
+function shaperCurve(k) { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
+/* audio routing: every audio out goes to the ins it is cabled to, or straight to master when unwired */
+function route() {
+  for (const m of mods.values()) {
+    if (!m.aout) continue;
+    try { m.aout.disconnect(); } catch {}
+    if (m.an) m.aout.connect(m.an);
+    const outs = cables.filter(c => c.kind === 'audio' && c.from === m.id);
+    if (!outs.length) m.aout.connect(master);
+    for (const c of outs) { const dest = mods.get(c.to)?.ains?.[c.tp]; if (dest) m.aout.connect(dest); }
+  }
+}
+function drumLoop() {
+  const SR = 44100, STEP = 0.3, PAT = 'KHSHKKSH', n = Math.round(SR * STEP * PAT.length), d = new Float32Array(n);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 * 2 - 1;
+  [...PAT].forEach((k, s) => {
+    const o = Math.round(s * STEP * SR); let ph = 0, prev = 0;
+    for (let i = 0; i < SR * STEP; i++) {
+      const t = i / SR; let v = 0;
+      if (k === 'K') { ph += 2 * Math.PI * (45 + 90 * Math.exp(-t * 30)) / SR; v = Math.sin(ph) * Math.exp(-t * 9) * .95; }
+      if (k === 'S') { ph += 2 * Math.PI * 190 / SR; v = rnd() * .55 * Math.exp(-t * 16) + Math.sin(ph) * .4 * Math.exp(-t * 22); }
+      if (k === 'H') { const r = rnd(); v = (r - prev) * .3 * Math.exp(-t * 45); prev = r; }
+      d[o + i] += v;
+    }
+  });
+  const b = AC.createBuffer(1, n, SR); b.copyToChannel(d, 0); return b;
+}
+const LOOP = drumLoop();
+const peaksOf = buf => customElements.get('lego-waveform').peaksFrom(buf.getChannelData(0), 300);
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = v => NOTES[Math.round(v) % 12] + (Math.floor(Math.round(v) / 12) - 1);
+
+/* ================= adapters: how each module speaks on cables (numbers 0..1) =================
+   Basic parts: listen + fromEvent (part event → outputs), write (input → part), read (current outputs).
+   Composite modules (helpers, sound): setup(m) wires their inner parts, write(m.part, port, n, m), tick(m, dt). */
+const norm = el => (el.value - el.min) / ((el.max - el.min) || 1);
+const num = (el, a, d) => { const v = parseFloat(el.getAttribute(a)); return Number.isFinite(v) ? v : d; };
+const ranged = { listen: ['input', 'change'], ins: ['value'], outs: ['value'],
+  read: el => ({ value: norm(el) }), fromEvent: el => ({ value: norm(el) }),
+  write: (el, p, n) => { el.value = el.min + n * (el.max - el.min); return { value: norm(el) }; } };
+const rising = (m, p, n) => { const r = n > .05 && !((m.prev[p] ?? 0) > .05); m.prev[p] = n; return r; };
+const pulse = (m, port, n, ms = 60) => { send(m, { [port]: n }); m.off = m.off || {}; m.off[port] = performance.now() + ms; };
+const knobSet = (k, n) => { k.value = k.min + n * (k.max - k.min); };
+const FXK = (cls, label, min, max, value, extra = '') => `<lego-knob class="${cls}" label="${label}" min="${min}" max="${max}" value="${value}" ${extra} style="--lego-accent:#7fd4ff"></lego-knob>`;
+
+const T = {
+  knob:   { name: 'Knob', g: 'basic', html: '<lego-knob label="Amount" min="0" max="100" value="50" step="1"></lego-knob>', ...ranged },
+  fader:  { name: 'Fader', g: 'basic', html: '<lego-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></lego-fader>', ...ranged },
+  field:  { name: 'Data field', g: 'basic', html: '<lego-field label="Steps" min="1" max="16" value="8"></lego-field>', ...ranged },
+  xy:     { name: 'XY pad', g: 'basic', html: '<lego-xypad label="XY" style="--width:140px;--height:140px"></lego-xypad>',
+            listen: ['input', 'change'], ins: ['x', 'y'], outs: ['x', 'y'],
+            read: el => ({ x: el.x, y: el.y }), fromEvent: (el, e) => ({ x: e.detail.x, y: e.detail.y }),
+            write: (el, p, n) => { el[p] = n; return { [p]: el[p] }; } },
+  toggle: { name: 'Toggle', g: 'basic', html: '<lego-toggle>Toggle</lego-toggle>',
+            listen: ['change'], ins: ['on'], outs: ['on'],
+            read: el => ({ on: el.on ? 1 : 0 }), fromEvent: el => ({ on: el.on ? 1 : 0 }),
+            write: (el, p, n) => { el.on = n >= .5; return { on: el.on ? 1 : 0 }; } },
+  button: { name: 'Button', g: 'basic', html: '<lego-toggle tone="solid" momentary>Hit</lego-toggle>',
+            listen: ['press', 'release'], ins: [], outs: ['gate'], fromEvent: (el, e) => ({ gate: e.type === 'press' ? 1 : 0 }) },
+  seg:    { name: 'Segmented', g: 'basic', html: '<lego-segmented options="A|B|C|D" value="0"></lego-segmented>',
+            listen: ['change'], ins: ['pick'], outs: ['pick'],
+            read: el => ({ pick: el.value / Math.max(1, el.options.length - 1) }),
+            fromEvent: el => ({ pick: el.value / Math.max(1, el.options.length - 1) }),
+            write: (el, p, n) => { const k = el.options.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
+  pad:    { name: 'Pad', g: 'basic', html: '<lego-pad label="Pad" sub="Hit me" style="--size:76px"></lego-pad>',
+            listen: ['trigger', 'release'], ins: ['hit'], outs: ['hit'],
+            fromEvent: (el, e) => ({ hit: e.type === 'trigger' ? e.detail.velocity / 127 : 0 }),
+            write: (el, p, n, m) => { if (rising(m, p, n)) el.flash(); return { hit: n }; } },
+  drop:   { name: 'Sample box', g: 'basic', html: '<lego-dropzone style="width:200px"></lego-dropzone>',
+            listen: ['file'], ins: [], outs: ['loaded'], fromEvent: () => ({ loaded: 1 }) },
+  meter:  { name: 'Meter', g: 'basic', html: '<lego-meter label="Level" style="--length:120px"></lego-meter>',
+            ins: ['level'], outs: [], write: (el, p, n) => { el.value = el.min + n * (el.max - el.min); } },
+  leds:   { name: 'LED ladder', g: 'basic', html: '<lego-leds label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>',
+            ins: ['amount'], outs: [], write: (el, p, n) => { el.value = n * Math.min(...el.steps) * 1.01; } },
+  bar:    { name: 'Bar', g: 'basic', html: '<lego-bar label="Progress" data-unit="%" readout="30%" min="0" max="100" value="30" target="80" style="width:180px"></lego-bar>',
+            ins: ['value', 'target'], outs: [],
+            write: (el, p, n) => { const v = num(el, 'min', 0) + n * (num(el, 'max', 1) - num(el, 'min', 0)); el.setAttribute(p, v); if (p === 'value' && el.dataset.unit) el.setAttribute('readout', Math.round(v) + el.dataset.unit); } },
+  wave:   { name: 'Waveform', g: 'basic', html: '<lego-waveform position="0" style="width:240px;--height:80px"></lego-waveform>',
+            listen: ['seek'], ins: ['position'], outs: ['position'],
+            init: el => { el.peaks = peaksOf(LOOP); el.markers = [0, .25, .5, .75]; },
+            fromEvent: (el, e) => ({ position: e.detail.position }),
+            write: (el, p, n) => { el.setAttribute('position', n); return { position: n }; } },
+  lfo:    { name: 'LFO', g: 'basic', html: '<lego-knob label="Rate" min="0.05" max="4" value="0.5" unit=" Hz" style="--lego-accent:#63e463"></lego-knob>',
+            ins: ['rate'], outs: ['wave'], composite: true,
+            setup: m => { m.phase = 0; },
+            write: (el, p, n) => knobSet(el, n),
+            tick: (m, dt) => { m.phase = (m.phase + dt * m.part.value) % 1; send(m, { wave: .5 + .5 * Math.sin(m.phase * 2 * Math.PI) }); } },
+
+  /* ---------- sound modules ---------- */
+  clock:  { name: 'Clock', g: 'sound', composite: true, ins: ['bpm', 'run'], outs: ['gate', 'step'],
+            html: '<lego-toggle class="run">Run</lego-toggle><lego-knob class="bpm" label="Tempo" min="40" max="240" value="120" step="1" unit=" bpm" style="--lego-accent:#63e463"></lego-knob><lego-segmented class="div" options="1/4|1/8|1/16" value="1"></lego-segmented>',
+            setup: m => { m.acc = 0; m.k = -1; },
+            write: (el, p, n, m) => { if (p === 'bpm') knobSet(q(m, '.bpm'), n); if (p === 'run') q(m, '.run').on = n >= .5; },
+            tick: (m, dt) => {
+              if (!q(m, '.run').on) { m.acc = .999; return; }
+              m.acc += dt * q(m, '.bpm').value / 60 * [1, 2, 4][q(m, '.div').value];
+              if (m.acc >= 1) { m.acc %= 1; m.k = (m.k + 1) % 16; send(m, { step: m.k / 15 }); pulse(m, 'gate', 1); }
+            } },
+  seq:    { name: 'Step sequencer', g: 'sound', composite: true, ins: ['clock', 'reset'], outs: ['gate', 'step'],
+            html: [1, 2, 3, 4, 5, 6, 7, 8].map(i => `<lego-toggle style="--height:30px"${[1, 5].includes(i) ? ' on' : ''}>${i}</lego-toggle>`).join(''),
+            setup: m => { m.k = -1; m.part.parentElement.style.maxWidth = '260px'; },
+            write: (el, p, n, m) => {
+              if (p === 'reset' && rising(m, p, n)) m.k = -1;
+              if (p !== 'clock' || !rising(m, p, n)) return;
+              const t = qa(m, 'lego-toggle'); m.k = (m.k + 1) % t.length;
+              t.forEach((x, i) => x.classList.toggle('cur', i === m.k));
+              send(m, { step: m.k / (t.length - 1) });
+              if (t[m.k].on) pulse(m, 'gate', n);
+            } },
+  drum:   { name: 'Drum voice', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'tune', 'decay'], outs: ['level'],
+            html: '<lego-segmented class="kind" options="Kick|Snare|Hat" value="0"></lego-segmented><lego-knob class="tune" label="Tune" min="-12" max="12" home="0" value="0" step="1" unit="st" style="--lego-accent:#63e463"></lego-knob><lego-knob class="decay" label="Decay" min="0.2" max="2" home="1" value="1" decimals="1" unit="×" style="--lego-accent:#63e463"></lego-knob><lego-pad class="play" label="Play" style="--size:60px"></lego-pad>',
+            setup: m => { voiceOut(m); q(m, '.play').addEventListener('trigger', e => T.drum.hit(m, e.detail.velocity / 127)); },
+            hit: (m, vel) => {
+              const now = AC.currentTime, tr = Math.pow(2, q(m, '.tune').value / 12), dec = q(m, '.decay').value, kind = q(m, '.kind').value;
+              const env = (node, peak, len) => { const g = AC.createGain(); g.gain.setValueAtTime(peak * vel, now); g.gain.exponentialRampToValueAtTime(.0001, now + len); node.connect(g).connect(m.g); return g; };
+              if (kind === 0) { const o = AC.createOscillator(); o.frequency.setValueAtTime(150 * tr, now); o.frequency.exponentialRampToValueAtTime(45 * tr, now + .15); env(o, 1, .5 * dec); o.start(now); o.stop(now + .6 * dec + .05); }
+              else {
+                const nz = AC.createBufferSource(); nz.buffer = noiseBuf; const hp = AC.createBiquadFilter(); hp.type = 'highpass';
+                hp.frequency.value = (kind === 1 ? 1200 : 7000) * tr; nz.connect(hp); env(hp, kind === 1 ? .7 : .35, (kind === 1 ? .25 : .06) * dec);
+                nz.start(now); nz.stop(now + .5 * dec + .05);
+                if (kind === 1) { const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.value = 190 * tr; env(o, .5, .12 * dec); o.start(now); o.stop(now + .3); }
+              }
+              q(m, '.play').flash();
+            },
+            write: (el, p, n, m) => { if (p === 'trigger' && rising(m, p, n)) T.drum.hit(m, Math.max(.2, n)); if (p === 'tune') knobSet(q(m, '.tune'), n); if (p === 'decay') knobSet(q(m, '.decay'), n); },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  synth:  { name: 'Synth voice', g: 'sound', composite: true, aouts: ['audio'], ins: ['gate', 'note', 'cutoff'], outs: ['level'],
+            html: '<lego-segmented class="wave" options="Sine|Saw|Square" value="1"></lego-segmented><lego-knob class="note" label="Note" min="36" max="84" value="57" step="1" style="--lego-accent:#63e463"></lego-knob><lego-knob class="cut" label="Cutoff" min="0" max="100" value="60" step="1" unit="%" style="--lego-accent:#63e463"></lego-knob><lego-knob class="rel" label="Release" min="0.02" max="2" value="0.3" unit=" s" style="--lego-accent:#63e463"></lego-knob><lego-toggle class="hold" momentary tone="solid">Hold</lego-toggle>',
+            setup: m => {
+              voiceOut(m);
+              m.osc = AC.createOscillator(); m.flt = AC.createBiquadFilter(); m.vca = AC.createGain(); m.vca.gain.value = 0;
+              m.flt.type = 'lowpass'; m.flt.Q.value = 6; m.osc.connect(m.flt).connect(m.vca).connect(m.g); m.osc.start();
+              { const nk = q(m, '.note'); nk.format = noteName; nk.value = nk.value; }
+              m.apply = () => {
+                m.osc.type = ['sine', 'sawtooth', 'square'][q(m, '.wave').value];
+                m.osc.frequency.setTargetAtTime(440 * Math.pow(2, (q(m, '.note').value - 69) / 12), AC.currentTime, .005);
+                m.flt.frequency.setTargetAtTime(80 * Math.pow(2, q(m, '.cut').value / 100 * 8), AC.currentTime, .01);
+              };
+              ['input', 'change'].forEach(ev => m.part.parentElement.addEventListener(ev, m.apply));
+              q(m, '.hold').addEventListener('press', () => T.synth.gate(m, .8));
+              q(m, '.hold').addEventListener('release', () => T.synth.gate(m, 0));
+              m.apply();
+            },
+            gate: (m, n) => { const now = AC.currentTime; m.vca.gain.cancelScheduledValues(now); m.vca.gain.setTargetAtTime(n > .05 ? .35 * n : 0, now, n > .05 ? .004 : q(m, '.rel').value / 4); },
+            write: (el, p, n, m) => {
+              if (p === 'gate') { const was = (m.prev.gate ?? 0) > .05, is = n > .05; m.prev.gate = n; if (is !== was) T.synth.gate(m, n); }
+              if (p === 'note') knobSet(q(m, '.note'), n);
+              if (p === 'cutoff') knobSet(q(m, '.cut'), n);
+              m.apply();
+            },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  sampler:{ name: 'Sampler', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'start', 'rate'], outs: ['position', 'level'],
+            html: '<lego-dropzone class="file" placeholder="Built-in drum loop · drop your own" style="width:100%"></lego-dropzone><lego-waveform class="wave" position="0" style="width:100%;--height:64px"></lego-waveform><lego-knob class="rate" label="Rate" min="25" max="200" home="100" value="100" step="1" unit="%" style="--lego-accent:#63e463"></lego-knob><lego-pad class="play" label="Play" style="--size:60px"></lego-pad>',
+            setup: m => {
+              voiceOut(m); m.buf = LOOP; m.start = 0; m.part.parentElement.style.width = '290px';
+              const w = q(m, '.wave'); w.peaks = peaksOf(m.buf); w.markers = [0, .25, .5, .75];
+              w.addEventListener('seek', e => { m.start = e.detail.position; });
+              q(m, '.play').addEventListener('trigger', e => T.sampler.play(m, e.detail.velocity / 127));
+              q(m, '.file').addEventListener('file', async e => {
+                try { m.buf = await AC.decodeAudioData(await e.detail.file.arrayBuffer()); w.peaks = peaksOf(m.buf); m.start = 0; w.setAttribute('position', 0); }
+                catch { q(m, '.file').setAttribute('name', 'Could not read that file'); }
+              });
+            },
+            play: (m, vel) => {
+              try { m.src?.stop(); } catch {}
+              const s = AC.createBufferSource(), g = AC.createGain(), rate = q(m, '.rate').value / 100;
+              s.buffer = m.buf; s.playbackRate.value = rate; g.gain.value = vel;
+              s.connect(g).connect(m.g); s.start(0, m.start * m.buf.duration);
+              m.src = s; m.t0 = AC.currentTime; m.from = m.start; m.rate = rate; m.playing = true;
+              s.onended = () => { if (m.src === s) m.playing = false; };
+              q(m, '.play').flash();
+            },
+            write: (el, p, n, m) => {
+              if (p === 'trigger' && rising(m, p, n)) T.sampler.play(m, Math.max(.2, n));
+              if (p === 'start') { m.start = n; if (!m.playing) q(m, '.wave').setAttribute('position', n); }
+              if (p === 'rate') knobSet(q(m, '.rate'), n);
+            },
+            tick: m => {
+              const out = { level: levelOf(m.an) };
+              if (m.playing) { const pos = Math.min(1, m.from + (AC.currentTime - m.t0) * m.rate / m.buf.duration); q(m, '.wave').setAttribute('position', pos); out.position = pos; }
+              send(m, out);
+            } },
+  output: { name: 'Output', g: 'sound', composite: true, ains: ['in'], ins: ['volume'], outs: ['level'],
+            html: '<lego-fader class="vol" label="Volume" min="-40" max="6" value="0" step="0.5" decimals="1" unit=" dB" style="--length:120px"></lego-fader><lego-meter class="mtr" label="Master" min="-48" max="0" style="--length:140px"></lego-meter>',
+            setup: m => { m.ains = { in: master }; const f = q(m, '.vol'); m.apply = () => master.gain.setTargetAtTime(dbGain(f.value), AC.currentTime, .01); f.addEventListener('input', m.apply); m.apply(); },
+            write: (el, p, n, m) => { knobSet(q(m, '.vol'), n); m.apply(); },
+            tick: m => { const lv = levelOf(masterAn); q(m, '.mtr').value = -48 + lv * 48; send(m, { level: lv }); } },
+
+  /* ---------- effects: square audio sockets in/out, round control sockets for their knobs ---------- */
+  filter: { name: 'Filter', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['cutoff', 'res'], outs: ['level'],
+            html: `<lego-segmented class="type" options="LP|BP|HP" value="0"></lego-segmented>${FXK('cut', 'Cutoff', 0, 100, 60, 'step="1" unit="%"')}${FXK('res', 'Res', 0, 20, 4, 'decimals="1"')}`,
+            setup: m => {
+              m.f = AC.createBiquadFilter(); m.ains = { in: m.f }; m.aout = m.f; tap(m);
+              m.apply = () => { m.f.type = ['lowpass', 'bandpass', 'highpass'][q(m, '.type').value]; m.f.frequency.setTargetAtTime(40 * Math.pow(2, q(m, '.cut').value / 100 * 9), AC.currentTime, .01); m.f.Q.setTargetAtTime(.3 + q(m, '.res').value, AC.currentTime, .01); };
+              fxWire(m);
+            },
+            write: (el, p, n, m) => { knobSet(q(m, p === 'cutoff' ? '.cut' : '.res'), n); m.apply(); },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  drive:  { name: 'Drive', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['drive', 'tone'], outs: ['level'],
+            html: `${FXK('amt', 'Drive', 0, 100, 30, 'step="1" unit="%"')}${FXK('tone', 'Tone', 0, 100, 70, 'step="1" unit="%"')}${FXK('lvl', 'Level', -24, 0, -6, 'step="0.5" decimals="1" unit="dB"')}`,
+            setup: m => {
+              m.inG = AC.createGain(); m.sh = AC.createWaveShaper(); m.sh.oversample = '2x'; m.lp = AC.createBiquadFilter(); m.outG = AC.createGain();
+              m.inG.connect(m.sh).connect(m.lp).connect(m.outG); m.ains = { in: m.inG }; m.aout = m.outG; tap(m);
+              m.apply = () => { m.sh.curve = shaperCurve(q(m, '.amt').value * 0.6); m.lp.frequency.setTargetAtTime(500 * Math.pow(2, q(m, '.tone').value / 100 * 5.3), AC.currentTime, .01); m.outG.gain.setTargetAtTime(dbGain(q(m, '.lvl').value), AC.currentTime, .01); };
+              fxWire(m);
+            },
+            write: (el, p, n, m) => { knobSet(q(m, p === 'drive' ? '.amt' : '.tone'), n); m.apply(); },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  delay:  { name: 'Delay', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['time', 'feedback', 'mix'], outs: ['level'],
+            html: `${FXK('time', 'Time', 0.02, 1.2, 0.35, 'unit=" s"')}${FXK('fb', 'Feedback', 0, 90, 40, 'step="1" unit="%"')}${FXK('mix', 'Mix', 0, 100, 35, 'step="1" unit="%"')}`,
+            setup: m => {
+              dryWet(m); m.d = AC.createDelay(2); m.fb = AC.createGain();
+              m.inG.connect(m.d); m.d.connect(m.wet); m.d.connect(m.fb).connect(m.d);
+              m.apply = () => { const t = AC.currentTime; m.d.delayTime.setTargetAtTime(q(m, '.time').value, t, .05); m.fb.gain.setTargetAtTime(q(m, '.fb').value / 100, t, .01); m.wet.gain.setTargetAtTime(q(m, '.mix').value / 100, t, .01); };
+              fxWire(m);
+            },
+            write: (el, p, n, m) => { knobSet(q(m, { time: '.time', feedback: '.fb', mix: '.mix' }[p]), n); m.apply(); },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  reverb: { name: 'Reverb', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['size', 'mix'], outs: ['level'],
+            html: `${FXK('size', 'Size', 0.3, 5, 2, 'decimals="1" unit=" s"')}${FXK('mix', 'Mix', 0, 100, 30, 'step="1" unit="%"')}`,
+            setup: m => {
+              dryWet(m); m.cv = AC.createConvolver(); m.inG.connect(m.cv).connect(m.wet); m.size = 0;
+              m.apply = () => {
+                const sz = q(m, '.size').value;
+                if (Math.abs(sz - m.size) > .15) { m.size = sz; m.cv.buffer = impulse(sz); }
+                m.wet.gain.setTargetAtTime(q(m, '.mix').value / 100 * 1.4, AC.currentTime, .01);
+              };
+              fxWire(m);
+            },
+            write: (el, p, n, m) => { knobSet(q(m, p === 'size' ? '.size' : '.mix'), n); m.apply(); },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  comp:   { name: 'Compressor', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['thresh'], outs: ['gr', 'level'],
+            html: `${FXK('th', 'Thresh', -60, 0, -24, 'step="0.5" decimals="1" unit="dB"')}${FXK('ratio', 'Ratio', 1, 20, 4, 'decimals="1" unit=":1"')}${FXK('mk', 'Makeup', 0, 24, 6, 'step="0.5" decimals="1" unit="dB"')}<lego-leds class="gr" label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>`,
+            setup: m => {
+              m.inG = AC.createGain(); m.c = AC.createDynamicsCompressor(); m.outG = AC.createGain();
+              m.c.attack.value = .003; m.c.release.value = .25; m.c.knee.value = 6;
+              m.inG.connect(m.c).connect(m.outG); m.ains = { in: m.inG }; m.aout = m.outG; tap(m);
+              m.apply = () => { const t = AC.currentTime; m.c.threshold.setTargetAtTime(q(m, '.th').value, t, .01); m.c.ratio.setTargetAtTime(q(m, '.ratio').value, t, .01); m.outG.gain.setTargetAtTime(dbGain(q(m, '.mk').value), t, .01); };
+              fxWire(m);
+            },
+            write: (el, p, n, m) => { knobSet(q(m, '.th'), n); m.apply(); },
+            tick: m => { const r = m.c.reduction; q(m, '.gr').value = r; send(m, { gr: clamp01(-r / 20), level: levelOf(m.an) }); } },
+  vca:    { name: 'VCA', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['gain'], outs: ['level'],
+            html: FXK('gain', 'Gain', 0, 100, 100, 'step="1" unit="%"'),
+            setup: m => { m.v = AC.createGain(); m.ains = { in: m.v }; m.aout = m.v; tap(m); m.apply = () => m.v.gain.setTargetAtTime(q(m, '.gain').value / 100, AC.currentTime, .005); fxWire(m); },
+            write: (el, p, n, m) => { knobSet(q(m, '.gain'), n); m.apply(); },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+  mixer:  { name: 'Mixer', g: 'fx', composite: true, ains: ['in 1', 'in 2', 'in 3', 'in 4'], aouts: ['audio'], ins: [], outs: ['level'],
+            html: [1, 2, 3, 4].map(i => FXK('ch' + i, 'Ch ' + i, 0, 100, 80, 'step="1" unit="%"')).join(''),
+            setup: m => {
+              m.outG = AC.createGain(); m.aout = m.outG; tap(m); m.ains = {}; m.chs = [];
+              for (let i = 1; i <= 4; i++) { const g = AC.createGain(); g.connect(m.outG); m.ains['in ' + i] = g; m.chs.push(g); }
+              m.part.parentElement.style.maxWidth = '200px';
+              m.apply = () => m.chs.forEach((g, i) => g.gain.setTargetAtTime(q(m, '.ch' + (i + 1)).value / 100, AC.currentTime, .01));
+              fxWire(m);
+            },
+            tick: m => send(m, { level: levelOf(m.an) }) },
+};
+
+/* ================= Kernels: presets of the real controls from each app ================= */
+const K = (label, min, max, value, extra = '', col = '') => `<lego-knob label="${label}" min="${min}" max="${max}" value="${value}" ${extra}${col ? ` style="--lego-accent:${col}"` : ''}></lego-knob>`;
+const F = (label, min, max, value, extra = '') => `<lego-field label="${label}" min="${min}" max="${max}" value="${value}" ${extra}></lego-field>`;
+const S = (options, value = 0, extra = '') => `<lego-segmented options="${options}" value="${value}" ${extra}></lego-segmented>`;
+const C = { white: '#cfd3d8', amber: '#e8a33d', red: '#e0574a', green: '#52b56e', blue: '#4f8fd6', brown: '#b08356', yellow: '#e5c049' };
+const PRESETS = [
+  { key: 'slice', name: 'Slice Lab', short: 'Slice Lab', sx: 1.3, note: 'MPC-style sample chopper', parts: [
+    { id: 'sample', type: 'drop', name: 'Sample', x: 0, y: 0, html: '<lego-dropzone style="width:240px"></lego-dropzone>' },
+    { id: 'tabs', type: 'seg', name: 'Mode tabs', x: 380, y: 0, html: S('Chop|Trim|Pad|Process', 0, 'variant="tabs" style="width:300px"') },
+    { id: 'wave', type: 'wave', name: 'Waveform', x: 0, y: 130, html: '<lego-waveform position="0" style="width:300px;--height:90px"></lego-waveform>' },
+    { id: 'mode', type: 'seg', name: 'Chop mode', x: 420, y: 140, html: S('Manual|Threshold|Regions|BPM', 1) },
+    { id: 'start', type: 'field', name: 'Start', x: 0, y: 320, html: F('Start', 0, 96000, 0, 'step="1"') },
+    { id: 'end', type: 'field', name: 'End', x: 200, y: 320, html: F('End', 0, 96000, 96000, 'step="1"') },
+    { id: 'cue', type: 'field', name: 'Cue', x: 400, y: 320, html: F('Cue', 0, 96000, 0, 'step="1"') },
+    { id: 'slice', type: 'field', name: 'Slice', x: 600, y: 320, html: F('Slice', 1, 64, 1) },
+    { id: 'link', type: 'toggle', name: 'Link slices', x: 0, y: 460, html: '<lego-toggle on>Link slices</lego-toggle>' },
+    { id: 'sens', type: 'field', name: 'Sensitivity', x: 200, y: 460, html: F('Sensitivity', 0, 100, 50, 'unit="%"') },
+    { id: 'key', type: 'field', name: 'Key', x: 400, y: 460, html: F('Key', 0, 11, 0, `choices="${NOTES.join('|')}"`) },
+    { id: 'bpm', type: 'field', name: 'BPM', x: 600, y: 460, html: F('BPM', 40, 240, 120, 'step="0.1" decimals="1"') },
+    { id: 'pitch', type: 'knob', name: 'Pitch dial', x: 0, y: 600, html: K('Pitch', -12, 12, 0, 'home="0" step="1" unit=" st"', '#e5203a') },
+    { id: 'tempo', type: 'knob', name: 'Tempo dial', x: 200, y: 600, html: K('Tempo', 10, 200, 100, 'home="100" step="1" unit="%"', '#e5203a') },
+    { id: 'bank', type: 'toggle', name: 'Bank A', x: 400, y: 620, html: '<lego-toggle tone="outline" on>Bank A</lego-toggle>' },
+    ...[1, 2, 3, 4].map((i, j) => ({ id: 'pad' + i, type: 'pad', name: 'Pad A0' + i, x: j * 180, y: 790, html: `<lego-pad label="A0${i}" sub="${['Kick', 'Snare', 'Hat', 'Perc'][j]}"${j ? '' : ' state="selected"'} style="--size:76px"></lego-pad>` })),
+    { id: 'loop', type: 'seg', name: 'Loop', x: 0, y: 960, html: S('Loop off|Forward|Reverse|Alternating', 0) },
+    { id: 'tune', type: 'field', name: 'Tune', x: 500, y: 950, html: F('Tune', -24, 24, 0, 'unit=" st"') },
+    { id: 'level', type: 'field', name: 'Level', x: 700, y: 950, html: F('Level', 0, 100, 100, 'unit="%"') },
+  ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value']] },
+
+  { key: 'ssl', name: 'SSL channel strip', short: 'SSL', note: 'GritStrip console channel', parts: [
+    { id: 'in', type: 'knob', name: 'Input', x: 0, y: 0, html: K('Input', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.white) },
+    { id: 'drive', type: 'knob', name: 'Drive', x: 0, y: 170, html: K('Drive', 0, 24, 0, 'step="0.5" unit="dB" decimals="1"', C.amber) },
+    { id: 'console', type: 'seg', name: 'Console', x: 0, y: 340, html: S('Off|E|B', 0) },
+    { id: 'bypass', type: 'toggle', name: 'Bypass', x: 0, y: 470, html: '<lego-toggle tone="outline" style="--lego-accent:#e0574a">Bypass</lego-toggle>' },
+    { id: 'hpf', type: 'knob', name: 'HPF', x: 230, y: 0, html: K('HPF', 16, 350, 16, 'step="1" unit=" Hz"', C.white) },
+    { id: 'lpf', type: 'knob', name: 'LPF', x: 230, y: 170, html: K('LPF', 3, 22, 22, 'step="0.1" decimals="1" unit="k"', C.white) },
+    { id: 'eqin', type: 'toggle', name: 'EQ in', x: 230, y: 360, html: '<lego-toggle tone="outline" on style="--lego-accent:#52b56e">EQ in</lego-toggle>' },
+    { id: 'hfg', type: 'knob', name: 'HF gain', x: 430, y: 0, html: K('HF gain', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.red) },
+    { id: 'hff', type: 'knob', name: 'HF freq', x: 430, y: 170, html: K('HF freq', 1.5, 22, 8, 'decimals="1" unit="k"', C.red) },
+    { id: 'hmfg', type: 'knob', name: 'HMF gain', x: 430, y: 340, html: K('HMF gain', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.green) },
+    { id: 'hmff', type: 'knob', name: 'HMF freq', x: 430, y: 510, html: K('HMF freq', 0.6, 7, 2.5, 'decimals="1" unit="k"', C.green) },
+    { id: 'lmfg', type: 'knob', name: 'LMF gain', x: 630, y: 0, html: K('LMF gain', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.blue) },
+    { id: 'lmff', type: 'knob', name: 'LMF freq', x: 630, y: 170, html: K('LMF freq', 0.2, 2, 0.8, 'decimals="2" unit="k"', C.blue) },
+    { id: 'lfg', type: 'knob', name: 'LF gain', x: 630, y: 340, html: K('LF gain', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.brown) },
+    { id: 'lff', type: 'knob', name: 'LF freq', x: 630, y: 510, html: K('LF freq', 40, 600, 100, 'step="1" unit=" Hz"', C.brown) },
+    { id: 'ratio', type: 'knob', name: 'Ratio', x: 830, y: 0, html: K('Ratio', 1, 20, 4, 'decimals="1" unit=":1"', C.yellow) },
+    { id: 'thresh', type: 'knob', name: 'Comp thresh', x: 830, y: 170, html: K('Thresh', -40, 10, 0, 'step="0.5" unit="dB" decimals="1"', C.yellow) },
+    { id: 'rel', type: 'knob', name: 'Release', x: 830, y: 340, html: K('Release', 0.1, 4, 0.4, 'unit=" s"', C.yellow) },
+    { id: 'mix', type: 'knob', name: 'Mix', x: 830, y: 510, html: K('Mix', 0, 100, 100, 'step="1" unit="%"', C.yellow) },
+    { id: 'compled', type: 'leds', name: 'Comp GR', x: 1030, y: 0, html: '<lego-leds label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>' },
+    { id: 'grange', type: 'knob', name: 'Gate range', x: 1030, y: 170, html: K('Range', 0, 40, 20, 'step="1" unit="dB"', C.green) },
+    { id: 'gthresh', type: 'knob', name: 'Gate thresh', x: 1030, y: 340, html: K('Thresh', -60, 0, -60, 'step="0.5" unit="dB" decimals="1"', C.green) },
+    { id: 'gateled', type: 'leds', name: 'Gate GR', x: 1030, y: 510, html: '<lego-leds label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></lego-leds>' },
+    { id: 'key', type: 'seg', name: 'Drum gate key', x: 1210, y: 0, html: S('Off|LP|BP|HP', 0) },
+    { id: 'dgbar', type: 'bar', name: 'Drum gate', x: 1210, y: 130, html: '<lego-bar label="Drum gate" origin="end" min="0" max="40" value="0" style="width:180px"></lego-bar>' },
+    { id: 'pan', type: 'knob', name: 'Pan', x: 1210, y: 260, html: K('Pan', -1, 1, 0, 'home="0"', C.white) },
+    { id: 'fader', type: 'fader', name: 'Fader', x: 1470, y: 0, html: '<lego-fader label="Fader" min="-60" max="12" value="0" step="0.5" decimals="1" unit=" dB" style="--length:150px"></lego-fader>' },
+    { id: 'outm', type: 'meter', name: 'Out meter', x: 1470, y: 290, html: '<lego-meter label="Out" style="--length:150px"></lego-meter>' },
+  ], cables: [['fader', 'value', 'outm', 'level'], ['thresh', 'value', 'compled', 'amount', true], ['gthresh', 'value', 'gateled', 'amount']] },
+
+  { key: 'drum', name: 'Drum tracker', short: 'Tracker', sx: 1.3, note: 'Tempo goals and practice log', parts: [
+    { id: 'para', type: 'bar', name: 'Paradiddle', x: 0, y: 0, html: '<lego-bar label="Paradiddle" readout="112 BPM" data-unit=" BPM" min="60" max="140" value="112" target="140" style="width:240px;--lego-accent:#ff4b52;--lego-target:#d9ac45"></lego-bar>' },
+    { id: 'flam', type: 'bar', name: 'Flam tap', x: 330, y: 0, html: '<lego-bar label="Flam tap" readout="90 BPM" data-unit=" BPM" min="60" max="140" value="90" target="120" style="width:240px;--lego-accent:#ff4b52;--lego-target:#d9ac45"></lego-bar>' },
+    { id: 'tempo', type: 'knob', name: 'Tempo', x: 0, y: 130, html: K('Tempo', 40, 240, 112, 'step="1" unit=" bpm"', '#ff4b52') },
+    { id: 'cur', type: 'field', name: 'Current BPM', x: 200, y: 140, html: F('Current BPM', 40, 240, 112) },
+    { id: 'goal', type: 'field', name: 'Goal BPM', x: 400, y: 140, html: F('Goal BPM', 40, 240, 140) },
+    { id: 'status', type: 'seg', name: 'Status', x: 0, y: 310, html: S('New|Working|Solid|Mastered', 1) },
+    { id: 'click', type: 'toggle', name: 'Metronome', x: 470, y: 310, html: '<lego-toggle tone="outline" style="--lego-accent:#ff4b52">Click</lego-toggle>' },
+    { id: 'log', type: 'button', name: 'Log session', x: 0, y: 430, html: '<lego-toggle tone="solid" momentary style="--lego-accent:#ff4b52">Log session</lego-toggle>' },
+    { id: 'week', type: 'bar', name: 'This week', x: 230, y: 430, html: '<lego-bar label="Minutes this week" readout="85 min" data-unit=" min" min="0" max="150" value="85" target="120" style="width:220px;--lego-accent:#5cc489;--lego-target:#d9ac45"></lego-bar>' },
+  ], cables: [['tempo', 'value', 'cur', 'value'], ['cur', 'value', 'para', 'value']] },
+];
+
+/* ================= registry + tray ================= */
+const ITEMS = {};
+const ports = t => { return `${(T[t].ains?.length || 0) + T[t].ins.length} in · ${(T[t].aouts?.length || 0) + T[t].outs.length} out`; };
+Object.entries(T).forEach(([k, t]) => ITEMS['t:' + k] = { type: k, name: t.name, html: t.html });
+PRESETS.forEach(p => p.parts.forEach((it, i) => ITEMS[`p:${p.key}:${i}`] = { type: it.type, name: it.name, html: it.html, src: p.short }));
+const chip = (key, label, sub, cls = '') => `<div class="chip ${cls}" tabindex="0" role="button" data-key="${key}">${label}<small>${sub}</small></div>`;
+$('tray').innerHTML =
+  `<p class="tray-hd">Kernels</p>` +
+  PRESETS.map(p => `<details><summary>${p.name}<small>${p.parts.length} parts</small></summary><p class="note">${p.note}. Drag the whole Kernel, or single parts.</p><div class="list">
+    ${chip('pa:' + p.key, 'Whole Kernel', p.parts.length + ' parts', 'all')}
+    ${p.parts.map((it, i) => chip(`p:${p.key}:${i}`, it.name, ports(it.type))).join('')}</div></details>`).join('') +
+  `<p class="tray-hd">Modules</p>` +
+  `<details><summary>Sound <small>unwired audio plays out</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'sound').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'sound')).join('')}</div></details>` +
+  `<details><summary>Effects <small>square = audio</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'fx').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'fx')).join('')}</div></details>` +
+  `<details><summary>Basic parts</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
+
+/* ================= modules ================= */
+const PORT_COL = { value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
+const AUD_COL = '#7fd4ff';
+const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
+const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;
+const undoStack = [];
+const KEY = 'lego-patch-bench-v2';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const VAL_TAGS = 'lego-knob,lego-fader,lego-field,lego-toggle,lego-segmented,lego-xypad';
+const getVals = m => qa(m, VAL_TAGS).map(e => e.tagName === 'LEGO-XYPAD' ? [e.x, e.y] : e.tagName === 'LEGO-TOGGLE' ? (e.hasAttribute('momentary') ? 0 : +e.on) : e.value);
+const setVals = (m, vals) => qa(m, VAL_TAGS).forEach((e, i) => {
+  const v = vals?.[i]; if (v === undefined || v === null) return;
+  if (e.tagName === 'LEGO-XYPAD') { e.x = v[0]; e.y = v[1]; } else if (e.tagName === 'LEGO-TOGGLE') { if (!e.hasAttribute('momentary')) e.on = !!v; } else e.value = v;
+});
+function portsHTML(id, list = [], dir, aud = false) {
+  return list.map(p => `<span class="port ${dir}${aud ? ' aud' : ''}" data-mod="${id}" data-port="${p}" data-dir="${dir}" data-kind="${aud ? 'audio' : 'ctl'}" style="--c:${aud ? AUD_COL : PORT_COL[p] || '#aaa'}" title="${aud ? 'audio ' : ''}${p} ${dir}"><i></i>${p}</span>`).join('');
+}
+function addMod(item, x, y, { id = nextId++, vals } = {}) {
+  const t = T[item.type]; if (!t) return;
+  nextId = Math.max(nextId, id + 1);
+  const el = document.createElement('div');
+  el.className = 'mod' + (t.g === 'sound' ? ' snd' : t.g === 'fx' ? ' fx' : ''); el.dataset.id = id;
+  el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = ++zTop;
+  el.innerHTML = `<div class="hd"><span>${esc(item.name)}${item.src ? `<small>${esc(item.src)}</small>` : ''}</span><button aria-label="Remove ${esc(item.name)}">×</button></div>
+<div class="bd"><div class="ins">${portsHTML(id, t.ains, 'in', true)}${portsHTML(id, t.ins, 'in')}</div><div class="part">${item.html}</div><div class="outs">${portsHTML(id, t.aouts, 'out', true)}${portsHTML(id, t.outs, 'out')}</div></div>`;
+  canvas.append(el);
+  const root = el.querySelector('.part'), part = root.firstElementChild;
+  const m = { id, item, el, root, part, out: {}, prev: {} };
+  mods.set(id, m);
+  t.init?.(part);
+  t.setup?.(m);
+  (t.listen || []).forEach(ev => part.addEventListener(ev, e => send(m, t.fromEvent(part, e))));
+  if (vals) { setVals(m, vals); m.apply?.(); }
+  if (t.read) Object.assign(m.out, t.read(part));
+  if (m.aout) route();
+  $('empty').hidden = true;
+  return m;
+}
+function removeMod(id) {
+  const m = mods.get(id); if (!m) return;
+  if (m.osc) { try { m.osc.stop(); } catch {} }
+  try { m.aout?.disconnect(); } catch {}
+  try { m.src?.stop(); } catch {}
+  m.el.remove(); mods.delete(id);
+  cables = cables.filter(c => c.from !== id && c.to !== id);
+  route();
+  if (selMod === id) selMod = null;
+  draw(); $('empty').hidden = mods.size > 0;
+}
+/* drop a whole preset: fresh ids, positions relative to the drop point, its own cables remapped */
+function addPreset(p, x, y) {
+  const map = {};
+  p.parts.forEach((it, i) => { const m = addMod({ ...ITEMS[`p:${p.key}:${i}`] }, x + it.x * (p.sx || 1), y + it.y); map[it.id] = m.id; });
+  p.cables.forEach(([a, ap, b, bp, inv]) => cables.push({ from: map[a], fp: ap, to: map[b], tp: bp, inv: !!inv }));
+  requestAnimationFrame(() => { draw(); p.cables.forEach(([a, ap]) => { const s = mods.get(map[a]); if (s.out[ap] !== undefined) send(s, { [ap]: s.out[ap] }); }); });
+}
+
+/* ================= signal flow ================= */
+function send(m, outs, seen = new Set()) {
+  if (!outs) return;
+  seen.add(m.id);
+  for (const [port, n] of Object.entries(outs)) {
+    m.out[port] = n;
+    m.el.querySelector(`.port[data-dir=out][data-port="${port}"]`)?.classList.toggle('live', n > .02);
+    for (const c of cables) {
+      if (c.kind === 'audio' || c.from !== m.id || c.fp !== port) continue;
+      const t = mods.get(c.to); if (!t || seen.has(t.id)) continue;
+      const v = c.inv ? 1 - n : n; c.n = v;
+      c.path?.style.setProperty('--n', v);
+      t.el.querySelector(`.port[data-dir=in][data-port="${c.tp}"]`)?.classList.toggle('live', v > .02);
+      send(t, T[t.item.type].write?.(t.part, c.tp, v, t), new Set(seen));
+    }
+  }
+}
+let lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(.1, (now - lastT) / 1000); lastT = now;
+  for (const m of mods.values()) {
+    T[m.item.type].tick?.(m, dt);
+    if (m.off) for (const [p, at] of Object.entries(m.off)) if (now >= at) { delete m.off[p]; send(m, { [p]: 0 }); }
+  }
+  for (const c of cables) if (c.kind === 'audio' && c.path) c.path.style.setProperty('--n', mods.get(c.from)?.out.level ?? 0);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ================= cables ================= */
+function portXY(id, port, dir) {
+  const p = mods.get(id)?.el.querySelector(`.port[data-dir=${dir}][data-port="${port}"] i`);
+  if (!p) return null;
+  const r = p.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  return [r.left - c.left + r.width / 2, r.top - c.top + r.height / 2];
+}
+const curve = ([x1, y1], [x2, y2]) => { const d = Math.max(50, Math.abs(x2 - x1) / 2); return `M${x1} ${y1}C${x1 + d} ${y1},${x2 - d} ${y2},${x2} ${y2}`; };
+function draw() {
+  wires.innerHTML = '';
+  cables.forEach((c, i) => {
+    const a = portXY(c.from, c.fp, 'out'), b = portXY(c.to, c.tp, 'in');
+    if (!a || !b) return;
+    const d = curve(a, b), col = c.kind === 'audio' ? AUD_COL : PORT_COL[c.fp] || '#aaa';
+    wires.insertAdjacentHTML('beforeend', `<path class="hit" data-i="${i}" d="${d}"/><path class="wire${c.kind === 'audio' ? ' aud' : ''}${c.inv ? ' inv' : ''}${selCable === c ? ' sel' : ''}" d="${d}" stroke="${col}" style="--n:${c.n ?? 0}"/>`);
+    c.path = wires.lastElementChild;
+  });
+}
+function connect(from, fp, to, tp, kind) {
+  if (from === to || cables.some(c => c.from === from && c.fp === fp && c.to === to && c.tp === tp)) return;
+  snapshot();
+  const c = { from, fp, to, tp, inv: false }; if (kind === 'audio') c.kind = 'audio';
+  cables.push(c); draw();
+  if (c.kind) route();
+  else { const src = mods.get(from); if (src.out[fp] !== undefined) send(src, { [fp]: src.out[fp] }); }
+  save();
+}
+
+/* ================= pointer handling ================= */
+let drag = null;
+const canvasPoint = e => { const c = canvas.getBoundingClientRect(); return [e.clientX - c.left, e.clientY - c.top]; };
+function place(key, x, y) {
+  snapshot();
+  if (key.startsWith('pa:')) addPreset(PRESETS.find(p => p.key === key.slice(3)), x, y);
+  else addMod({ ...ITEMS[key] }, x, y);
+  save();
+}
+/* click-to-add: first free slot in the visible part of the bench */
+function placeVisible(key) {
+  const boxes = [...mods.values()].map(m => [m.el.offsetLeft, m.el.offsetTop, m.el.offsetWidth, m.el.offsetHeight]);
+  const W = key.startsWith('pa:') ? 1700 : 250, H = key.startsWith('pa:') ? 1100 : 230;
+  const cols = Math.max(1, Math.floor((stage.clientWidth - 30) / 240));
+  for (let r = 0; r < 40; r++) for (let c = 0; c < cols; c++) {
+    const x = stage.scrollLeft + 30 + c * 240, y = stage.scrollTop + 24 + r * 220;
+    if (!boxes.some(([bx, by, bw, bh]) => x < bx + bw + 20 && x + W > bx - 20 && y < by + bh + 20 && y + H > by - 20)) return place(key, x, y);
+  }
+  place(key, stage.scrollLeft + 30, stage.scrollTop + 24);
+}
+$('tray').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.chip'); if (!c || e.button) return;
+  e.preventDefault();
+  const ghost = c.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = c.offsetWidth + 'px';
+  ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+  document.body.append(ghost);
+  drag = { kind: 'new', key: c.dataset.key, ghost, sx: e.clientX, sy: e.clientY };
+});
+$('tray').addEventListener('keydown', e => { const c = e.target.closest('.chip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); placeVisible(c.dataset.key); } });
+canvas.addEventListener('pointerdown', e => {
+  if (e.button) return;
+  const port = e.target.closest('.port');
+  if (port) {
+    e.preventDefault();
+    const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    tmp.setAttribute('class', 'wire'); tmp.setAttribute('stroke', PORT_COL[port.dataset.port] || '#aaa'); tmp.style.setProperty('--n', 1);
+    wires.append(tmp); drag = { kind: 'wire', port, tmp }; return;
+  }
+  if (e.target.closest('.hd button')) { snapshot(); removeMod(+e.target.closest('.mod').dataset.id); save(); return; }
+  const hd = e.target.closest('.hd');
+  if (hd) {
+    const mod = hd.parentElement; select(+mod.dataset.id);
+    drag = { kind: 'move', mod, ox: e.clientX - mod.offsetLeft, oy: e.clientY - mod.offsetTop, moved: false };
+    e.preventDefault(); return;
+  }
+  const modEl = e.target.closest('.mod');
+  select(modEl ? +modEl.dataset.id : null);
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (drag.kind === 'new') { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; }
+  if (drag.kind === 'move') {
+    if (!drag.moved) { snapshot(); drag.moved = true; }
+    drag.mod.style.left = Math.max(0, e.clientX - drag.ox) + 'px'; drag.mod.style.top = Math.max(0, e.clientY - drag.oy) + 'px'; draw();
+  }
+  if (drag.kind === 'wire') {
+    const p = drag.port, dir = p.dataset.dir, a = portXY(+p.dataset.mod, p.dataset.port, dir), b = canvasPoint(e);
+    drag.tmp.setAttribute('d', dir === 'out' ? curve(a, b) : curve(b, a));
+    document.querySelectorAll('.port.target').forEach(x => x.classList.remove('target'));
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.port');
+    if (over && over.dataset.dir !== dir && over.dataset.kind === p.dataset.kind && over.dataset.mod !== p.dataset.mod) over.classList.add('target');
+  }
+});
+addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.kind === 'new') {
+    d.ghost.remove();
+    const s = stage.getBoundingClientRect();
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) <= 6) placeVisible(d.key);
+    else if (e.clientX > s.left && e.clientX < s.right && e.clientY > s.top && e.clientY < s.bottom) {
+      const [x, y] = canvasPoint(e); place(d.key, Math.max(0, x - 60), Math.max(0, y - 18));
+    }
+  }
+  if (d.kind === 'move' && d.moved) save();
+  if (d.kind === 'wire') {
+    d.tmp.remove(); document.querySelectorAll('.port.target').forEach(x => x.classList.remove('target'));
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.port'), p = d.port;
+    if (over && over.dataset.dir !== p.dataset.dir) {
+      if (over.dataset.kind !== p.dataset.kind) toast(p.dataset.kind === 'audio' ? 'Audio (square) only connects to audio' : 'Control (round) only connects to control');
+      else {
+        const [o, i] = p.dataset.dir === 'out' ? [p, over] : [over, p];
+        connect(+o.dataset.mod, o.dataset.port, +i.dataset.mod, i.dataset.port, p.dataset.kind);
+      }
+    }
+  }
+});
+function select(id) {
+  selMod = id;
+  document.querySelectorAll('.mod').forEach(m => m.classList.toggle('sel', +m.dataset.id === id));
+  if (id && mods.has(id)) mods.get(id).el.style.zIndex = ++zTop;
+}
+addEventListener('keydown', e => {
+  if (e.target.closest?.('input,textarea') || (e.target.tagName || '').startsWith('LEGO-')) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selMod) { snapshot(); removeMod(selMod); save(); }
+  if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); }
+  if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); quickSave(); }
+});
+/* save part values whenever a part settles */
+canvas.addEventListener('change', () => save());
+
+/* cable menu */
+const menu = $('menu');
+wires.addEventListener('click', e => {
+  const h = e.target.closest('.hit'); if (!h) return;
+  selCable = cables[+h.dataset.i]; draw();
+  $('m-inv').hidden = selCable.kind === 'audio';
+  $('m-inv').setAttribute('aria-pressed', selCable.inv);
+  menu.hidden = false;
+  menu.style.left = Math.min(innerWidth - 220, e.clientX + 8) + 'px'; menu.style.top = Math.min(innerHeight - 60, e.clientY + 8) + 'px';
+});
+$('m-inv').addEventListener('click', () => {
+  if (!selCable) return; snapshot(); selCable.inv = !selCable.inv;
+  $('m-inv').setAttribute('aria-pressed', selCable.inv);
+  const src = mods.get(selCable.from); if (src.out[selCable.fp] !== undefined) send(src, { [selCable.fp]: src.out[selCable.fp] });
+  draw(); save();
+});
+$('m-del').addEventListener('click', () => { if (!selCable) return; snapshot(); cables = cables.filter(c => c !== selCable); closeMenu(); route(); save(); });
+function closeMenu() { menu.hidden = true; selCable = null; draw(); }
+document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('.hit')) closeMenu(); });
+
+/* ================= save, undo ================= */
+const serial = () => JSON.stringify({
+  mods: [...mods.values()].map(m => ({ id: m.id, type: m.item.type, name: m.item.name, src: m.item.src || '', html: m.item.html, x: m.el.offsetLeft, y: m.el.offsetTop, vals: getVals(m) })),
+  cables: cables.map(({ from, fp, to, tp, inv, kind }) => ({ from, fp, to, tp, inv, kind }))
+});
+function load(json) {
+  [...mods.keys()].forEach(removeMod);
+  cables = []; selMod = null;
+  let d; try { d = JSON.parse(json); } catch { d = null; }
+  if (d && Array.isArray(d.mods)) {
+    d.mods.forEach(r => { if (T[r.type] && typeof r.html === 'string') addMod({ type: r.type, name: String(r.name || T[r.type].name), src: String(r.src || ''), html: r.html }, +r.x || 0, +r.y || 0, { id: +r.id, vals: r.vals }); });
+    cables = (d.cables || []).filter(c => mods.has(c.from) && mods.has(c.to)).map(c => ({ from: c.from, fp: String(c.fp), to: c.to, tp: String(c.tp), inv: !!c.inv, ...(c.kind === 'audio' ? { kind: 'audio' } : {}) }));
+    route();
+  }
+  $('empty').hidden = mods.size > 0;
+  requestAnimationFrame(() => { draw(); for (const m of mods.values()) if (Object.keys(m.out).length) send(m, { ...m.out }); });
+}
+function save() { try { localStorage.setItem(KEY, serial()); } catch {} setDirty(true); }
+function snapshot() { undoStack.push(JSON.stringify({ bench: serial(), cur: typeof cur === 'object' ? { ...cur } : null })); if (undoStack.length > 60) undoStack.shift(); $('undo').disabled = false; }
+function undo() {
+  const s = undoStack.pop();
+  if (s) { const u = JSON.parse(s); load(u.bench); try { localStorage.setItem(KEY, u.bench); } catch {} if (u.cur) { cur = { ...u.cur, dirty: true }; showCur(); } }
+  $('undo').disabled = !undoStack.length;
+}
+$('undo').addEventListener('click', undo);
+$('clear').addEventListener('click', () => { if (!mods.size) return; snapshot(); load('{"mods":[],"cables":[]}'); save(); toast('Cleared. Undo brings it back.'); });
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1800); }
+/* inside the KornKob Mac app, copy and save go through the app; in a browser they use the web APIs */
+const nativeApp = window.webkit?.messageHandlers?.kornkob || null;
+function copyText(txt) {
+  if (nativeApp) { nativeApp.postMessage({ type: 'copy', text: txt }); return Promise.resolve(); }
+  return navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject(new Error('no clipboard'));
+}
+$('copy').addEventListener('click', () => copyText(serial()).then(() => toast('Patch copied as JSON'), () => toast('Copy was blocked here')));
+
+
+/* ================= patch library: saved to the viewer's Claude account (db), else this browser ================= */
+const CUR_KEY = 'lego-patch-bench-current', LOCAL_LIB = 'lego-patch-bench-library';
+let cur = { id: null, name: '', dirty: false };
+try { cur = { ...cur, ...JSON.parse(localStorage.getItem(CUR_KEY) || '{}') }; } catch {}
+function showCur() {
+  $('cur-label').textContent = cur.name || 'Untitled patch';
+  $('cur-dirty').hidden = !(cur.name && cur.dirty);
+  try { localStorage.setItem(CUR_KEY, JSON.stringify(cur)); } catch {}
+}
+function setDirty(v) { if (cur.dirty !== v) { cur.dirty = v; showCur(); } }
+const prevCur = { ...cur };
+cur = { id: null, name: '', dirty: false };   /* the app always opens on a blank, untitled bench; the stored one stays until the bench changes */
+
+const localStore = {
+  kind: 'local',
+  read() { try { return JSON.parse(localStorage.getItem(LOCAL_LIB) || '{}') || {}; } catch { return {}; } },
+  write(all) { localStorage.setItem(LOCAL_LIB, JSON.stringify(all)); },
+  async list() { return Object.entries(this.read()).map(([id, r]) => ({ id, ...r })); },
+  async put(id, rec) { const all = this.read(); all[id] = rec; this.write(all); },
+  async del(id) { const all = this.read(); delete all[id]; this.write(all); },
+};
+let store = localStore, items = [], libState = 'loading';
+async function cloudStore() {
+  if (!window.claude?.use) return null;
+  const db = await window.claude.use('db'), user = await window.claude.use('user');
+  if (!db || !user) return null;
+  const uid = await user.id(); if (!uid) return null;
+  const col = db.collection('data/users/' + uid);
+  return {
+    kind: 'cloud',
+    async list() { const snap = await col.get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); },
+    async put(id, rec) { await col.doc(id).set(rec); },
+    async del(id) { await col.doc(id).delete(); },
+  };
+}
+async function refresh() {
+  libState = 'loading'; renderLib();
+  const timer = setTimeout(() => { if (libState === 'loading') { libState = 'slow'; renderLib(); } }, 10000);
+  try { items = (await store.list()).filter(x => typeof x.json === 'string'); libState = 'ok'; }
+  catch { libState = 'error'; }
+  clearTimeout(timer); renderLib();
+}
+function noteStore() {
+  const n = $('store-note');
+  n.className = 'store-note' + (store.kind === 'cloud' ? ' cloud' : '');
+  n.textContent = store.kind === 'cloud' ? 'Saved privately to your Claude account, so they are there on any device.'
+    : nativeApp ? 'Saved on this Mac. Use Export to move a patch to another computer.'
+    : 'Saved in this browser only. Open the bench signed in to Claude to keep patches in your account.';
+}
+const fmtDate = ms => new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const statsOf = json => { try { const d = JSON.parse(json); return `${d.mods.length} parts · ${d.cables.length} cables`; } catch { return ''; } };
+let confirmDel = null, renaming = null;
+function renderLib() {
+  const lib = $('lib'); lib.innerHTML = '';
+  if (libState === 'loading') { lib.innerHTML = '<p class="lib-empty">Loading your patches…</p>'; return; }
+  if (libState === 'slow') { lib.innerHTML = '<p class="lib-empty">Still loading. Your patches are safe; close and reopen this panel to try again.</p>'; return; }
+  if (libState === 'error') { lib.innerHTML = '<p class="lib-empty">Could not read your saved patches right now. Close and reopen this panel to try again.</p>'; return; }
+  if (!items.length) { lib.innerHTML = '<p class="lib-empty">No saved patches yet. Name the bench above and press Save.</p>'; return; }
+  items.sort((a, b) => (b.updated || 0) - (a.updated || 0)).forEach(it => {
+    const el = document.createElement('div'); el.className = 'pt' + (it.id === cur.id ? ' on' : ''); el.dataset.id = it.id;
+    if (renaming === it.id) {
+      el.innerHTML = '<div class="row2"><input type="text" class="rn" maxlength="80" aria-label="New name"><button class="pri" data-a="rn-ok">Rename</button><button data-a="rn-x">Cancel</button></div>';
+      el.querySelector('.rn').value = it.name;
+    } else if (confirmDel === it.id) {
+      el.innerHTML = '<span class="warn"></span><div class="pt-acts"><button class="pri" data-a="del-ok">Delete</button><button data-a="del-x">Keep it</button></div>';
+      el.querySelector('.warn').textContent = `Delete "${it.name}"? This can't be undone.`;
+    } else {
+      el.innerHTML = '<div class="pt-top"><span class="pt-name"></span></div><span class="pt-meta"></span><div class="pt-acts"><button class="pri" data-a="load">Load</button><button data-a="rename">Rename</button><button data-a="del">Delete</button></div>';
+      el.querySelector('.pt-name').textContent = it.name + (it.id === cur.id ? ' (open)' : '');
+      el.querySelector('.pt-meta').textContent = [statsOf(it.json), it.updated ? 'saved ' + fmtDate(it.updated) : ''].filter(Boolean).join(' · ');
+    }
+    lib.append(el);
+  });
+  lib.querySelector('.rn')?.focus();
+}
+$('lib').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('.pt').dataset.id, it = items.find(x => x.id === id); if (!it) return;
+  const a = b.dataset.a;
+  if (a === 'load') {
+    if (mods.size) snapshot();
+    load(it.json); try { localStorage.setItem(KEY, it.json); } catch {}
+    cur = { id: it.id, name: it.name, dirty: false }; showCur(); closeSheet(); toast(`Loaded "${it.name}". Undo brings back the previous bench.`);
+  }
+  if (a === 'rename') { renaming = id; confirmDel = null; renderLib(); }
+  if (a === 'rn-x') { renaming = null; renderLib(); }
+  if (a === 'rn-ok') {
+    const name = b.closest('.pt').querySelector('.rn').value.trim(); if (!name) return;
+    try { await store.put(id, { ...it, name }); it.name = name; if (cur.id === id) { cur.name = name; showCur(); } } catch { toast('Rename failed. Try again.'); }
+    renaming = null; renderLib();
+  }
+  if (a === 'del') { confirmDel = id; renaming = null; renderLib(); }
+  if (a === 'del-x') { confirmDel = null; renderLib(); }
+  if (a === 'del-ok') {
+    try { await store.del(id); items = items.filter(x => x.id !== id); if (cur.id === id) { cur = { id: null, name: cur.name, dirty: true }; showCur(); } toast(`Deleted "${it.name}"`); }
+    catch { toast('Delete failed. Try again.'); }
+    confirmDel = null; renderLib();
+  }
+});
+$('lib').addEventListener('keydown', e => { if (e.target.classList.contains('rn')) { if (e.key === 'Enter') e.target.closest('.pt').querySelector('[data-a=rn-ok]').click(); if (e.key === 'Escape') { renaming = null; renderLib(); } } });
+
+let saving = false;
+async function saveAs(name, id) {
+  if (saving) return; saving = true;
+  const rec = { name, json: serial(), updated: Date.now() };
+  const pid = id || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  try {
+    await store.put(pid, rec);
+    const i = items.findIndex(x => x.id === pid); if (i >= 0) items[i] = { id: pid, ...rec }; else items.push({ id: pid, ...rec });
+    cur = { id: pid, name, dirty: false }; showCur(); toast(`Saved "${name}"`);
+  } catch { toast('Saving failed. Your bench is unchanged; try again.'); }
+  saving = false; renderLib();
+}
+$('save-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('save-name').value.trim(); if (!name) { $('save-name').focus(); return; }
+  const same = items.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (same && same.id !== cur.id) { $('save-confirm').hidden = false; $('save-replace').dataset.id = same.id; return; }
+  saveAs(name, same?.id);
+});
+$('save-replace').addEventListener('click', () => { $('save-confirm').hidden = true; saveAs($('save-name').value.trim(), $('save-replace').dataset.id); });
+$('save-cancel').addEventListener('click', () => { $('save-confirm').hidden = true; $('save-name').focus(); });
+function quickSave() { if (cur.id && items.some(x => x.id === cur.id)) saveAs(cur.name, cur.id); else openSheet(); }
+
+function openSheet() {
+  $('scrim').hidden = false; $('sheet').hidden = false; $('save-confirm').hidden = true;
+  $('save-name').value = cur.name || ''; noteStore(); refresh(); $('save-name').focus();
+}
+function closeSheet() { $('scrim').hidden = true; $('sheet').hidden = true; renaming = confirmDel = null; $('patches-btn').focus(); }
+$('patches-btn').addEventListener('click', openSheet);
+$('sh-close').addEventListener('click', closeSheet);
+$('scrim').addEventListener('click', closeSheet);
+$('sheet').addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+/* files: export via the downloads capability (or copy), import from a chosen file */
+const fileName = () => (cur.name || 'patch').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.legopatch.json';
+$('export-btn').addEventListener('click', async () => {
+  const json = serial();
+  if (nativeApp) { nativeApp.postMessage({ type: 'save', filename: fileName(), text: json }); return; }
+  const dl = window.claude?.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: fileName(), data: json }); toast('Patch file offered for download'); return; } catch { } }
+  copyText(json).then(() => toast('Download not available here, so the patch was copied as text'), () => toast('Export is not available in this view'));
+});
+$('import-btn').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', async () => {
+  const f = $('import-file').files[0]; $('import-file').value = ''; if (!f) return;
+  let txt = ''; try { txt = await f.text(); } catch {}
+  let d = null; try { d = JSON.parse(txt); } catch {}
+  if (!d || !Array.isArray(d.mods) || !Array.isArray(d.cables)) { toast('That file is not a Lego patch'); return; }
+  if (mods.size) snapshot();
+  load(txt); try { localStorage.setItem(KEY, serial()); } catch {}
+  cur = { id: null, name: f.name.replace(/\.legopatch\.json$|\.json$/i, ''), dirty: true }; showCur();
+  $('save-name').value = cur.name; toast('Imported. Press Save to keep it in your patches.');
+});
+$('new-btn').addEventListener('click', () => {
+  if (mods.size) snapshot();
+  load('{"mods":[],"cables":[]}'); try { localStorage.setItem(KEY, serial()); } catch {}
+  cur = { id: null, name: '', dirty: false }; showCur(); closeSheet(); toast('New empty bench. Undo brings the last one back.');
+});
+
+/* switch to the account store once it answers; keep the browser store if it never does */
+cloudStore().then(s => { if (s) { store = s; noteStore(); if (!$('sheet').hidden) refresh(); else store.list().then(l => { items = l.filter(x => typeof x.json === 'string'); libState = 'ok'; }).catch(() => {}); } }).catch(() => {});
+refresh();
+
+let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
+/* offer the last bench back instead of loading it, so the app opens blank */
+try {
+  const last = saved ? JSON.parse(saved) : null, n = last?.mods?.length || 0;
+  if (n) {
+    const b = $('restore');
+    b.textContent = `Restore last bench (${n} part${n === 1 ? '' : 's'}${prevCur.name ? ': ' + prevCur.name : ''})`;
+    b.hidden = false;
+    b.addEventListener('click', () => { load(saved); try { localStorage.setItem(KEY, saved); } catch {} cur = { ...prevCur }; showCur(); b.hidden = true; });
+  }
+} catch {}
+addEventListener('resize', draw);
+}
+</script>
+</body></html>

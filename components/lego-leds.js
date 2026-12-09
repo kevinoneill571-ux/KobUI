@@ -1,0 +1,57 @@
+/* <lego-leds> — LED ladder (e.g. gain reduction). Display only. Standalone: no imports, no globals.
+   Attributes: steps("-3,-6,-10,-14,-20") colors("#e5c049,#e5c049,#e5c049,#e0574a,#e0574a") value orientation(vertical|horizontal) direction(down|up) label
+     direction=down (default): an LED lights when value <= its step (reduction: -6 dB lights -3 and -6)
+     direction=up:            an LED lights when value >= its step (plain level ladder)
+   Styling:    --lego-led-off --lego-dim, --led-size */
+(() => {
+  const TAG = 'lego-leds';
+  if (customElements.get(TAG)) return;
+  const css = `
+:host{display:inline-flex;flex-direction:column;align-items:center;gap:6px;font:500 11px/1 var(--lego-font,system-ui,sans-serif);color:var(--lego-dim,#8e959e)}
+.row{display:flex;flex-direction:column;gap:5px}
+:host([orientation=horizontal]) .row{flex-direction:row}
+.led{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+:host([orientation=horizontal]) .led{flex-direction:column-reverse;gap:4px}
+i{width:var(--led-size,10px);height:var(--led-size,10px);border-radius:50%;background:var(--lego-led-off,#2a2e35);transition:background .06s,box-shadow .06s}
+i.on{background:var(--c);box-shadow:0 0 8px var(--c)}
+.lab{text-transform:uppercase}`;
+
+  class LegoLeds extends HTMLElement {
+    static observedAttributes = ['steps', 'colors', 'value', 'label', 'direction'];
+    constructor() {
+      super();
+      this._v = 0;
+      const s = this.attachShadow({ mode: 'open' });
+      s.innerHTML = `<style>${css}</style><div class="row" role="meter" part="row"></div><span class="lab" part="label"></span>`;
+      this.$ = sel => s.querySelector(sel);
+    }
+    get steps() { return (this.getAttribute('steps') || '-3,-6,-10,-14,-20').split(',').map(Number); }
+    get value() { return this._v; }
+    set value(v) { this._v = +v; this._render(); }
+    attributeChangedCallback(name) {
+      if (name === 'value') this._v = parseFloat(this.getAttribute('value')) || 0;
+      if (name === 'steps' || name === 'colors' || !this.$('.row').children.length) this._build();
+      this._render();
+    }
+    _build() {
+      const cols = (this.getAttribute('colors') || '').split(',').map(c => c.trim());
+      const row = this.$('.row'); row.innerHTML = '';
+      this.steps.forEach((st, i) => {
+        const d = document.createElement('div'); d.className = 'led';
+        const led = document.createElement('i'); led.style.setProperty('--c', cols[i] || cols[cols.length - 1] || '#e5c049');
+        const t = document.createElement('span'); t.textContent = st;
+        d.append(led, t); row.append(d);
+      });
+    }
+    _render() {
+      const up = this.getAttribute('direction') === 'up';
+      this.$('.row').querySelectorAll('i').forEach((led, i) => {
+        const st = this.steps[i]; led.classList.toggle('on', up ? this._v >= st : this._v <= st);
+      });
+      this.$('.lab').textContent = this.getAttribute('label') || '';
+      this.$('.row').setAttribute('aria-label', this.getAttribute('label') || 'LEDs');
+      this.$('.row').setAttribute('aria-valuenow', this._v);
+    }
+  }
+  customElements.define(TAG, LegoLeds);
+})();
