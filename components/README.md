@@ -1,6 +1,6 @@
 # Kernels
 
-Fourteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
+Fifteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -21,6 +21,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-segmented | one of many (pills or tabs) | change |
 | kernel-pad | drum pad with lit edge, sends velocity | trigger, release |
 | kernel-dropzone | click/drop a file | file |
+| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
@@ -36,6 +37,13 @@ Double-click returns to the first option (or `default`).
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
 `removable="false"` hides the ×.
+
+**Bar pager** (from Slice Lab's Drums and Sequencer pages): `<kernel-pager count="16" value="4"></kernel-pager>`.
+`value` counts from 0; `format` sets the label (`{n}` from 1, `{count}`), default `Bar {n} of {count}`.
+
+**Rec button** (Slice Lab): a latching `kernel-toggle` that turns solid red when on:
+`<kernel-toggle style="--kernel-on:#e5203a;--kernel-on-text:#fff">Rec</kernel-toggle>`. Change its text to show
+a count-in (`4`, `3`...).
 
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
 One cell per character of `steps`, lit for `1`, grouped in fours; `position` outlines the step playing.
