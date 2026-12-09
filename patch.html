@@ -484,6 +484,7 @@ const PRESETS = [
     { id: 'loop', type: 'seg', name: 'Loop', x: 0, y: 960, html: S('Loop off|Forward|Reverse|Alternating', 0) },
     { id: 'tune', type: 'field', name: 'Tune', x: 500, y: 950, html: F('Tune', -24, 24, 0, 'unit=" st"') },
     { id: 'level', type: 'field', name: 'Level', x: 700, y: 950, html: F('Level', 0, 100, 100, 'unit="%"') },
+    { id: 'padscut', type: 'field', name: 'Pads cut', x: 400, y: 1090, html: F('Pads cut', 0, 2, 2, 'choices="Off|Same pad|Any pad" style="--width:130px"') },
     { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
   ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value']] },
 
