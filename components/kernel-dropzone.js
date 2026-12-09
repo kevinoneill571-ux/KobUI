@@ -1,22 +1,22 @@
-/* <lego-dropzone> — the SAMPLE box: click to choose a file or drop one on it. Standalone: no imports, no globals.
+/* <kernel-dropzone> — the SAMPLE box: click to choose a file or drop one on it. Standalone: no imports, no globals.
    Attributes: caption("SAMPLE") placeholder name accept("audio/*") disabled
    Events:     file {file} — you decide what loading means; the part only shows the name
-   Styling:    --lego-accent --lego-field --lego-text --lego-dim */
+   Styling:    --kernel-accent --kernel-field --kernel-text --kernel-dim */
 (() => {
-  const TAG = 'lego-dropzone';
+  const TAG = 'kernel-dropzone';
   if (customElements.get(TAG)) return;
   const css = `
-:host{display:block;font:500 12px/1.2 var(--lego-font,system-ui,sans-serif)}
-button{all:unset;box-sizing:border-box;display:grid;gap:4px;width:100%;padding:9px 12px;border-radius:4px;cursor:pointer;background:var(--lego-field,#1c1e22);border:1.5px solid var(--lego-accent,#e5203a)}
-button:hover,button.over{background:color-mix(in srgb,var(--lego-accent,#e5203a) 12%,var(--lego-field,#1c1e22))}
-button:focus-visible{box-shadow:0 0 0 2px var(--lego-accent,#e5203a)}
-.c{color:var(--lego-accent,#e5203a);font-size:11px;font-weight:700;text-transform:uppercase}
-.n{color:var(--lego-text,#e6eaee);font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.n.ph{color:var(--lego-dim,#8e959e);font-weight:500;font-size:14px}
+:host{display:block;font:500 12px/1.2 var(--kernel-font,system-ui,sans-serif)}
+button{all:unset;box-sizing:border-box;display:grid;gap:4px;width:100%;padding:9px 12px;border-radius:4px;cursor:pointer;background:var(--kernel-field,#1c1e22);border:1.5px solid var(--kernel-accent,#e5203a)}
+button:hover,button.over{background:color-mix(in srgb,var(--kernel-accent,#e5203a) 12%,var(--kernel-field,#1c1e22))}
+button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e5203a)}
+.c{color:var(--kernel-accent,#e5203a);font-size:11px;font-weight:700;text-transform:uppercase}
+.n{color:var(--kernel-text,#e6eaee);font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n.ph{color:var(--kernel-dim,#8e959e);font-weight:500;font-size:14px}
 input{display:none}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
-  class LegoDropzone extends HTMLElement {
+  class KernelDropzone extends HTMLElement {
     static observedAttributes = ['caption', 'placeholder', 'name', 'accept'];
     constructor() {
       super();
@@ -44,5 +44,5 @@ input{display:none}
     }
     connectedCallback() { this.attributeChangedCallback(); }
   }
-  customElements.define(TAG, LegoDropzone);
+  customElements.define(TAG, KernelDropzone);
 })();

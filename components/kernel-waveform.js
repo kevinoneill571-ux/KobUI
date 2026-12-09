@@ -1,19 +1,19 @@
-/* <lego-waveform> — waveform display with playhead and markers. Standalone: no imports, no globals.
+/* <kernel-waveform> — waveform display with playhead and markers. Standalone: no imports, no globals.
    Properties: peaks   — array of numbers 0..1, or of [min,max] pairs -1..1 (you compute them; the part just draws)
                markers — array of positions 0..1 (e.g. slice points); drawn as numbered tags
    Attributes: position (playhead 0..1, omit to hide) label
    Events:     seek {position} on click/drag
-   Helper:     customElements.get('lego-waveform').peaksFrom(Float32Array, buckets) turns raw samples into [min,max] pairs
-   Styling:    --lego-wave-bg --lego-wave --lego-marker --lego-marker-text --lego-playhead, --height */
+   Helper:     customElements.get('kernel-waveform').peaksFrom(Float32Array, buckets) turns raw samples into [min,max] pairs
+   Styling:    --kernel-wave-bg --kernel-wave --kernel-marker --kernel-marker-text --kernel-playhead, --height */
 (() => {
-  const TAG = 'lego-waveform';
+  const TAG = 'kernel-waveform';
   if (customElements.get(TAG)) return;
   const css = `
-:host{display:block;font:600 10px/1 var(--lego-font,system-ui,sans-serif);user-select:none;-webkit-user-select:none;touch-action:none}
-.w{position:relative;height:var(--height,120px);border-radius:4px;overflow:hidden;background:var(--lego-wave-bg,#2b6c7d);cursor:text}
+:host{display:block;font:600 10px/1 var(--kernel-font,system-ui,sans-serif);user-select:none;-webkit-user-select:none;touch-action:none}
+.w{position:relative;height:var(--height,120px);border-radius:4px;overflow:hidden;background:var(--kernel-wave-bg,#2b6c7d);cursor:text}
 canvas{position:absolute;inset:0;width:100%;height:100%}`;
 
-  class LegoWaveform extends HTMLElement {
+  class KernelWaveform extends HTMLElement {
     static observedAttributes = ['position', 'label'];
     static peaksFrom(data, n = 400) {
       const out = [], size = Math.max(1, Math.floor(data.length / n));
@@ -51,7 +51,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}`;
       const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       const cs = getComputedStyle(this), col = (n, d) => cs.getPropertyValue(n).trim() || d;
       const P = this._peaks, n = P.length, mid = H / 2, top = 16;
-      g.fillStyle = col('--lego-wave', '#c4f1fb');
+      g.fillStyle = col('--kernel-wave', '#c4f1fb');
       for (let x = 0; x < W; x++) {
         if (!n) break;
         const p = P[Math.min(n - 1, Math.floor(x / W * n))];
@@ -59,18 +59,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%}`;
         const y0 = mid + 2 - hi * (mid - top / 2 - 2), y1 = mid + 2 - lo * (mid - top / 2 - 2);
         g.fillRect(x, y0, 1, Math.max(1, y1 - y0));
       }
-      const mk = col('--lego-marker', '#63e463');
+      const mk = col('--kernel-marker', '#63e463');
       this._markers.forEach((m, i) => {
         const x = Math.round(m * W) + .5;
         g.fillStyle = mk; g.fillRect(x - .5, 0, 1, H);
         const label = String(i + 1), tw = g.measureText(label).width + 8;
         g.fillRect(x - .5, 0, tw, 13);
-        g.fillStyle = col('--lego-marker-text', '#10300f'); g.font = '600 10px system-ui,sans-serif'; g.fillText(label, x + 3.5, 10);
+        g.fillStyle = col('--kernel-marker-text', '#10300f'); g.font = '600 10px system-ui,sans-serif'; g.fillText(label, x + 3.5, 10);
       });
       const pos = parseFloat(this.getAttribute('position'));
-      if (Number.isFinite(pos)) { g.fillStyle = col('--lego-playhead', '#ffffff'); g.fillRect(Math.round(pos * W) - 1, 0, 2, H); }
+      if (Number.isFinite(pos)) { g.fillStyle = col('--kernel-playhead', '#ffffff'); g.fillRect(Math.round(pos * W) - 1, 0, 2, H); }
     }
     disconnectedCallback() { /* observer is kept so re-attaching still draws */ }
   }
-  customElements.define(TAG, LegoWaveform);
+  customElements.define(TAG, KernelWaveform);
 })();

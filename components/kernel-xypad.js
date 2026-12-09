@@ -1,24 +1,24 @@
-/* <lego-xypad> — two values on one plane. Standalone: no imports, no globals.
+/* <kernel-xypad> — two values on one plane. Standalone: no imports, no globals.
    Attributes: x y (0..1) default-x default-y label disabled
    Events:     input {x,y} while moving · change {x,y} on release
    Gestures:   press jumps the handle to the pointer, then drag (Shift = fine) · arrows · double-click = defaults
-   Styling:    --lego-accent --lego-screen --lego-grid --lego-dim, --width --height */
+   Styling:    --kernel-accent --kernel-screen --kernel-grid --kernel-dim, --width --height */
 (() => {
-  const TAG = 'lego-xypad';
+  const TAG = 'kernel-xypad';
   if (customElements.get(TAG)) return;
   const css = `
-:host{display:inline-block;width:var(--width,160px);font:500 11px/1 var(--lego-font,system-ui,sans-serif);color:var(--lego-dim,#8e959e);user-select:none;-webkit-user-select:none;touch-action:none}
+:host{display:inline-block;width:var(--width,160px);font:500 11px/1 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-dim,#8e959e);user-select:none;-webkit-user-select:none;touch-action:none}
 .pad{position:relative;height:var(--height,160px);border-radius:6px;cursor:crosshair;outline:none;overflow:hidden;
-background:linear-gradient(var(--lego-grid,#ffffff0d) 1px,transparent 1px) 0 0/25% 25%,linear-gradient(90deg,var(--lego-grid,#ffffff0d) 1px,transparent 1px) 0 0/25% 25%,var(--lego-screen,#1c1e22);
-border:1px solid var(--lego-outline,#444a53)}
-.pad:focus-visible{box-shadow:0 0 0 2px var(--lego-accent,#e8a33d)}
-.h,.v{position:absolute;background:color-mix(in srgb,var(--lego-accent,#e8a33d) 45%,transparent)}
+background:linear-gradient(var(--kernel-grid,#ffffff0d) 1px,transparent 1px) 0 0/25% 25%,linear-gradient(90deg,var(--kernel-grid,#ffffff0d) 1px,transparent 1px) 0 0/25% 25%,var(--kernel-screen,#1c1e22);
+border:1px solid var(--kernel-outline,#444a53)}
+.pad:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e8a33d)}
+.h,.v{position:absolute;background:color-mix(in srgb,var(--kernel-accent,#e8a33d) 45%,transparent)}
 .h{left:0;right:0;height:1px}.v{top:0;bottom:0;width:1px}
-.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--lego-accent,#e8a33d);box-shadow:0 0 0 4px color-mix(in srgb,var(--lego-accent,#e8a33d) 25%,transparent)}
+.dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--kernel-accent,#e8a33d);box-shadow:0 0 0 4px color-mix(in srgb,var(--kernel-accent,#e8a33d) 25%,transparent)}
 .lab{display:flex;justify-content:space-between;margin-top:5px;text-transform:uppercase;font-variant-numeric:tabular-nums}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
-  class LegoXYPad extends HTMLElement {
+  class KernelXYPad extends HTMLElement {
     static observedAttributes = ['x', 'y', 'label'];
     constructor() {
       super();
@@ -73,5 +73,5 @@ border:1px solid var(--lego-outline,#444a53)}
       this.$('.pad').setAttribute('aria-label', `${this.getAttribute('label') || 'XY pad'}: x ${this._x.toFixed(2)}, y ${this._y.toFixed(2)}`);
     }
   }
-  customElements.define(TAG, LegoXYPad);
+  customElements.define(TAG, KernelXYPad);
 })();

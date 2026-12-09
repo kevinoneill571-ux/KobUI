@@ -1,4 +1,4 @@
-// Draws the KornKob app icon (1024×1024 PNG): a cob of round, knob-like kernels on a dark tile.
+// Draws the KobUI app icon (1024×1024 PNG): a cob of round, knob-like kernels on a dark tile.
 // Usage: swift make-icon.swift out.png
 import AppKit
 

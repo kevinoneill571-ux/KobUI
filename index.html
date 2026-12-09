@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KornKob Parts</title>
-<meta name="claude:search" content="A catalogue of standalone audio-UI parts: knobs, faders, data fields, toggles, segmented selectors, an XY pad, drum pads, level meters, LED ladders, bars, a waveform and a sample drop box. Each part is live and shows the events it sends. Below the catalogue, a small sample-chopper device is built only from those parts and plays sound. Like a plugin parts bin or a UI kit for music software.">
+<title>KobUI Kernels</title>
+<meta name="claude:search" content="A catalogue of standalone audio-UI parts (kernels): knobs, faders, data fields, toggles, segmented selectors, an XY pad, drum pads, level meters, LED ladders, bars, a waveform and a sample drop box. Each part is live and shows the events it sends. Below the catalogue, a small sample-chopper device is built only from those parts and plays sound. Like a plugin parts bin or a UI kit for music software.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,7 @@
    COLOUR and TYPE: chassis black plates, light bench ground, Slice Lab red and SSL amber as the only accents; Barlow Condensed + Barlow.
    LAYOUT: modest title and filter, then the plate grid; then the assembled device beside its wiring; then the rules. */
 :root{color-scheme:light dark;--bg:light-dark(#f1f2f3,#0c0d0f);--ink:light-dark(#121315,#eceef0);--mute:light-dark(#5d636b,#9aa1a9);--line:light-dark(#d9dce0,#25282d);--card:light-dark(#fff,#15171a);
---plate:#141619;--red:#e5203a;--amber:#e8a33d;--lego-font:Barlow,system-ui,sans-serif}
+--plate:#141619;--red:#e5203a;--amber:#e8a33d;--kernel-font:Barlow,system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -56,10 +56,10 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header class="band"><div class="wrap">
-  <h1>Lego box: twelve parts, no glue attached</h1>
+  <h1>Kernels: twelve UI parts, no glue attached</h1>
   <p class="intro">Every control from Slice Lab, the SSL channel strip and the practice tracker, plus ideas from openflowfm/widgets, rebuilt as single-file parts. Each one only holds its own value and reports what happened. What that value does is up to whatever device you build.</p>
-  <div class="filters" role="group" aria-label="Filter parts">
-    <button aria-pressed="true" data-f="all">All parts</button><button aria-pressed="false" data-f="turn">Turn and slide</button><button aria-pressed="false" data-f="press">Press and pick</button><button aria-pressed="false" data-f="show">Show</button>
+  <div class="filters" role="group" aria-label="Filter kernels">
+    <button aria-pressed="true" data-f="all">All kernels</button><button aria-pressed="false" data-f="turn">Turn and slide</button><button aria-pressed="false" data-f="press">Press and pick</button><button aria-pressed="false" data-f="show">Show</button>
   </div>
 </div></header>
 
@@ -67,33 +67,33 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 <section class="band" style="padding-top:8px"><div class="wrap grid" id="grid"></div></section>
 
 <section class="band" style="background:var(--card);border-block:1px solid var(--line)"><div class="wrap">
-  <h2>Snapped together: a sample chopper from eight kinds of parts</h2>
-  <p class="intro">None of these parts knows the others exist. The page wires them up with ordinary events: the pads play slices, the knobs shape the sound, and the meter and LEDs read the real output. Drop in your own sample or use the built-in drum loop.</p>
+  <h2>Snapped together: a sample chopper from eight kinds of kernels</h2>
+  <p class="intro">None of these kernels knows the others exist. The page wires them up with ordinary events: the pads play slices, the knobs shape the sound, and the meter and LEDs read the real output. Drop in your own sample or use the built-in drum loop.</p>
   <div class="dev">
     <div class="box" id="dev">
-      <div class="name">Chop box <small>built only from Lego parts</small></div>
-      <lego-dropzone id="d-file" placeholder="Built-in drum loop · click or drop your own"></lego-dropzone>
-      <lego-waveform id="d-wave" style="--height:110px"></lego-waveform>
+      <div class="name">Chop box <small>built only from kernels</small></div>
+      <kernel-dropzone id="d-file" placeholder="Built-in drum loop · click or drop your own"></kernel-dropzone>
+      <kernel-waveform id="d-wave" style="--height:110px"></kernel-waveform>
       <div class="row">
-        <lego-toggle id="d-play">Play</lego-toggle>
-        <lego-segmented id="d-slices" options="4 slices|8 slices" value="1"></lego-segmented>
+        <kernel-toggle id="d-play">Play</kernel-toggle>
+        <kernel-segmented id="d-slices" options="4 slices|8 slices" value="1"></kernel-segmented>
       </div>
       <div class="row" style="align-items:flex-end">
         <div class="pads" id="d-pads"></div>
         <div class="knobs">
-          <lego-knob id="d-tempo" label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%"></lego-knob>
-          <lego-knob id="d-tone" label="Tone" min="0" max="1" value="1" style="--lego-accent:#4f8fd6"></lego-knob>
-          <lego-knob id="d-drive" label="Drive" min="-12" max="12" home="0" value="0" step="0.5" unit="dB" decimals="1"></lego-knob>
+          <kernel-knob id="d-tempo" label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%"></kernel-knob>
+          <kernel-knob id="d-tone" label="Tone" min="0" max="1" value="1" style="--kernel-accent:#4f8fd6"></kernel-knob>
+          <kernel-knob id="d-drive" label="Drive" min="-12" max="12" home="0" value="0" step="0.5" unit="dB" decimals="1"></kernel-knob>
         </div>
         <div class="mix">
-          <lego-fader id="d-vol" label="Vol" min="-40" max="6" value="0" step="0.5" unit="" decimals="1" style="--length:130px"></lego-fader>
-          <lego-meter id="d-meter" label="Out" style="--length:150px"></lego-meter>
-          <lego-leds id="d-leds" label="GR" steps="-2,-4,-6,-9,-12" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>
+          <kernel-fader id="d-vol" label="Vol" min="-40" max="6" value="0" step="0.5" unit="" decimals="1" style="--length:130px"></kernel-fader>
+          <kernel-meter id="d-meter" label="Out" style="--length:150px"></kernel-meter>
+          <kernel-leds id="d-leds" label="GR" steps="-2,-4,-6,-9,-12" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>
         </div>
       </div>
     </div>
     <div class="side">
-      <p>The whole wiring is ordinary event listeners. Swap any part for another, and nothing else breaks.</p>
+      <p>The whole wiring is ordinary event listeners. Swap any kernel for another, and nothing else breaks.</p>
 <pre><code>pads.addEventListener('trigger', e =&gt;
   playSlice(e.target.dataset.i, e.detail.velocity));
 
@@ -114,50 +114,50 @@ leds.value  = -gainReduction();</code></pre>
 </div></section>
 
 <section class="band"><div class="wrap">
-  <h2>The rules every part follows</h2>
+  <h2>The rules every kernel follows</h2>
   <ul class="rules">
-    <li><h3>One file, no imports</h3><p>Copy <code>lego-knob.js</code> into any project and add one script tag. It never loads anything else and never needs another part.</p></li>
-    <li><h3>Sealed styles</h3><p>Each part draws inside its own shadow DOM, so your app's CSS can't break it and its CSS can't leak out.</p></li>
-    <li><h3>Only its own value</h3><p>No shared state and no "active field" across parts. A part holds one value and forgets everything else.</p></li>
+    <li><h3>One file, no imports</h3><p>Copy <code>kernel-knob.js</code> into any project and add one script tag. It never loads anything else and never needs another kernel.</p></li>
+    <li><h3>Sealed styles</h3><p>Each kernel draws inside its own shadow DOM, so your app's CSS can't break it and its CSS can't leak out.</p></li>
+    <li><h3>Only its own value</h3><p>No shared state and no "active field" across kernels. A kernel holds one value and forgets everything else.</p></li>
     <li><h3>Talks in events</h3><p><code>input</code> while moving and <code>change</code> on release. Pads send <code>trigger</code>, waveforms send <code>seek</code>, drop boxes send <code>file</code>.</p></li>
     <li><h3>Same hands everywhere</h3><p>Drag, Shift for fine, wheel, arrow keys, and double-click to reset. Every control is reachable by keyboard.</p></li>
-    <li><h3>Themed by variables</h3><p>Set <code>--lego-accent</code> or any <code>--lego-*</code> colour on a part or a whole panel to restyle it. Nothing else to override.</p></li>
+    <li><h3>Themed by variables</h3><p>Set <code>--kernel-accent</code> or any <code>--kernel-*</code> colour on a kernel or a whole panel to restyle it. Nothing else to override.</p></li>
   </ul>
 </div></section>
 </main>
 <footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · Drum practice tracker (tempo track) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
-<script src="components/lego-knob.js"></script><script src="components/lego-fader.js"></script><script src="components/lego-field.js"></script>
-<script src="components/lego-toggle.js"></script><script src="components/lego-segmented.js"></script><script src="components/lego-xypad.js"></script>
-<script src="components/lego-pad.js"></script><script src="components/lego-meter.js"></script><script src="components/lego-leds.js"></script>
-<script src="components/lego-bar.js"></script><script src="components/lego-waveform.js"></script><script src="components/lego-dropzone.js"></script>
+<script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
+<script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
+<script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
+<script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script>
 {
 const parts = [
- {t:'lego-knob',c:'turn',from:'SSL strip · Slice Lab',d:'Rotary value. Set home for bipolar or uneven halves, like the tempo dial: 25% to 100% to 200%.',
-  h:`<lego-knob label="Drive" min="0" max="10" value="3.5" decimals="1"></lego-knob><lego-knob label="Gain" min="-15" max="15" home="0" value="4" step="0.5" unit="dB" decimals="1"></lego-knob><lego-knob label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%" style="--lego-accent:#e5203a"></lego-knob>`},
- {t:'lego-fader',c:'turn',from:'SSL strip',d:'Linear slider, vertical or horizontal. Drag the cap, or click the track to jump.',
-  h:`<lego-fader label="Level" min="-60" max="12" value="0" step="0.5" decimals="1" unit=" dB" style="--length:140px"></lego-fader><lego-fader label="Pan" orientation="horizontal" min="-1" max="1" home="0" value="0" style="--length:150px;--lego-accent:#4f8fd6"></lego-fader>`},
- {t:'lego-field',c:'turn',from:'Slice Lab',d:'MPC-style data field. Drag, scroll or double-click to type. Give it choices and it becomes a dropdown.',
-  h:`<lego-field label="Start" min="0" max="48000" value="1200"></lego-field><lego-field label="Chop mode" choices="Manual|Threshold|Regions|BPM" value="1" style="--width:130px"></lego-field>`},
- {t:'lego-xypad',c:'turn',from:'openflowfm/widgets',d:'Two values on one plane. A press jumps the handle to the pointer, then you drag it.',
-  h:`<lego-xypad label="Cutoff / Res" x="0.6" y="0.3"></lego-xypad>`},
- {t:'lego-toggle',c:'press',from:'Slice Lab · openflowfm',d:'Pill button that latches, or momentary for actions. Three tones: pale, outline, solid.',
-  h:`<lego-toggle on>Link slices</lego-toggle><lego-toggle tone="outline" on>Bank A</lego-toggle><lego-toggle tone="solid" momentary>Export</lego-toggle>`},
- {t:'lego-segmented',c:'press',from:'Slice Lab · SSL strip',d:'One of many. Joined pills, or bottom-bar tabs with a marker on the selected one.',
-  h:`<lego-segmented options="Manual|Threshold|BPM" value="0"></lego-segmented><lego-segmented variant="tabs" options="Chop|Pad|Process" value="1" style="width:100%"></lego-segmented>`},
- {t:'lego-pad',c:'press',from:'Slice Lab',d:'Drum pad with a lit edge: red empty, yellow loaded, green selected. Sends velocity from where you hit it.',
-  h:`<lego-pad label="A01" sub="Kick" state="selected"></lego-pad><lego-pad label="A02" sub="Snare"></lego-pad><lego-pad label="A03" sub="Hat"></lego-pad><lego-pad label="A04" state="empty"></lego-pad>`},
- {t:'lego-dropzone',c:'press',from:'Slice Lab',d:'The red sample box. Click to choose a file or drop one on it. It hands you the file and shows its name.',
-  h:`<lego-dropzone style="width:100%"></lego-dropzone>`},
- {t:'lego-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
-  h:`<lego-meter class="anim" label="L"></lego-meter><lego-meter class="anim" label="R"></lego-meter><lego-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></lego-meter>`},
- {t:'lego-leds',c:'show',from:'SSL strip',d:'LED ladder with any steps and colours. Used for compressor and gate gain reduction.',
-  h:`<lego-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds><lego-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></lego-leds>`},
- {t:'lego-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
-  h:`<div style="display:grid;gap:22px;width:100%"><lego-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--lego-accent:#e5203a"></lego-bar><lego-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></lego-bar></div>`},
- {t:'lego-waveform',c:'show',from:'Slice Lab',d:'Draws the peaks you give it, plus slice markers and a playhead. Click to seek.',
-  h:`<lego-waveform id="g-wave" position="0.3" style="width:100%"></lego-waveform>`},
+ {t:'kernel-knob',c:'turn',from:'SSL strip · Slice Lab',d:'Rotary value. Set home for bipolar or uneven halves, like the tempo dial: 25% to 100% to 200%.',
+  h:`<kernel-knob label="Drive" min="0" max="10" value="3.5" decimals="1"></kernel-knob><kernel-knob label="Gain" min="-15" max="15" home="0" value="4" step="0.5" unit="dB" decimals="1"></kernel-knob><kernel-knob label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%" style="--kernel-accent:#e5203a"></kernel-knob>`},
+ {t:'kernel-fader',c:'turn',from:'SSL strip',d:'Linear slider, vertical or horizontal. Drag the cap, or click the track to jump.',
+  h:`<kernel-fader label="Level" min="-60" max="12" value="0" step="0.5" decimals="1" unit=" dB" style="--length:140px"></kernel-fader><kernel-fader label="Pan" orientation="horizontal" min="-1" max="1" home="0" value="0" style="--length:150px;--kernel-accent:#4f8fd6"></kernel-fader>`},
+ {t:'kernel-field',c:'turn',from:'Slice Lab',d:'MPC-style data field. Drag, scroll or double-click to type. Give it choices and it becomes a dropdown.',
+  h:`<kernel-field label="Start" min="0" max="48000" value="1200"></kernel-field><kernel-field label="Chop mode" choices="Manual|Threshold|Regions|BPM" value="1" style="--width:130px"></kernel-field>`},
+ {t:'kernel-xypad',c:'turn',from:'openflowfm/widgets',d:'Two values on one plane. A press jumps the handle to the pointer, then you drag it.',
+  h:`<kernel-xypad label="Cutoff / Res" x="0.6" y="0.3"></kernel-xypad>`},
+ {t:'kernel-toggle',c:'press',from:'Slice Lab · openflowfm',d:'Pill button that latches, or momentary for actions. Three tones: pale, outline, solid.',
+  h:`<kernel-toggle on>Link slices</kernel-toggle><kernel-toggle tone="outline" on>Bank A</kernel-toggle><kernel-toggle tone="solid" momentary>Export</kernel-toggle>`},
+ {t:'kernel-segmented',c:'press',from:'Slice Lab · SSL strip',d:'One of many. Joined pills, or bottom-bar tabs with a marker on the selected one.',
+  h:`<kernel-segmented options="Manual|Threshold|BPM" value="0"></kernel-segmented><kernel-segmented variant="tabs" options="Chop|Pad|Process" value="1" style="width:100%"></kernel-segmented>`},
+ {t:'kernel-pad',c:'press',from:'Slice Lab',d:'Drum pad with a lit edge: red empty, yellow loaded, green selected. Sends velocity from where you hit it.',
+  h:`<kernel-pad label="A01" sub="Kick" state="selected"></kernel-pad><kernel-pad label="A02" sub="Snare"></kernel-pad><kernel-pad label="A03" sub="Hat"></kernel-pad><kernel-pad label="A04" state="empty"></kernel-pad>`},
+ {t:'kernel-dropzone',c:'press',from:'Slice Lab',d:'The red sample box. Click to choose a file or drop one on it. It hands you the file and shows its name.',
+  h:`<kernel-dropzone style="width:100%"></kernel-dropzone>`},
+ {t:'kernel-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
+  h:`<kernel-meter class="anim" label="L"></kernel-meter><kernel-meter class="anim" label="R"></kernel-meter><kernel-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></kernel-meter>`},
+ {t:'kernel-leds',c:'show',from:'SSL strip',d:'LED ladder with any steps and colours. Used for compressor and gate gain reduction.',
+  h:`<kernel-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds><kernel-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></kernel-leds>`},
+ {t:'kernel-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
+  h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
+ {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Draws the peaks you give it, plus slice markers and a playhead. Click to seek.',
+  h:`<kernel-waveform id="g-wave" position="0.3" style="width:100%"></kernel-waveform>`},
 ];
 const grid = document.getElementById('grid');
 grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.h}</div><div class="info">
@@ -169,7 +169,7 @@ const short = d => Object.entries(d || {}).map(([k, v]) => `${k}: ${v instanceof
 grid.querySelectorAll('.part').forEach(card => {
   const log = card.querySelector('.log');
   ['input', 'change', 'trigger', 'release', 'press', 'seek', 'file'].forEach(t => card.addEventListener(t, e => {
-    if (!e.target.tagName.startsWith('LEGO-')) return;
+    if (!e.target.tagName.startsWith('KERNEL-')) return;
     log.innerHTML = `<b>${t}</b> ← ${e.target.tagName.toLowerCase()}`; log.append(' { ' + short(e.detail) + ' }');
   }));
 });
@@ -186,7 +186,7 @@ document.querySelector('.filters').addEventListener('click', e => {
 });
 
 /* ---------- a drum loop, synthesised so the demo has sound without a file ---------- */
-const peaksFrom = (d, n) => customElements.get('lego-waveform').peaksFrom(d, n);
+const peaksFrom = (d, n) => customElements.get('kernel-waveform').peaksFrom(d, n);
 const SR = 44100, STEP = 0.3, PAT = 'KHSHKKSH';
 function drumLoop() {
   const n = Math.round(SR * STEP * PAT.length), d = new Float32Array(n);
@@ -224,11 +224,11 @@ const $ = id => document.getElementById(id);
 const wave = $('d-wave'), padsEl = $('d-pads'), meter = $('d-meter'), leds = $('d-leds');
 let ctx, buf, out, tone, drive, analyser, data, count = 8, rate = 1, pos = 0, last = 0, playing = false;
 let samples = loopData, sr = SR;
-padsEl.innerHTML = Array.from({ length: 8 }, (_, i) => `<lego-pad data-i="${i}" label="A0${i + 1}"></lego-pad>`).join('');
+padsEl.innerHTML = Array.from({ length: 8 }, (_, i) => `<kernel-pad data-i="${i}" label="A0${i + 1}"></kernel-pad>`).join('');
 function layout() {
   wave.peaks = peaksFrom(samples, 600);
   wave.markers = Array.from({ length: count }, (_, i) => i / count);
-  padsEl.querySelectorAll('lego-pad').forEach((p, i) => { p.setAttribute('state', i < count ? 'loaded' : 'empty'); p.setAttribute('sub', i < count ? 'Slice ' + (i + 1) : 'Empty'); });
+  padsEl.querySelectorAll('kernel-pad').forEach((p, i) => { p.setAttribute('state', i < count ? 'loaded' : 'empty'); p.setAttribute('sub', i < count ? 'Slice ' + (i + 1) : 'Empty'); });
 }
 layout();
 function audio() {

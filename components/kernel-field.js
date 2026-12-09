@@ -1,27 +1,27 @@
-/* <lego-field> — MPC-style data field: small label over a big value. Standalone: no imports, no globals.
+/* <kernel-field> — MPC-style data field: small label over a big value. Standalone: no imports, no globals.
    Attributes: value min max step default label unit decimals choices("A|B|C") disabled
      With choices, value is the index and a click opens the menu.
    Events:   input {value,text} while changing · change {value,text} when settled
    Gestures: drag up/down (Shift = fine) · wheel · arrows · double-click to type a number · Enter/Esc
-   Styling:  --lego-focus (outline when selected) --lego-field --lego-outline --lego-text --lego-dim, --width */
+   Styling:  --kernel-focus (outline when selected) --kernel-field --kernel-outline --kernel-text --kernel-dim, --width */
 (() => {
-  const TAG = 'lego-field';
+  const TAG = 'kernel-field';
   if (customElements.get(TAG)) return;
   const css = `
-:host{display:inline-block;position:relative;width:var(--width,110px);font:500 12px/1.15 var(--lego-font,system-ui,sans-serif);color:var(--lego-text,#e6eaee);user-select:none;-webkit-user-select:none;touch-action:none}
-.box{display:grid;gap:2px;padding:6px 9px 7px;border-radius:4px;background:var(--lego-field,#2b2f36);border:1.5px solid var(--lego-outline,#444a53);cursor:ns-resize;outline:none}
+:host{display:inline-block;position:relative;width:var(--width,110px);font:500 12px/1.15 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-text,#e6eaee);user-select:none;-webkit-user-select:none;touch-action:none}
+.box{display:grid;gap:2px;padding:6px 9px 7px;border-radius:4px;background:var(--kernel-field,#2b2f36);border:1.5px solid var(--kernel-outline,#444a53);cursor:ns-resize;outline:none}
 :host([choices]) .box{cursor:pointer}
-.box:focus,.box.on{border-color:var(--lego-focus,#f0a020)}
-.lab{font-size:11px;color:var(--lego-dim,#8e959e);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box:focus,.box.on{border-color:var(--kernel-focus,#f0a020)}
+.lab{font-size:11px;color:var(--kernel-dim,#8e959e);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .val{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:4px}
-.arrow{font-size:11px;color:var(--lego-dim,#8e959e);align-self:center}
-input{all:unset;width:100%;font-size:20px;font-weight:600;color:var(--lego-text,#fff)}
-ul{position:absolute;z-index:10;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;border-radius:4px;background:var(--lego-menu,#24272c);border:1px solid var(--lego-outline,#444a53);box-shadow:0 8px 20px #0009;max-height:220px;overflow:auto}
+.arrow{font-size:11px;color:var(--kernel-dim,#8e959e);align-self:center}
+input{all:unset;width:100%;font-size:20px;font-weight:600;color:var(--kernel-text,#fff)}
+ul{position:absolute;z-index:10;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;border-radius:4px;background:var(--kernel-menu,#24272c);border:1px solid var(--kernel-outline,#444a53);box-shadow:0 8px 20px #0009;max-height:220px;overflow:auto}
 li{padding:7px 8px;border-radius:3px;font-size:14px;cursor:pointer}
-li:hover,li[aria-selected=true]{background:var(--lego-highlight,#3f95ab)}
+li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
-  class LegoField extends HTMLElement {
+  class KernelField extends HTMLElement {
     static observedAttributes = ['value', 'min', 'max', 'step', 'label', 'unit', 'decimals', 'choices'];
     constructor() {
       super();
@@ -115,5 +115,5 @@ li:hover,li[aria-selected=true]{background:var(--lego-highlight,#3f95ab)}
       b.setAttribute('aria-valuenow', this._v); b.setAttribute('aria-valuetext', this.text);
     }
   }
-  customElements.define(TAG, LegoField);
+  customElements.define(TAG, KernelField);
 })();

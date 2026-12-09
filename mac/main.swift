@@ -1,14 +1,14 @@
-// KornKob — a native macOS window around the Patch Bench web app.
-// The page and the lego-* parts are bundled in Resources/web and served from kornkob://app/,
+// KobUI — a native macOS window around the Patch Bench web app.
+// The page and the kernel-* parts are bundled in Resources/web and served from kobui://app/,
 // so the app works offline and keeps its saved patches (localStorage) between launches.
 import AppKit
 import UniformTypeIdentifiers
 import WebKit
 
-let appName = "KornKob"
-let startPage = URL(string: "kornkob://app/patch.html")!
+let appName = "KobUI"
+let startPage = URL(string: "kobui://app/patch.html")!
 
-/// Serves files from the bundled web folder under the kornkob:// scheme.
+/// Serves files from the bundled web folder under the kobui:// scheme.
 final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     let root = Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory: true)
 
@@ -39,9 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         buildMenu()
 
         let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(schemeHandler, forURLScheme: "kornkob")
+        config.setURLSchemeHandler(schemeHandler, forURLScheme: "kobui")
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.userContentController.add(self, name: "kornkob")
+        config.userContentController.add(self, name: "kobui")
         config.websiteDataStore = .default()
 
         web = WKWebView(frame: .zero, configuration: config)
@@ -57,8 +57,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window.minSize = NSSize(width: 720, height: 480)
         window.backgroundColor = NSColor(red: 0.07, green: 0.075, blue: 0.08, alpha: 1)
         window.contentView = web
-        window.setFrameAutosaveName("KornKobMain")
-        if !window.setFrameUsingName("KornKobMain") { window.center() }
+        window.setFrameAutosaveName("KobUIMain")
+        if !window.setFrameUsingName("KobUIMain") { window.center() }
         window.makeKeyAndOrderFront(nil)
 
         web.load(URLRequest(url: startPage))
@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             toast("Patch copied as JSON")
         case "save":
             let panel = NSSavePanel()
-            panel.nameFieldStringValue = body["filename"] as? String ?? "patch.legopatch.json"
+            panel.nameFieldStringValue = body["filename"] as? String ?? "patch.kobpatch.json"
             panel.allowedContentTypes = [.json]
             panel.beginSheetModal(for: window) { resp in
                 guard resp == .OK, let url = panel.url else { return }
@@ -132,9 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
 
     #if TESTHOOK
-    // Test builds only: run the script in $KORNCOB_EVAL once the page loads, print the result, quit.
+    // Test builds only: run the script in $KOBUI_EVAL once the page loads, print the result, quit.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard let js = ProcessInfo.processInfo.environment["KORNCOB_EVAL"] else { return }
+        guard let js = ProcessInfo.processInfo.environment["KOBUI_EVAL"] else { return }
         webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
             switch result {
             case .success(let v): print("RESULT:", v)
@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
     #endif
 
-    @objc func showParts(_ sender: Any?) { web.load(URLRequest(url: URL(string: "kornkob://app/index.html")!)) }
+    @objc func showParts(_ sender: Any?) { web.load(URLRequest(url: URL(string: "kobui://app/index.html")!)) }
     @objc func showBench(_ sender: Any?) { web.load(URLRequest(url: startPage)) }
 
     // MARK: menus (no Undo item, so Cmd+Z and Cmd+S reach the bench)
@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
         ])
         let bench = item("Patch Bench", #selector(showBench(_:)), "1"); bench.target = self
-        let parts = item("Parts Catalogue", #selector(showParts(_:)), "2"); parts.target = self
+        let parts = item("Kernel Catalogue", #selector(showParts(_:)), "2"); parts.target = self
         sub("View", [bench, parts, .separator(),
                      item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])])
         sub("Window", [

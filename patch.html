@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KornKob Patch Bench</title>
-<meta name="claude:search" content="A patching canvas for audio UI parts with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kernels (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. Like a modular synth patch bay or a node editor.">
+<title>KobUI Patch Bench</title>
+<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Cobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. Like a modular synth patch bay or a node editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a workbench tool, quiet and hands-on: the parts are the stars, the chrome stays out of the way.
-   IDEA: a modular synth patch bay: parts bolted to a dotted bench, coloured cables between sockets, Kernels as drawers of parts.
+   IDEA: a modular synth patch bay: parts bolted to a dotted bench, coloured cables between sockets, Cobs as drawers of parts.
    PICTURE: the empty bench, ready, with the parts drawers open on the left.
    COLOUR and TYPE: chassis black bench (a hardware mood, same in both themes), Slice Lab red for actions, cable colours per socket; Barlow Condensed + Barlow.
    LAYOUT: slim top bar, parts tray on the left (stacked on top on phones), bench fills the rest. */
-:root{color-scheme:dark;--bg:#0e0f11;--bench:#121417;--panel:#181a1e;--line:#2a2e35;--ink:#e6eaee;--mute:#8e959e;--red:#e5203a;--lego-font:Barlow,system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0e0f11;--bench:#121417;--panel:#181a1e;--line:#2a2e35;--ink:#e6eaee;--mute:#8e959e;--red:#e5203a;--kernel-font:Barlow,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
@@ -57,7 +57,7 @@ svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;o
 .hd button:hover{color:var(--ink)}
 .bd{display:grid;grid-template-columns:auto auto auto;align-items:center}
 .part{padding:12px 10px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;max-width:330px}
-.part lego-toggle.cur::part(button){box-shadow:0 0 0 2px #fff}
+.part kernel-toggle.cur::part(button){box-shadow:0 0 0 2px #fff}
 .ins,.outs{display:flex;flex-direction:column;gap:10px;padding:8px 0}
 .port{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap}
 .port i{width:14px;height:14px;border-radius:50%;background:var(--bench);border:2.5px solid var(--c);flex:none;box-shadow:0 0 0 3px #1a1d21}
@@ -121,7 +121,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <header class="bar">
   <h1>Patch bench</h1>
   <span class="cur-name" id="cur-name" title="Current patch"><b id="cur-label">Untitled patch</b><i id="cur-dirty" hidden title="Unsaved changes">● unsaved</i></span>
-  <span class="hint">Drag parts or whole Kernels onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it.</span>
+  <span class="hint">Drag kernels or whole Cobs onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it.</span>
   <div class="acts">
     <button id="patches-btn" aria-haspopup="dialog" aria-controls="sheet">Patches</button>
     <button id="undo" disabled>Undo</button>
@@ -130,12 +130,12 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
   </div>
 </header>
 <div class="main">
-  <aside class="tray" id="tray" aria-label="Parts tray"></aside>
+  <aside class="tray" id="tray" aria-label="Kernels tray"></aside>
   <div class="stage" id="stage">
     <div class="canvas" id="canvas">
       <svg class="wires" id="wires"></svg>
       <div class="empty" id="empty"><b>An empty bench</b>
-        <p>Drag single parts from the tray, or open a Kernel and drag it in whole. Mix parts from different Kernels as you like.</p>
+        <p>Drag single kernels from the tray, or open a Cob and drag it in whole. Mix kernels from different Cobs as you like.</p>
         <p>To hear something: add a Clock, a Step sequencer and a Drum voice, then wire Clock gate → Sequencer clock → Drum trigger, and press Run.</p><p>Then add effects: drag the Drum voice's square audio socket into a Delay or Reverb. Any audio out left unwired plays straight to the speakers.</p><button id="restore" hidden></button></div>
     </div>
   </div>
@@ -159,10 +159,10 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
   </div>
 </section>
 
-<script src="components/lego-knob.js"></script><script src="components/lego-fader.js"></script><script src="components/lego-field.js"></script>
-<script src="components/lego-toggle.js"></script><script src="components/lego-segmented.js"></script><script src="components/lego-xypad.js"></script>
-<script src="components/lego-pad.js"></script><script src="components/lego-meter.js"></script><script src="components/lego-leds.js"></script>
-<script src="components/lego-bar.js"></script><script src="components/lego-waveform.js"></script><script src="components/lego-dropzone.js"></script>
+<script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
+<script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
+<script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
+<script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -217,7 +217,7 @@ function drumLoop() {
   const b = AC.createBuffer(1, n, SR); b.copyToChannel(d, 0); return b;
 }
 const LOOP = drumLoop();
-const peaksOf = buf => customElements.get('lego-waveform').peaksFrom(buf.getChannelData(0), 300);
+const peaksOf = buf => customElements.get('kernel-waveform').peaksFrom(buf.getChannelData(0), 300);
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = v => NOTES[Math.round(v) % 12] + (Math.floor(Math.round(v) / 12) - 1);
 
@@ -232,46 +232,46 @@ const ranged = { listen: ['input', 'change'], ins: ['value'], outs: ['value'],
 const rising = (m, p, n) => { const r = n > .05 && !((m.prev[p] ?? 0) > .05); m.prev[p] = n; return r; };
 const pulse = (m, port, n, ms = 60) => { send(m, { [port]: n }); m.off = m.off || {}; m.off[port] = performance.now() + ms; };
 const knobSet = (k, n) => { k.value = k.min + n * (k.max - k.min); };
-const FXK = (cls, label, min, max, value, extra = '') => `<lego-knob class="${cls}" label="${label}" min="${min}" max="${max}" value="${value}" ${extra} style="--lego-accent:#7fd4ff"></lego-knob>`;
+const FXK = (cls, label, min, max, value, extra = '') => `<kernel-knob class="${cls}" label="${label}" min="${min}" max="${max}" value="${value}" ${extra} style="--kernel-accent:#7fd4ff"></kernel-knob>`;
 
 const T = {
-  knob:   { name: 'Knob', g: 'basic', html: '<lego-knob label="Amount" min="0" max="100" value="50" step="1"></lego-knob>', ...ranged },
-  fader:  { name: 'Fader', g: 'basic', html: '<lego-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></lego-fader>', ...ranged },
-  field:  { name: 'Data field', g: 'basic', html: '<lego-field label="Steps" min="1" max="16" value="8"></lego-field>', ...ranged },
-  xy:     { name: 'XY pad', g: 'basic', html: '<lego-xypad label="XY" style="--width:140px;--height:140px"></lego-xypad>',
+  knob:   { name: 'Knob', g: 'basic', html: '<kernel-knob label="Amount" min="0" max="100" value="50" step="1"></kernel-knob>', ...ranged },
+  fader:  { name: 'Fader', g: 'basic', html: '<kernel-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></kernel-fader>', ...ranged },
+  field:  { name: 'Data field', g: 'basic', html: '<kernel-field label="Steps" min="1" max="16" value="8"></kernel-field>', ...ranged },
+  xy:     { name: 'XY pad', g: 'basic', html: '<kernel-xypad label="XY" style="--width:140px;--height:140px"></kernel-xypad>',
             listen: ['input', 'change'], ins: ['x', 'y'], outs: ['x', 'y'],
             read: el => ({ x: el.x, y: el.y }), fromEvent: (el, e) => ({ x: e.detail.x, y: e.detail.y }),
             write: (el, p, n) => { el[p] = n; return { [p]: el[p] }; } },
-  toggle: { name: 'Toggle', g: 'basic', html: '<lego-toggle>Toggle</lego-toggle>',
+  toggle: { name: 'Toggle', g: 'basic', html: '<kernel-toggle>Toggle</kernel-toggle>',
             listen: ['change'], ins: ['on'], outs: ['on'],
             read: el => ({ on: el.on ? 1 : 0 }), fromEvent: el => ({ on: el.on ? 1 : 0 }),
             write: (el, p, n) => { el.on = n >= .5; return { on: el.on ? 1 : 0 }; } },
-  button: { name: 'Button', g: 'basic', html: '<lego-toggle tone="solid" momentary>Hit</lego-toggle>',
+  button: { name: 'Button', g: 'basic', html: '<kernel-toggle tone="solid" momentary>Hit</kernel-toggle>',
             listen: ['press', 'release'], ins: [], outs: ['gate'], fromEvent: (el, e) => ({ gate: e.type === 'press' ? 1 : 0 }) },
-  seg:    { name: 'Segmented', g: 'basic', html: '<lego-segmented options="A|B|C|D" value="0"></lego-segmented>',
+  seg:    { name: 'Segmented', g: 'basic', html: '<kernel-segmented options="A|B|C|D" value="0"></kernel-segmented>',
             listen: ['change'], ins: ['pick'], outs: ['pick'],
             read: el => ({ pick: el.value / Math.max(1, el.options.length - 1) }),
             fromEvent: el => ({ pick: el.value / Math.max(1, el.options.length - 1) }),
             write: (el, p, n) => { const k = el.options.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
-  pad:    { name: 'Pad', g: 'basic', html: '<lego-pad label="Pad" sub="Hit me" style="--size:76px"></lego-pad>',
+  pad:    { name: 'Pad', g: 'basic', html: '<kernel-pad label="Pad" sub="Hit me" style="--size:76px"></kernel-pad>',
             listen: ['trigger', 'release'], ins: ['hit'], outs: ['hit'],
             fromEvent: (el, e) => ({ hit: e.type === 'trigger' ? e.detail.velocity / 127 : 0 }),
             write: (el, p, n, m) => { if (rising(m, p, n)) el.flash(); return { hit: n }; } },
-  drop:   { name: 'Sample box', g: 'basic', html: '<lego-dropzone style="width:200px"></lego-dropzone>',
+  drop:   { name: 'Sample box', g: 'basic', html: '<kernel-dropzone style="width:200px"></kernel-dropzone>',
             listen: ['file'], ins: [], outs: ['loaded'], fromEvent: () => ({ loaded: 1 }) },
-  meter:  { name: 'Meter', g: 'basic', html: '<lego-meter label="Level" style="--length:120px"></lego-meter>',
+  meter:  { name: 'Meter', g: 'basic', html: '<kernel-meter label="Level" style="--length:120px"></kernel-meter>',
             ins: ['level'], outs: [], write: (el, p, n) => { el.value = el.min + n * (el.max - el.min); } },
-  leds:   { name: 'LED ladder', g: 'basic', html: '<lego-leds label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>',
+  leds:   { name: 'LED ladder', g: 'basic', html: '<kernel-leds label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>',
             ins: ['amount'], outs: [], write: (el, p, n) => { el.value = n * Math.min(...el.steps) * 1.01; } },
-  bar:    { name: 'Bar', g: 'basic', html: '<lego-bar label="Progress" data-unit="%" readout="30%" min="0" max="100" value="30" target="80" style="width:180px"></lego-bar>',
+  bar:    { name: 'Bar', g: 'basic', html: '<kernel-bar label="Progress" data-unit="%" readout="30%" min="0" max="100" value="30" target="80" style="width:180px"></kernel-bar>',
             ins: ['value', 'target'], outs: [],
             write: (el, p, n) => { const v = num(el, 'min', 0) + n * (num(el, 'max', 1) - num(el, 'min', 0)); el.setAttribute(p, v); if (p === 'value' && el.dataset.unit) el.setAttribute('readout', Math.round(v) + el.dataset.unit); } },
-  wave:   { name: 'Waveform', g: 'basic', html: '<lego-waveform position="0" style="width:240px;--height:80px"></lego-waveform>',
+  wave:   { name: 'Waveform', g: 'basic', html: '<kernel-waveform position="0" style="width:240px;--height:80px"></kernel-waveform>',
             listen: ['seek'], ins: ['position'], outs: ['position'],
             init: el => { el.peaks = peaksOf(LOOP); el.markers = [0, .25, .5, .75]; },
             fromEvent: (el, e) => ({ position: e.detail.position }),
             write: (el, p, n) => { el.setAttribute('position', n); return { position: n }; } },
-  lfo:    { name: 'LFO', g: 'basic', html: '<lego-knob label="Rate" min="0.05" max="4" value="0.5" unit=" Hz" style="--lego-accent:#63e463"></lego-knob>',
+  lfo:    { name: 'LFO', g: 'basic', html: '<kernel-knob label="Rate" min="0.05" max="4" value="0.5" unit=" Hz" style="--kernel-accent:#63e463"></kernel-knob>',
             ins: ['rate'], outs: ['wave'], composite: true,
             setup: m => { m.phase = 0; },
             write: (el, p, n) => knobSet(el, n),
@@ -279,7 +279,7 @@ const T = {
 
   /* ---------- sound modules ---------- */
   clock:  { name: 'Clock', g: 'sound', composite: true, ins: ['bpm', 'run'], outs: ['gate', 'step'],
-            html: '<lego-toggle class="run">Run</lego-toggle><lego-knob class="bpm" label="Tempo" min="40" max="240" value="120" step="1" unit=" bpm" style="--lego-accent:#63e463"></lego-knob><lego-segmented class="div" options="1/4|1/8|1/16" value="1"></lego-segmented>',
+            html: '<kernel-toggle class="run">Run</kernel-toggle><kernel-knob class="bpm" label="Tempo" min="40" max="240" value="120" step="1" unit=" bpm" style="--kernel-accent:#63e463"></kernel-knob><kernel-segmented class="div" options="1/4|1/8|1/16" value="1"></kernel-segmented>',
             setup: m => { m.acc = 0; m.k = -1; },
             write: (el, p, n, m) => { if (p === 'bpm') knobSet(q(m, '.bpm'), n); if (p === 'run') q(m, '.run').on = n >= .5; },
             tick: (m, dt) => {
@@ -288,18 +288,18 @@ const T = {
               if (m.acc >= 1) { m.acc %= 1; m.k = (m.k + 1) % 16; send(m, { step: m.k / 15 }); pulse(m, 'gate', 1); }
             } },
   seq:    { name: 'Step sequencer', g: 'sound', composite: true, ins: ['clock', 'reset'], outs: ['gate', 'step'],
-            html: [1, 2, 3, 4, 5, 6, 7, 8].map(i => `<lego-toggle style="--height:30px"${[1, 5].includes(i) ? ' on' : ''}>${i}</lego-toggle>`).join(''),
+            html: [1, 2, 3, 4, 5, 6, 7, 8].map(i => `<kernel-toggle style="--height:30px"${[1, 5].includes(i) ? ' on' : ''}>${i}</kernel-toggle>`).join(''),
             setup: m => { m.k = -1; m.part.parentElement.style.maxWidth = '260px'; },
             write: (el, p, n, m) => {
               if (p === 'reset' && rising(m, p, n)) m.k = -1;
               if (p !== 'clock' || !rising(m, p, n)) return;
-              const t = qa(m, 'lego-toggle'); m.k = (m.k + 1) % t.length;
+              const t = qa(m, 'kernel-toggle'); m.k = (m.k + 1) % t.length;
               t.forEach((x, i) => x.classList.toggle('cur', i === m.k));
               send(m, { step: m.k / (t.length - 1) });
               if (t[m.k].on) pulse(m, 'gate', n);
             } },
   drum:   { name: 'Drum voice', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'tune', 'decay'], outs: ['level'],
-            html: '<lego-segmented class="kind" options="Kick|Snare|Hat" value="0"></lego-segmented><lego-knob class="tune" label="Tune" min="-12" max="12" home="0" value="0" step="1" unit="st" style="--lego-accent:#63e463"></lego-knob><lego-knob class="decay" label="Decay" min="0.2" max="2" home="1" value="1" decimals="1" unit="×" style="--lego-accent:#63e463"></lego-knob><lego-pad class="play" label="Play" style="--size:60px"></lego-pad>',
+            html: '<kernel-segmented class="kind" options="Kick|Snare|Hat" value="0"></kernel-segmented><kernel-knob class="tune" label="Tune" min="-12" max="12" home="0" value="0" step="1" unit="st" style="--kernel-accent:#63e463"></kernel-knob><kernel-knob class="decay" label="Decay" min="0.2" max="2" home="1" value="1" decimals="1" unit="×" style="--kernel-accent:#63e463"></kernel-knob><kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
             setup: m => { voiceOut(m); q(m, '.play').addEventListener('trigger', e => T.drum.hit(m, e.detail.velocity / 127)); },
             hit: (m, vel) => {
               const now = AC.currentTime, tr = Math.pow(2, q(m, '.tune').value / 12), dec = q(m, '.decay').value, kind = q(m, '.kind').value;
@@ -316,7 +316,7 @@ const T = {
             write: (el, p, n, m) => { if (p === 'trigger' && rising(m, p, n)) T.drum.hit(m, Math.max(.2, n)); if (p === 'tune') knobSet(q(m, '.tune'), n); if (p === 'decay') knobSet(q(m, '.decay'), n); },
             tick: m => send(m, { level: levelOf(m.an) }) },
   synth:  { name: 'Synth voice', g: 'sound', composite: true, aouts: ['audio'], ins: ['gate', 'note', 'cutoff'], outs: ['level'],
-            html: '<lego-segmented class="wave" options="Sine|Saw|Square" value="1"></lego-segmented><lego-knob class="note" label="Note" min="36" max="84" value="57" step="1" style="--lego-accent:#63e463"></lego-knob><lego-knob class="cut" label="Cutoff" min="0" max="100" value="60" step="1" unit="%" style="--lego-accent:#63e463"></lego-knob><lego-knob class="rel" label="Release" min="0.02" max="2" value="0.3" unit=" s" style="--lego-accent:#63e463"></lego-knob><lego-toggle class="hold" momentary tone="solid">Hold</lego-toggle>',
+            html: '<kernel-segmented class="wave" options="Sine|Saw|Square" value="1"></kernel-segmented><kernel-knob class="note" label="Note" min="36" max="84" value="57" step="1" style="--kernel-accent:#63e463"></kernel-knob><kernel-knob class="cut" label="Cutoff" min="0" max="100" value="60" step="1" unit="%" style="--kernel-accent:#63e463"></kernel-knob><kernel-knob class="rel" label="Release" min="0.02" max="2" value="0.3" unit=" s" style="--kernel-accent:#63e463"></kernel-knob><kernel-toggle class="hold" momentary tone="solid">Hold</kernel-toggle>',
             setup: m => {
               voiceOut(m);
               m.osc = AC.createOscillator(); m.flt = AC.createBiquadFilter(); m.vca = AC.createGain(); m.vca.gain.value = 0;
@@ -341,7 +341,7 @@ const T = {
             },
             tick: m => send(m, { level: levelOf(m.an) }) },
   sampler:{ name: 'Sampler', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'start', 'rate'], outs: ['position', 'level'],
-            html: '<lego-dropzone class="file" placeholder="Built-in drum loop · drop your own" style="width:100%"></lego-dropzone><lego-waveform class="wave" position="0" style="width:100%;--height:64px"></lego-waveform><lego-knob class="rate" label="Rate" min="25" max="200" home="100" value="100" step="1" unit="%" style="--lego-accent:#63e463"></lego-knob><lego-pad class="play" label="Play" style="--size:60px"></lego-pad>',
+            html: '<kernel-dropzone class="file" placeholder="Built-in drum loop · drop your own" style="width:100%"></kernel-dropzone><kernel-waveform class="wave" position="0" style="width:100%;--height:64px"></kernel-waveform><kernel-knob class="rate" label="Rate" min="25" max="200" home="100" value="100" step="1" unit="%" style="--kernel-accent:#63e463"></kernel-knob><kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
             setup: m => {
               voiceOut(m); m.buf = LOOP; m.start = 0; m.part.parentElement.style.width = '290px';
               const w = q(m, '.wave'); w.peaks = peaksOf(m.buf); w.markers = [0, .25, .5, .75];
@@ -372,14 +372,14 @@ const T = {
               send(m, out);
             } },
   output: { name: 'Output', g: 'sound', composite: true, ains: ['in'], ins: ['volume'], outs: ['level'],
-            html: '<lego-fader class="vol" label="Volume" min="-40" max="6" value="0" step="0.5" decimals="1" unit=" dB" style="--length:120px"></lego-fader><lego-meter class="mtr" label="Master" min="-48" max="0" style="--length:140px"></lego-meter>',
+            html: '<kernel-fader class="vol" label="Volume" min="-40" max="6" value="0" step="0.5" decimals="1" unit=" dB" style="--length:120px"></kernel-fader><kernel-meter class="mtr" label="Master" min="-48" max="0" style="--length:140px"></kernel-meter>',
             setup: m => { m.ains = { in: master }; const f = q(m, '.vol'); m.apply = () => master.gain.setTargetAtTime(dbGain(f.value), AC.currentTime, .01); f.addEventListener('input', m.apply); m.apply(); },
             write: (el, p, n, m) => { knobSet(q(m, '.vol'), n); m.apply(); },
             tick: m => { const lv = levelOf(masterAn); q(m, '.mtr').value = -48 + lv * 48; send(m, { level: lv }); } },
 
   /* ---------- effects: square audio sockets in/out, round control sockets for their knobs ---------- */
   filter: { name: 'Filter', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['cutoff', 'res'], outs: ['level'],
-            html: `<lego-segmented class="type" options="LP|BP|HP" value="0"></lego-segmented>${FXK('cut', 'Cutoff', 0, 100, 60, 'step="1" unit="%"')}${FXK('res', 'Res', 0, 20, 4, 'decimals="1"')}`,
+            html: `<kernel-segmented class="type" options="LP|BP|HP" value="0"></kernel-segmented>${FXK('cut', 'Cutoff', 0, 100, 60, 'step="1" unit="%"')}${FXK('res', 'Res', 0, 20, 4, 'decimals="1"')}`,
             setup: m => {
               m.f = AC.createBiquadFilter(); m.ains = { in: m.f }; m.aout = m.f; tap(m);
               m.apply = () => { m.f.type = ['lowpass', 'bandpass', 'highpass'][q(m, '.type').value]; m.f.frequency.setTargetAtTime(40 * Math.pow(2, q(m, '.cut').value / 100 * 9), AC.currentTime, .01); m.f.Q.setTargetAtTime(.3 + q(m, '.res').value, AC.currentTime, .01); };
@@ -421,7 +421,7 @@ const T = {
             write: (el, p, n, m) => { knobSet(q(m, p === 'size' ? '.size' : '.mix'), n); m.apply(); },
             tick: m => send(m, { level: levelOf(m.an) }) },
   comp:   { name: 'Compressor', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['thresh'], outs: ['gr', 'level'],
-            html: `${FXK('th', 'Thresh', -60, 0, -24, 'step="0.5" decimals="1" unit="dB"')}${FXK('ratio', 'Ratio', 1, 20, 4, 'decimals="1" unit=":1"')}${FXK('mk', 'Makeup', 0, 24, 6, 'step="0.5" decimals="1" unit="dB"')}<lego-leds class="gr" label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>`,
+            html: `${FXK('th', 'Thresh', -60, 0, -24, 'step="0.5" decimals="1" unit="dB"')}${FXK('ratio', 'Ratio', 1, 20, 4, 'decimals="1" unit=":1"')}${FXK('mk', 'Makeup', 0, 24, 6, 'step="0.5" decimals="1" unit="dB"')}<kernel-leds class="gr" label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>`,
             setup: m => {
               m.inG = AC.createGain(); m.c = AC.createDynamicsCompressor(); m.outG = AC.createGain();
               m.c.attack.value = .003; m.c.release.value = .25; m.c.knee.value = 6;
@@ -448,29 +448,29 @@ const T = {
             tick: m => send(m, { level: levelOf(m.an) }) },
 };
 
-/* ================= Kernels: presets of the real controls from each app ================= */
-const K = (label, min, max, value, extra = '', col = '') => `<lego-knob label="${label}" min="${min}" max="${max}" value="${value}" ${extra}${col ? ` style="--lego-accent:${col}"` : ''}></lego-knob>`;
-const F = (label, min, max, value, extra = '') => `<lego-field label="${label}" min="${min}" max="${max}" value="${value}" ${extra}></lego-field>`;
-const S = (options, value = 0, extra = '') => `<lego-segmented options="${options}" value="${value}" ${extra}></lego-segmented>`;
+/* ================= Cobs: presets of the real controls from each app ================= */
+const K = (label, min, max, value, extra = '', col = '') => `<kernel-knob label="${label}" min="${min}" max="${max}" value="${value}" ${extra}${col ? ` style="--kernel-accent:${col}"` : ''}></kernel-knob>`;
+const F = (label, min, max, value, extra = '') => `<kernel-field label="${label}" min="${min}" max="${max}" value="${value}" ${extra}></kernel-field>`;
+const S = (options, value = 0, extra = '') => `<kernel-segmented options="${options}" value="${value}" ${extra}></kernel-segmented>`;
 const C = { white: '#cfd3d8', amber: '#e8a33d', red: '#e0574a', green: '#52b56e', blue: '#4f8fd6', brown: '#b08356', yellow: '#e5c049' };
 const PRESETS = [
   { key: 'slice', name: 'Slice Lab', short: 'Slice Lab', sx: 1.3, note: 'MPC-style sample chopper', parts: [
-    { id: 'sample', type: 'drop', name: 'Sample', x: 0, y: 0, html: '<lego-dropzone style="width:240px"></lego-dropzone>' },
+    { id: 'sample', type: 'drop', name: 'Sample', x: 0, y: 0, html: '<kernel-dropzone style="width:240px"></kernel-dropzone>' },
     { id: 'tabs', type: 'seg', name: 'Mode tabs', x: 380, y: 0, html: S('Chop|Trim|Pad|Process', 0, 'variant="tabs" style="width:300px"') },
-    { id: 'wave', type: 'wave', name: 'Waveform', x: 0, y: 130, html: '<lego-waveform position="0" style="width:300px;--height:90px"></lego-waveform>' },
+    { id: 'wave', type: 'wave', name: 'Waveform', x: 0, y: 130, html: '<kernel-waveform position="0" style="width:300px;--height:90px"></kernel-waveform>' },
     { id: 'mode', type: 'seg', name: 'Chop mode', x: 420, y: 140, html: S('Manual|Threshold|Regions|BPM', 1) },
     { id: 'start', type: 'field', name: 'Start', x: 0, y: 320, html: F('Start', 0, 96000, 0, 'step="1"') },
     { id: 'end', type: 'field', name: 'End', x: 200, y: 320, html: F('End', 0, 96000, 96000, 'step="1"') },
     { id: 'cue', type: 'field', name: 'Cue', x: 400, y: 320, html: F('Cue', 0, 96000, 0, 'step="1"') },
     { id: 'slice', type: 'field', name: 'Slice', x: 600, y: 320, html: F('Slice', 1, 64, 1) },
-    { id: 'link', type: 'toggle', name: 'Link slices', x: 0, y: 460, html: '<lego-toggle on>Link slices</lego-toggle>' },
+    { id: 'link', type: 'toggle', name: 'Link slices', x: 0, y: 460, html: '<kernel-toggle on>Link slices</kernel-toggle>' },
     { id: 'sens', type: 'field', name: 'Sensitivity', x: 200, y: 460, html: F('Sensitivity', 0, 100, 50, 'unit="%"') },
     { id: 'key', type: 'field', name: 'Key', x: 400, y: 460, html: F('Key', 0, 11, 0, `choices="${NOTES.join('|')}"`) },
     { id: 'bpm', type: 'field', name: 'BPM', x: 600, y: 460, html: F('BPM', 40, 240, 120, 'step="0.1" decimals="1"') },
     { id: 'pitch', type: 'knob', name: 'Pitch dial', x: 0, y: 600, html: K('Pitch', -12, 12, 0, 'home="0" step="1" unit=" st"', '#e5203a') },
     { id: 'tempo', type: 'knob', name: 'Tempo dial', x: 200, y: 600, html: K('Tempo', 10, 200, 100, 'home="100" step="1" unit="%"', '#e5203a') },
-    { id: 'bank', type: 'toggle', name: 'Bank A', x: 400, y: 620, html: '<lego-toggle tone="outline" on>Bank A</lego-toggle>' },
-    ...[1, 2, 3, 4].map((i, j) => ({ id: 'pad' + i, type: 'pad', name: 'Pad A0' + i, x: j * 180, y: 790, html: `<lego-pad label="A0${i}" sub="${['Kick', 'Snare', 'Hat', 'Perc'][j]}"${j ? '' : ' state="selected"'} style="--size:76px"></lego-pad>` })),
+    { id: 'bank', type: 'toggle', name: 'Bank A', x: 400, y: 620, html: '<kernel-toggle tone="outline" on>Bank A</kernel-toggle>' },
+    ...[1, 2, 3, 4].map((i, j) => ({ id: 'pad' + i, type: 'pad', name: 'Pad A0' + i, x: j * 180, y: 790, html: `<kernel-pad label="A0${i}" sub="${['Kick', 'Snare', 'Hat', 'Perc'][j]}"${j ? '' : ' state="selected"'} style="--size:76px"></kernel-pad>` })),
     { id: 'loop', type: 'seg', name: 'Loop', x: 0, y: 960, html: S('Loop off|Forward|Reverse|Alternating', 0) },
     { id: 'tune', type: 'field', name: 'Tune', x: 500, y: 950, html: F('Tune', -24, 24, 0, 'unit=" st"') },
     { id: 'level', type: 'field', name: 'Level', x: 700, y: 950, html: F('Level', 0, 100, 100, 'unit="%"') },
@@ -480,10 +480,10 @@ const PRESETS = [
     { id: 'in', type: 'knob', name: 'Input', x: 0, y: 0, html: K('Input', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.white) },
     { id: 'drive', type: 'knob', name: 'Drive', x: 0, y: 170, html: K('Drive', 0, 24, 0, 'step="0.5" unit="dB" decimals="1"', C.amber) },
     { id: 'console', type: 'seg', name: 'Console', x: 0, y: 340, html: S('Off|E|B', 0) },
-    { id: 'bypass', type: 'toggle', name: 'Bypass', x: 0, y: 470, html: '<lego-toggle tone="outline" style="--lego-accent:#e0574a">Bypass</lego-toggle>' },
+    { id: 'bypass', type: 'toggle', name: 'Bypass', x: 0, y: 470, html: '<kernel-toggle tone="outline" style="--kernel-accent:#e0574a">Bypass</kernel-toggle>' },
     { id: 'hpf', type: 'knob', name: 'HPF', x: 230, y: 0, html: K('HPF', 16, 350, 16, 'step="1" unit=" Hz"', C.white) },
     { id: 'lpf', type: 'knob', name: 'LPF', x: 230, y: 170, html: K('LPF', 3, 22, 22, 'step="0.1" decimals="1" unit="k"', C.white) },
-    { id: 'eqin', type: 'toggle', name: 'EQ in', x: 230, y: 360, html: '<lego-toggle tone="outline" on style="--lego-accent:#52b56e">EQ in</lego-toggle>' },
+    { id: 'eqin', type: 'toggle', name: 'EQ in', x: 230, y: 360, html: '<kernel-toggle tone="outline" on style="--kernel-accent:#52b56e">EQ in</kernel-toggle>' },
     { id: 'hfg', type: 'knob', name: 'HF gain', x: 430, y: 0, html: K('HF gain', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.red) },
     { id: 'hff', type: 'knob', name: 'HF freq', x: 430, y: 170, html: K('HF freq', 1.5, 22, 8, 'decimals="1" unit="k"', C.red) },
     { id: 'hmfg', type: 'knob', name: 'HMF gain', x: 430, y: 340, html: K('HMF gain', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.green) },
@@ -496,27 +496,27 @@ const PRESETS = [
     { id: 'thresh', type: 'knob', name: 'Comp thresh', x: 830, y: 170, html: K('Thresh', -40, 10, 0, 'step="0.5" unit="dB" decimals="1"', C.yellow) },
     { id: 'rel', type: 'knob', name: 'Release', x: 830, y: 340, html: K('Release', 0.1, 4, 0.4, 'unit=" s"', C.yellow) },
     { id: 'mix', type: 'knob', name: 'Mix', x: 830, y: 510, html: K('Mix', 0, 100, 100, 'step="1" unit="%"', C.yellow) },
-    { id: 'compled', type: 'leds', name: 'Comp GR', x: 1030, y: 0, html: '<lego-leds label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></lego-leds>' },
+    { id: 'compled', type: 'leds', name: 'Comp GR', x: 1030, y: 0, html: '<kernel-leds label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>' },
     { id: 'grange', type: 'knob', name: 'Gate range', x: 1030, y: 170, html: K('Range', 0, 40, 20, 'step="1" unit="dB"', C.green) },
     { id: 'gthresh', type: 'knob', name: 'Gate thresh', x: 1030, y: 340, html: K('Thresh', -60, 0, -60, 'step="0.5" unit="dB" decimals="1"', C.green) },
-    { id: 'gateled', type: 'leds', name: 'Gate GR', x: 1030, y: 510, html: '<lego-leds label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></lego-leds>' },
+    { id: 'gateled', type: 'leds', name: 'Gate GR', x: 1030, y: 510, html: '<kernel-leds label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></kernel-leds>' },
     { id: 'key', type: 'seg', name: 'Drum gate key', x: 1210, y: 0, html: S('Off|LP|BP|HP', 0) },
-    { id: 'dgbar', type: 'bar', name: 'Drum gate', x: 1210, y: 130, html: '<lego-bar label="Drum gate" origin="end" min="0" max="40" value="0" style="width:180px"></lego-bar>' },
+    { id: 'dgbar', type: 'bar', name: 'Drum gate', x: 1210, y: 130, html: '<kernel-bar label="Drum gate" origin="end" min="0" max="40" value="0" style="width:180px"></kernel-bar>' },
     { id: 'pan', type: 'knob', name: 'Pan', x: 1210, y: 260, html: K('Pan', -1, 1, 0, 'home="0"', C.white) },
-    { id: 'fader', type: 'fader', name: 'Fader', x: 1470, y: 0, html: '<lego-fader label="Fader" min="-60" max="12" value="0" step="0.5" decimals="1" unit=" dB" style="--length:150px"></lego-fader>' },
-    { id: 'outm', type: 'meter', name: 'Out meter', x: 1470, y: 290, html: '<lego-meter label="Out" style="--length:150px"></lego-meter>' },
+    { id: 'fader', type: 'fader', name: 'Fader', x: 1470, y: 0, html: '<kernel-fader label="Fader" min="-60" max="12" value="0" step="0.5" decimals="1" unit=" dB" style="--length:150px"></kernel-fader>' },
+    { id: 'outm', type: 'meter', name: 'Out meter', x: 1470, y: 290, html: '<kernel-meter label="Out" style="--length:150px"></kernel-meter>' },
   ], cables: [['fader', 'value', 'outm', 'level'], ['thresh', 'value', 'compled', 'amount', true], ['gthresh', 'value', 'gateled', 'amount']] },
 
   { key: 'drum', name: 'Drum tracker', short: 'Tracker', sx: 1.3, note: 'Tempo goals and practice log', parts: [
-    { id: 'para', type: 'bar', name: 'Paradiddle', x: 0, y: 0, html: '<lego-bar label="Paradiddle" readout="112 BPM" data-unit=" BPM" min="60" max="140" value="112" target="140" style="width:240px;--lego-accent:#ff4b52;--lego-target:#d9ac45"></lego-bar>' },
-    { id: 'flam', type: 'bar', name: 'Flam tap', x: 330, y: 0, html: '<lego-bar label="Flam tap" readout="90 BPM" data-unit=" BPM" min="60" max="140" value="90" target="120" style="width:240px;--lego-accent:#ff4b52;--lego-target:#d9ac45"></lego-bar>' },
+    { id: 'para', type: 'bar', name: 'Paradiddle', x: 0, y: 0, html: '<kernel-bar label="Paradiddle" readout="112 BPM" data-unit=" BPM" min="60" max="140" value="112" target="140" style="width:240px;--kernel-accent:#ff4b52;--kernel-target:#d9ac45"></kernel-bar>' },
+    { id: 'flam', type: 'bar', name: 'Flam tap', x: 330, y: 0, html: '<kernel-bar label="Flam tap" readout="90 BPM" data-unit=" BPM" min="60" max="140" value="90" target="120" style="width:240px;--kernel-accent:#ff4b52;--kernel-target:#d9ac45"></kernel-bar>' },
     { id: 'tempo', type: 'knob', name: 'Tempo', x: 0, y: 130, html: K('Tempo', 40, 240, 112, 'step="1" unit=" bpm"', '#ff4b52') },
     { id: 'cur', type: 'field', name: 'Current BPM', x: 200, y: 140, html: F('Current BPM', 40, 240, 112) },
     { id: 'goal', type: 'field', name: 'Goal BPM', x: 400, y: 140, html: F('Goal BPM', 40, 240, 140) },
     { id: 'status', type: 'seg', name: 'Status', x: 0, y: 310, html: S('New|Working|Solid|Mastered', 1) },
-    { id: 'click', type: 'toggle', name: 'Metronome', x: 470, y: 310, html: '<lego-toggle tone="outline" style="--lego-accent:#ff4b52">Click</lego-toggle>' },
-    { id: 'log', type: 'button', name: 'Log session', x: 0, y: 430, html: '<lego-toggle tone="solid" momentary style="--lego-accent:#ff4b52">Log session</lego-toggle>' },
-    { id: 'week', type: 'bar', name: 'This week', x: 230, y: 430, html: '<lego-bar label="Minutes this week" readout="85 min" data-unit=" min" min="0" max="150" value="85" target="120" style="width:220px;--lego-accent:#5cc489;--lego-target:#d9ac45"></lego-bar>' },
+    { id: 'click', type: 'toggle', name: 'Metronome', x: 470, y: 310, html: '<kernel-toggle tone="outline" style="--kernel-accent:#ff4b52">Click</kernel-toggle>' },
+    { id: 'log', type: 'button', name: 'Log session', x: 0, y: 430, html: '<kernel-toggle tone="solid" momentary style="--kernel-accent:#ff4b52">Log session</kernel-toggle>' },
+    { id: 'week', type: 'bar', name: 'This week', x: 230, y: 430, html: '<kernel-bar label="Minutes this week" readout="85 min" data-unit=" min" min="0" max="150" value="85" target="120" style="width:220px;--kernel-accent:#5cc489;--kernel-target:#d9ac45"></kernel-bar>' },
   ], cables: [['tempo', 'value', 'cur', 'value'], ['cur', 'value', 'para', 'value']] },
 ];
 
@@ -527,14 +527,14 @@ Object.entries(T).forEach(([k, t]) => ITEMS['t:' + k] = { type: k, name: t.name,
 PRESETS.forEach(p => p.parts.forEach((it, i) => ITEMS[`p:${p.key}:${i}`] = { type: it.type, name: it.name, html: it.html, src: p.short }));
 const chip = (key, label, sub, cls = '') => `<div class="chip ${cls}" tabindex="0" role="button" data-key="${key}">${label}<small>${sub}</small></div>`;
 $('tray').innerHTML =
-  `<p class="tray-hd">Kernels</p>` +
-  PRESETS.map(p => `<details><summary>${p.name}<small>${p.parts.length} parts</small></summary><p class="note">${p.note}. Drag the whole Kernel, or single parts.</p><div class="list">
-    ${chip('pa:' + p.key, 'Whole Kernel', p.parts.length + ' parts', 'all')}
+  `<p class="tray-hd">Cobs</p>` +
+  PRESETS.map(p => `<details><summary>${p.name}<small>${p.parts.length} kernels</small></summary><p class="note">${p.note}. Drag the whole Cob, or single kernels.</p><div class="list">
+    ${chip('pa:' + p.key, 'Whole Cob', p.parts.length + " kernels", 'all')}
     ${p.parts.map((it, i) => chip(`p:${p.key}:${i}`, it.name, ports(it.type))).join('')}</div></details>`).join('') +
   `<p class="tray-hd">Modules</p>` +
   `<details><summary>Sound <small>unwired audio plays out</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'sound').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'sound')).join('')}</div></details>` +
   `<details><summary>Effects <small>square = audio</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'fx').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'fx')).join('')}</div></details>` +
-  `<details><summary>Basic parts</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
+  `<details><summary>Basic kernels</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
 
 /* ================= modules ================= */
 const PORT_COL = { value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
@@ -542,13 +542,13 @@ const AUD_COL = '#7fd4ff';
 const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
 const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;
 const undoStack = [];
-const KEY = 'lego-patch-bench-v2';
+const KEY = 'kernel-patch-bench-v2';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const VAL_TAGS = 'lego-knob,lego-fader,lego-field,lego-toggle,lego-segmented,lego-xypad';
-const getVals = m => qa(m, VAL_TAGS).map(e => e.tagName === 'LEGO-XYPAD' ? [e.x, e.y] : e.tagName === 'LEGO-TOGGLE' ? (e.hasAttribute('momentary') ? 0 : +e.on) : e.value);
+const VAL_TAGS = 'kernel-knob,kernel-fader,kernel-field,kernel-toggle,kernel-segmented,kernel-xypad';
+const getVals = m => qa(m, VAL_TAGS).map(e => e.tagName === 'KERNEL-XYPAD' ? [e.x, e.y] : e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? 0 : +e.on) : e.value);
 const setVals = (m, vals) => qa(m, VAL_TAGS).forEach((e, i) => {
   const v = vals?.[i]; if (v === undefined || v === null) return;
-  if (e.tagName === 'LEGO-XYPAD') { e.x = v[0]; e.y = v[1]; } else if (e.tagName === 'LEGO-TOGGLE') { if (!e.hasAttribute('momentary')) e.on = !!v; } else e.value = v;
+  if (e.tagName === 'KERNEL-XYPAD') { e.x = v[0]; e.y = v[1]; } else if (e.tagName === 'KERNEL-TOGGLE') { if (!e.hasAttribute('momentary')) e.on = !!v; } else e.value = v;
 });
 function portsHTML(id, list = [], dir, aud = false) {
   return list.map(p => `<span class="port ${dir}${aud ? ' aud' : ''}" data-mod="${id}" data-port="${p}" data-dir="${dir}" data-kind="${aud ? 'audio' : 'ctl'}" style="--c:${aud ? AUD_COL : PORT_COL[p] || '#aaa'}" title="${aud ? 'audio ' : ''}${p} ${dir}"><i></i>${p}</span>`).join('');
@@ -743,7 +743,7 @@ function select(id) {
   if (id && mods.has(id)) mods.get(id).el.style.zIndex = ++zTop;
 }
 addEventListener('keydown', e => {
-  if (e.target.closest?.('input,textarea') || (e.target.tagName || '').startsWith('LEGO-')) return;
+  if (e.target.closest?.('input,textarea') || (e.target.tagName || '').startsWith('KERNEL-')) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && selMod) { snapshot(); removeMod(selMod); save(); }
   if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); }
   if (e.key === 's' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); quickSave(); }
@@ -798,8 +798,8 @@ function undo() {
 $('undo').addEventListener('click', undo);
 $('clear').addEventListener('click', () => { if (!mods.size) return; snapshot(); load('{"mods":[],"cables":[]}'); save(); toast('Cleared. Undo brings it back.'); });
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1800); }
-/* inside the KornKob Mac app, copy and save go through the app; in a browser they use the web APIs */
-const nativeApp = window.webkit?.messageHandlers?.kornkob || null;
+/* inside the KobUI Mac app, copy and save go through the app; in a browser they use the web APIs */
+const nativeApp = window.webkit?.messageHandlers?.kobui || null;
 function copyText(txt) {
   if (nativeApp) { nativeApp.postMessage({ type: 'copy', text: txt }); return Promise.resolve(); }
   return navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject(new Error('no clipboard'));
@@ -808,7 +808,9 @@ $('copy').addEventListener('click', () => copyText(serial()).then(() => toast('P
 
 
 /* ================= patch library: saved to the viewer's Claude account (db), else this browser ================= */
-const CUR_KEY = 'lego-patch-bench-current', LOCAL_LIB = 'lego-patch-bench-library';
+/* patches saved before the rename to kernels lived under lego-* keys: move them across once */
+try { for (const k of ['current', 'library', 'v2']) { const o = localStorage.getItem('lego-patch-bench-' + k); if (o != null && localStorage.getItem('kernel-patch-bench-' + k) == null) localStorage.setItem('kernel-patch-bench-' + k, o); } } catch {}
+const CUR_KEY = 'kernel-patch-bench-current', LOCAL_LIB = 'kernel-patch-bench-library';
 let cur = { id: null, name: '', dirty: false };
 try { cur = { ...cur, ...JSON.parse(localStorage.getItem(CUR_KEY) || '{}') }; } catch {}
 function showCur() {
@@ -857,7 +859,7 @@ function noteStore() {
     : 'Saved in this browser only. Open the bench signed in to Claude to keep patches in your account.';
 }
 const fmtDate = ms => new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const statsOf = json => { try { const d = JSON.parse(json); return `${d.mods.length} parts · ${d.cables.length} cables`; } catch { return ''; } };
+const statsOf = json => { try { const d = JSON.parse(json); return `${d.mods.length} kernels · ${d.cables.length} cables`; } catch { return ''; } };
 let confirmDel = null, renaming = null;
 function renderLib() {
   const lib = $('lib'); lib.innerHTML = '';
@@ -942,7 +944,7 @@ $('scrim').addEventListener('click', closeSheet);
 $('sheet').addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
 /* files: export via the downloads capability (or copy), import from a chosen file */
-const fileName = () => (cur.name || 'patch').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.legopatch.json';
+const fileName = () => (cur.name || 'patch').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.kobpatch.json';
 $('export-btn').addEventListener('click', async () => {
   const json = serial();
   if (nativeApp) { nativeApp.postMessage({ type: 'save', filename: fileName(), text: json }); return; }
@@ -955,10 +957,10 @@ $('import-file').addEventListener('change', async () => {
   const f = $('import-file').files[0]; $('import-file').value = ''; if (!f) return;
   let txt = ''; try { txt = await f.text(); } catch {}
   let d = null; try { d = JSON.parse(txt); } catch {}
-  if (!d || !Array.isArray(d.mods) || !Array.isArray(d.cables)) { toast('That file is not a Lego patch'); return; }
+  if (!d || !Array.isArray(d.mods) || !Array.isArray(d.cables)) { toast('That file is not a Kernel patch'); return; }
   if (mods.size) snapshot();
   load(txt); try { localStorage.setItem(KEY, serial()); } catch {}
-  cur = { id: null, name: f.name.replace(/\.legopatch\.json$|\.json$/i, ''), dirty: true }; showCur();
+  cur = { id: null, name: f.name.replace(/\.kobpatch\.json$|\.json$/i, ''), dirty: true }; showCur();
   $('save-name').value = cur.name; toast('Imported. Press Save to keep it in your patches.');
 });
 $('new-btn').addEventListener('click', () => {
@@ -977,7 +979,7 @@ try {
   const last = saved ? JSON.parse(saved) : null, n = last?.mods?.length || 0;
   if (n) {
     const b = $('restore');
-    b.textContent = `Restore last bench (${n} part${n === 1 ? '' : 's'}${prevCur.name ? ': ' + prevCur.name : ''})`;
+    b.textContent = `Restore last bench (${n} kernel${n === 1 ? "" : "s"}${prevCur.name ? ': ' + prevCur.name : ''})`;
     b.hidden = false;
     b.addEventListener('click', () => { load(saved); try { localStorage.setItem(KEY, saved); } catch {} cur = { ...prevCur }; showCur(); b.hidden = true; });
   }

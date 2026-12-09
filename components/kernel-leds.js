@@ -1,22 +1,22 @@
-/* <lego-leds> — LED ladder (e.g. gain reduction). Display only. Standalone: no imports, no globals.
+/* <kernel-leds> — LED ladder (e.g. gain reduction). Display only. Standalone: no imports, no globals.
    Attributes: steps("-3,-6,-10,-14,-20") colors("#e5c049,#e5c049,#e5c049,#e0574a,#e0574a") value orientation(vertical|horizontal) direction(down|up) label
      direction=down (default): an LED lights when value <= its step (reduction: -6 dB lights -3 and -6)
      direction=up:            an LED lights when value >= its step (plain level ladder)
-   Styling:    --lego-led-off --lego-dim, --led-size */
+   Styling:    --kernel-led-off --kernel-dim, --led-size */
 (() => {
-  const TAG = 'lego-leds';
+  const TAG = 'kernel-leds';
   if (customElements.get(TAG)) return;
   const css = `
-:host{display:inline-flex;flex-direction:column;align-items:center;gap:6px;font:500 11px/1 var(--lego-font,system-ui,sans-serif);color:var(--lego-dim,#8e959e)}
+:host{display:inline-flex;flex-direction:column;align-items:center;gap:6px;font:500 11px/1 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-dim,#8e959e)}
 .row{display:flex;flex-direction:column;gap:5px}
 :host([orientation=horizontal]) .row{flex-direction:row}
 .led{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 :host([orientation=horizontal]) .led{flex-direction:column-reverse;gap:4px}
-i{width:var(--led-size,10px);height:var(--led-size,10px);border-radius:50%;background:var(--lego-led-off,#2a2e35);transition:background .06s,box-shadow .06s}
+i{width:var(--led-size,10px);height:var(--led-size,10px);border-radius:50%;background:var(--kernel-led-off,#2a2e35);transition:background .06s,box-shadow .06s}
 i.on{background:var(--c);box-shadow:0 0 8px var(--c)}
 .lab{text-transform:uppercase}`;
 
-  class LegoLeds extends HTMLElement {
+  class KernelLeds extends HTMLElement {
     static observedAttributes = ['steps', 'colors', 'value', 'label', 'direction'];
     constructor() {
       super();
@@ -53,5 +53,5 @@ i.on{background:var(--c);box-shadow:0 0 8px var(--c)}
       this.$('.row').setAttribute('aria-valuenow', this._v);
     }
   }
-  customElements.define(TAG, LegoLeds);
+  customElements.define(TAG, KernelLeds);
 })();

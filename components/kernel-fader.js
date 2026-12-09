@@ -1,31 +1,31 @@
-/* <lego-fader> — linear slider / channel fader. Standalone: no imports, no globals besides its tag.
+/* <kernel-fader> — linear slider / channel fader. Standalone: no imports, no globals besides its tag.
    Attributes: value min max step default home orientation(vertical|horizontal) label unit decimals disabled
      home = where the fill starts (omit: fills from min; middle: bipolar, e.g. pan)
    Events:   input {value} while moving · change {value} on release
    Gestures: drag the cap (relative, Shift = fine) · click the track to jump · wheel · arrows · double-click = default
-   Styling:  --lego-accent --lego-track --lego-cap --lego-text --lego-dim, --length --thickness */
+   Styling:  --kernel-accent --kernel-track --kernel-cap --kernel-text --kernel-dim, --length --thickness */
 (() => {
-  const TAG = 'lego-fader';
+  const TAG = 'kernel-fader';
   if (customElements.get(TAG)) return;
   const css = `
-:host{display:inline-flex;flex-direction:column;align-items:center;gap:4px;font:500 12px/1.2 var(--lego-font,system-ui,sans-serif);color:var(--lego-text,#dadde1);user-select:none;-webkit-user-select:none;touch-action:none}
+:host{display:inline-flex;flex-direction:column;align-items:center;gap:4px;font:500 12px/1.2 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-text,#dadde1);user-select:none;-webkit-user-select:none;touch-action:none}
 :host([orientation=horizontal]){flex-direction:row;gap:10px}
 .rail{position:relative;width:var(--thickness,36px);height:var(--length,150px);outline:none;cursor:pointer}
 :host([orientation=horizontal]) .rail{width:var(--length,160px);height:var(--thickness,30px)}
-.rail:focus-visible{box-shadow:0 0 0 2px var(--lego-accent,#e8a33d);border-radius:4px}
-.slot{position:absolute;inset:0 calc(50% - 3px);border-radius:3px;background:var(--lego-track,#2a2e35)}
+.rail:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e8a33d);border-radius:4px}
+.slot{position:absolute;inset:0 calc(50% - 3px);border-radius:3px;background:var(--kernel-track,#2a2e35)}
 :host([orientation=horizontal]) .slot{inset:calc(50% - 3px) 0}
-.fill{position:absolute;left:calc(50% - 3px);width:6px;border-radius:3px;background:var(--lego-accent,#e8a33d)}
+.fill{position:absolute;left:calc(50% - 3px);width:6px;border-radius:3px;background:var(--kernel-accent,#e8a33d)}
 :host([orientation=horizontal]) .fill{top:calc(50% - 3px);height:6px;left:auto;width:auto}
 .cap{position:absolute;left:0;right:0;height:18px;margin-top:-9px;border-radius:3px;cursor:ns-resize;
-background:linear-gradient(var(--lego-cap,#3a3f47) 0 44%,var(--lego-pointer,#fff) 44% 56%,var(--lego-cap,#3a3f47) 56%);box-shadow:0 2px 4px #0008}
+background:linear-gradient(var(--kernel-cap,#3a3f47) 0 44%,var(--kernel-pointer,#fff) 44% 56%,var(--kernel-cap,#3a3f47) 56%);box-shadow:0 2px 4px #0008}
 :host([orientation=horizontal]) .cap{top:0;bottom:0;left:auto;right:auto;width:14px;height:auto;margin:0 0 0 -7px;cursor:ew-resize;
-background:linear-gradient(90deg,var(--lego-cap,#3a3f47) 0 40%,var(--lego-pointer,#fff) 40% 60%,var(--lego-cap,#3a3f47) 60%)}
-.lab{color:var(--lego-dim,#8e959e);font-size:11px;text-transform:uppercase}
+background:linear-gradient(90deg,var(--kernel-cap,#3a3f47) 0 40%,var(--kernel-pointer,#fff) 40% 60%,var(--kernel-cap,#3a3f47) 60%)}
+.lab{color:var(--kernel-dim,#8e959e);font-size:11px;text-transform:uppercase}
 .val{font-variant-numeric:tabular-nums;min-width:4ch;text-align:center}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
-  class LegoFader extends HTMLElement {
+  class KernelFader extends HTMLElement {
     static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'orientation'];
     constructor() {
       super();
@@ -107,5 +107,5 @@ background:linear-gradient(90deg,var(--lego-cap,#3a3f47) 0 40%,var(--lego-pointe
       r.setAttribute('aria-valuenow', this._v); r.setAttribute('aria-valuetext', this.text());
     }
   }
-  customElements.define(TAG, LegoFader);
+  customElements.define(TAG, KernelFader);
 })();

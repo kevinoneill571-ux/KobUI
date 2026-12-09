@@ -1,23 +1,23 @@
-/* <lego-knob> — rotary control. Standalone: no imports, no globals besides its tag.
+/* <kernel-knob> — rotary control. Standalone: no imports, no globals besides its tag.
    Attributes: value min max step default home label unit decimals disabled
      home  = where the fill starts and the 12 o'clock point. Omit for a normal knob (fills from min);
              set to the middle for bipolar; set anywhere for uneven halves (e.g. tempo 10..100..200).
    Events:   input  {value} while turning · change {value} on release
    Gestures: drag up/down (Shift = fine) · wheel · arrow keys · double-click = default
-   Styling:  --lego-accent --lego-track --lego-face --lego-outline --lego-pointer --lego-text --lego-dim, --size */
+   Styling:  --kernel-accent --kernel-track --kernel-face --kernel-outline --kernel-pointer --kernel-text --kernel-dim, --size */
 (() => {
-  const TAG = 'lego-knob';
+  const TAG = 'kernel-knob';
   if (customElements.get(TAG)) return;
   const SWEEP = 135;
   const css = `
-:host{display:inline-flex;flex-direction:column;align-items:center;gap:3px;width:var(--size,60px);font:500 12px/1.2 var(--lego-font,system-ui,sans-serif);color:var(--lego-text,#dadde1);user-select:none;-webkit-user-select:none;touch-action:none}
+:host{display:inline-flex;flex-direction:column;align-items:center;gap:3px;width:var(--size,60px);font:500 12px/1.2 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-text,#dadde1);user-select:none;-webkit-user-select:none;touch-action:none}
 svg{width:100%;aspect-ratio:1;display:block;cursor:ns-resize;outline:none;border-radius:50%;overflow:visible}
-svg:focus-visible{box-shadow:0 0 0 2px var(--lego-accent,#e8a33d)}
-.track{stroke:var(--lego-track,#2a2e35)}.fill{stroke:var(--lego-accent,#e8a33d)}
-.face{fill:var(--lego-face,#23272d);stroke:var(--lego-outline,#444a53)}
-svg:hover .face{stroke:var(--lego-dim,#8e959e)}
-.ptr{stroke:var(--lego-pointer,#fff)}.tick{stroke:var(--lego-dim,#8e959e)}
-.lab{color:var(--lego-dim,#8e959e);font-size:11px;text-transform:uppercase}
+svg:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e8a33d)}
+.track{stroke:var(--kernel-track,#2a2e35)}.fill{stroke:var(--kernel-accent,#e8a33d)}
+.face{fill:var(--kernel-face,#23272d);stroke:var(--kernel-outline,#444a53)}
+svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
+.ptr{stroke:var(--kernel-pointer,#fff)}.tick{stroke:var(--kernel-dim,#8e959e)}
+.lab{color:var(--kernel-dim,#8e959e);font-size:11px;text-transform:uppercase}
 .val{font-variant-numeric:tabular-nums}
 :host([disabled]){opacity:.45;pointer-events:none}`;
   const pt = (a, r) => { const t = a * Math.PI / 180; return [50 + r * Math.sin(t), 50 - r * Math.cos(t)]; };
@@ -27,7 +27,7 @@ svg:hover .face{stroke:var(--lego-dim,#8e959e)}
     return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
   };
 
-  class LegoKnob extends HTMLElement {
+  class KernelKnob extends HTMLElement {
     static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals'];
     constructor() {
       super();
@@ -126,5 +126,5 @@ svg:hover .face{stroke:var(--lego-dim,#8e959e)}
       svg.setAttribute('aria-valuenow', this._v); svg.setAttribute('aria-valuetext', this.text());
     }
   }
-  customElements.define(TAG, LegoKnob);
+  customElements.define(TAG, KernelKnob);
 })();
