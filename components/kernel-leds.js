@@ -2,6 +2,8 @@
    Attributes: steps("-3,-6,-10,-14,-20") colors("#e5c049,#e5c049,#e5c049,#e0574a,#e0574a") value orientation(vertical|horizontal) direction(down|up) label
      direction=down (default): an LED lights when value <= its step (reduction: -6 dB lights -3 and -6)
      direction=up:            an LED lights when value >= its step (plain level ladder)
+     direction=dot:           only the LED whose step is nearest the value lights (balance / position indicator,
+                              e.g. steps="1,0,-1" colors="#45c46a,#e8a33a,#e0453c" for a + 0 - stack, from Clarion's 822)
    Styling:    --kernel-led-off --kernel-dim, --led-size */
 (() => {
   const TAG = 'kernel-leds';
@@ -44,9 +46,13 @@ i.on{background:var(--c);box-shadow:0 0 8px var(--c)}
       });
     }
     _render() {
-      const up = this.getAttribute('direction') === 'up';
+      const dir = this.getAttribute('direction');
+      const steps = this.steps;
+      let near = -1;
+      if (dir === 'dot') steps.forEach((st, i) => { if (near < 0 || Math.abs(this._v - st) < Math.abs(this._v - steps[near])) near = i; });
       this.$('.row').querySelectorAll('i').forEach((led, i) => {
-        const st = this.steps[i]; led.classList.toggle('on', up ? this._v >= st : this._v <= st);
+        const st = steps[i];
+        led.classList.toggle('on', dir === 'dot' ? i === near : dir === 'up' ? this._v >= st : this._v <= st);
       });
       this.$('.lab').textContent = this.getAttribute('label') || '';
       this.$('.row').setAttribute('aria-label', this.getAttribute('label') || 'LEDs');

@@ -22,7 +22,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-pad | drum pad with lit edge, sends velocity | trigger, release |
 | kernel-dropzone | click/drop a file | file |
 | kernel-meter | dB level bar with peak hold (display) | none |
-| kernel-leds | LED ladder (display) | none |
+| kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-waveform | draws peaks, markers, playhead | seek |
 

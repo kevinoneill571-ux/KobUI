@@ -152,8 +152,8 @@ const parts = [
   h:`<kernel-dropzone style="width:100%"></kernel-dropzone>`},
  {t:'kernel-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
   h:`<kernel-meter class="anim" label="L"></kernel-meter><kernel-meter class="anim" label="R"></kernel-meter><kernel-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></kernel-meter>`},
- {t:'kernel-leds',c:'show',from:'SSL strip',d:'LED ladder with any steps and colours. Used for compressor and gate gain reduction.',
-  h:`<kernel-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds><kernel-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></kernel-leds>`},
+ {t:'kernel-leds',c:'show',from:'SSL strip · Clarion',d:'LED ladder with any steps and colours: gain reduction, a level bar, or with direction="dot" a balance stack where only the nearest LED lights (Clarion\'s 822 Hi Contour − 0 +).',
+  h:`<kernel-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds><kernel-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></kernel-leds><kernel-leds class="anim-dot" label="Hi contour" direction="dot" steps="1,0,-1" colors="#45c46a,#e8a33a,#e0453c"></kernel-leds>`},
  {t:'kernel-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
   h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
  {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Draws the peaks you give it, plus slice markers and a playhead. Click to seek.',
@@ -214,6 +214,7 @@ function idle() {
   tt += still ? .004 : .02;
   document.querySelectorAll('.anim').forEach((m, i) => m.value = -18 + 14 * Math.sin(tt * 2 + i) * Math.abs(Math.sin(tt * 5.3 + i * 2)));
   document.querySelectorAll('.anim-gr').forEach((m, i) => m.value = -Math.abs(Math.sin(tt * 1.3 + i)) * (i ? 36 : 18));
+  document.querySelectorAll('.anim-dot').forEach(m => m.value = Math.sin(tt * 0.9) * 1.4);
   document.querySelectorAll('.anim-att').forEach(m => m.value = 20 + 18 * Math.sin(tt * 1.7));
   requestAnimationFrame(idle);
 }
