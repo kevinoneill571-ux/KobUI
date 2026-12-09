@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KobUI Patch Bench</title>
-<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Cobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. Like a modular synth patch bay or a node editor.">
+<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. Like a modular synth patch bay or a node editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a workbench tool, quiet and hands-on: the parts are the stars, the chrome stays out of the way.
-   IDEA: a modular synth patch bay: parts bolted to a dotted bench, coloured cables between sockets, Cobs as drawers of parts.
+   IDEA: a modular synth patch bay: parts bolted to a dotted bench, coloured cables between sockets, Kobs as drawers of parts.
    PICTURE: the empty bench, ready, with the parts drawers open on the left.
    COLOUR and TYPE: chassis black bench (a hardware mood, same in both themes), Slice Lab red for actions, cable colours per socket; Barlow Condensed + Barlow.
    LAYOUT: slim top bar, parts tray on the left (stacked on top on phones), bench fills the rest. */
@@ -121,7 +121,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <header class="bar">
   <h1>Patch bench</h1>
   <span class="cur-name" id="cur-name" title="Current patch"><b id="cur-label">Untitled patch</b><i id="cur-dirty" hidden title="Unsaved changes">● unsaved</i></span>
-  <span class="hint">Drag kernels or whole Cobs onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it.</span>
+  <span class="hint">Drag kernels or whole Kobs onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it.</span>
   <div class="acts">
     <button id="patches-btn" aria-haspopup="dialog" aria-controls="sheet">Patches</button>
     <button id="undo" disabled>Undo</button>
@@ -135,7 +135,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
     <div class="canvas" id="canvas">
       <svg class="wires" id="wires"></svg>
       <div class="empty" id="empty"><b>An empty bench</b>
-        <p>Drag single kernels from the tray, or open a Cob and drag it in whole. Mix kernels from different Cobs as you like.</p>
+        <p>Drag single kernels from the tray, or open a Kob and drag it in whole. Mix kernels from different Kobs as you like.</p>
         <p>To hear something: add a Clock, a Step sequencer and a Drum voice, then wire Clock gate → Sequencer clock → Drum trigger, and press Run.</p><p>Then add effects: drag the Drum voice's square audio socket into a Delay or Reverb. Any audio out left unwired plays straight to the speakers.</p><button id="restore" hidden></button></div>
     </div>
   </div>
@@ -448,7 +448,7 @@ const T = {
             tick: m => send(m, { level: levelOf(m.an) }) },
 };
 
-/* ================= Cobs: presets of the real controls from each app ================= */
+/* ================= Kobs: presets of the real controls from each app ================= */
 const K = (label, min, max, value, extra = '', col = '') => `<kernel-knob label="${label}" min="${min}" max="${max}" value="${value}" ${extra}${col ? ` style="--kernel-accent:${col}"` : ''}></kernel-knob>`;
 const F = (label, min, max, value, extra = '') => `<kernel-field label="${label}" min="${min}" max="${max}" value="${value}" ${extra}></kernel-field>`;
 const S = (options, value = 0, extra = '') => `<kernel-segmented options="${options}" value="${value}" ${extra}></kernel-segmented>`;
@@ -527,9 +527,9 @@ Object.entries(T).forEach(([k, t]) => ITEMS['t:' + k] = { type: k, name: t.name,
 PRESETS.forEach(p => p.parts.forEach((it, i) => ITEMS[`p:${p.key}:${i}`] = { type: it.type, name: it.name, html: it.html, src: p.short }));
 const chip = (key, label, sub, cls = '') => `<div class="chip ${cls}" tabindex="0" role="button" data-key="${key}">${label}<small>${sub}</small></div>`;
 $('tray').innerHTML =
-  `<p class="tray-hd">Cobs</p>` +
-  PRESETS.map(p => `<details><summary>${p.name}<small>${p.parts.length} kernels</small></summary><p class="note">${p.note}. Drag the whole Cob, or single kernels.</p><div class="list">
-    ${chip('pa:' + p.key, 'Whole Cob', p.parts.length + " kernels", 'all')}
+  `<p class="tray-hd">Kobs</p>` +
+  PRESETS.map(p => `<details><summary>${p.name}<small>${p.parts.length} kernels</small></summary><p class="note">${p.note}. Drag the whole Kob, or single kernels.</p><div class="list">
+    ${chip('pa:' + p.key, 'Whole Kob', p.parts.length + " kernels", 'all')}
     ${p.parts.map((it, i) => chip(`p:${p.key}:${i}`, it.name, ports(it.type))).join('')}</div></details>`).join('') +
   `<p class="tray-hd">Modules</p>` +
   `<details><summary>Sound <small>unwired audio plays out</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'sound').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'sound')).join('')}</div></details>` +

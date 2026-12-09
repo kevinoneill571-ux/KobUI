@@ -1,4 +1,4 @@
-// Draws the KobUI app icon (1024×1024 PNG): a cob of round, knob-like kernels on a dark tile.
+// Draws the KobUI app icon (1024×1024 PNG): a kob of round, knob-like kernels on a dark tile.
 // Usage: swift make-icon.swift out.png
 import AppKit
 
@@ -25,7 +25,7 @@ stride(from: 130.0, to: 924.0, by: 44.0).forEach { x in
     stride(from: 130.0, to: 924.0, by: 44.0).forEach { y in c.fillEllipse(in: CGRect(x: x, y: y, width: 6, height: 6)) }
 }
 
-// the cob, tilted
+// the kob, tilted
 c.translateBy(x: 512, y: 512); c.rotate(by: -.pi / 5)
 // husk leaves
 let green = NSColor(red: 0.36, green: 0.72, blue: 0.36, alpha: 1).cgColor
@@ -59,7 +59,7 @@ for r in 0..<rows {
         c.move(to: CGPoint(x: x, y: y)); c.addLine(to: CGPoint(x: x + cos(a) * 15, y: y + sin(a) * 15)); c.strokePath()
     }
 }
-// a patch cable plugged into the cob's tip
+// a patch cable plugged into the kob's tip
 c.setStrokeColor(NSColor(red: 0.50, green: 0.83, blue: 1.0, alpha: 1).cgColor)
 c.setLineWidth(22); c.setLineCap(.round)
 c.move(to: CGPoint(x: 0, y: 285))
