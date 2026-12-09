@@ -494,6 +494,7 @@ const PRESETS = [
     { id: 'takelen', type: 'field', name: 'Take length', x: 340, y: 1210, html: F('Take length', 0, 4, 0, 'choices="1 bar|2 bars|4 bars|8 bars|16 bars" style="--width:120px"') },
     { id: 'click', type: 'toggle', name: 'Click', x: 530, y: 1220, html: '<kernel-toggle>Click</kernel-toggle>' },
     { id: 'barpager', type: 'pager', name: 'Bar pager', x: 680, y: 1220, html: '<kernel-pager count="8" value="0"></kernel-pager>' },
+    { id: 'deltake', type: 'button', name: 'Delete take', x: 0, y: 1320, html: '<kernel-toggle momentary>Delete take</kernel-toggle>' },
     { id: 'padscut', type: 'field', name: 'Pads cut', x: 400, y: 1090, html: F('Pads cut', 0, 2, 2, 'choices="Off|Same pad|Any pad" style="--width:130px"') },
     { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
   ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value']] },
