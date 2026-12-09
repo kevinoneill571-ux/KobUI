@@ -13,7 +13,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 | Kernel | Does one thing | Events |
 |---|---|---|
-| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`) | input, change |
+| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options` | input, change |
 | kernel-fader | linear value, vertical/horizontal | input, change |
 | kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices` | input, change |
 | kernel-xypad | two values 0..1 on a plane | input, change |
@@ -25,6 +25,11 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-leds | LED ladder (display) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-waveform | draws peaks, markers, playhead | seek |
+
+**Stepped selector knob** (from CrystalShift's LFO Target):
+`<kernel-knob label="Target" options="OFF|Detune|Wah"></kernel-knob>`. The value is the index, the readout
+shows the name, a dot marks each step, and events carry `detail.option` as well as `detail.value`.
+Double-click returns to the first option (or `default`).
 
 **Rules every kernel follows:** `input` while moving, `change` on release; drag with Shift for fine control,
 wheel, arrow keys, double-click to reset; theme with `--kernel-*` CSS variables; set `.format = v => text`

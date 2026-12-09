@@ -1,8 +1,10 @@
 /* <kernel-knob> — rotary control. Standalone: no imports, no globals besides its tag.
-   Attributes: value min max step default home label unit decimals disabled
-     home  = where the fill starts and the 12 o'clock point. Omit for a normal knob (fills from min);
-             set to the middle for bipolar; set anywhere for uneven halves (e.g. tempo 10..100..200).
-   Events:   input  {value} while turning · change {value} on release
+   Attributes: value min max step default home label unit decimals options disabled
+     home    = where the fill starts and the 12 o'clock point. Omit for a normal knob (fills from min);
+               set to the middle for bipolar; set anywhere for uneven halves (e.g. tempo 10..100..200).
+     options = "OFF|Detune|Wah" turns it into a stepped selector: value is the index (0..n-1), the
+               readout shows the name, and a dot marks each step. min/max/step are ignored.
+   Events:   input  {value[, option]} while turning · change {value[, option]} on release
    Gestures: drag up/down (Shift = fine) · wheel · arrow keys · double-click = default
    Styling:  --kernel-accent --kernel-track --kernel-face --kernel-outline --kernel-pointer --kernel-text --kernel-dim, --size */
 (() => {
@@ -17,6 +19,7 @@ svg:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e8a33d)}
 .face{fill:var(--kernel-face,#23272d);stroke:var(--kernel-outline,#444a53)}
 svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
 .ptr{stroke:var(--kernel-pointer,#fff)}.tick{stroke:var(--kernel-dim,#8e959e)}
+.steps circle{fill:var(--kernel-dim,#8e959e);opacity:.55}.steps circle.on{opacity:1;fill:var(--kernel-accent,#e8a33d)}
 .lab{color:var(--kernel-dim,#8e959e);font-size:11px;text-transform:uppercase}
 .val{font-variant-numeric:tabular-nums}
 :host([disabled]){opacity:.45;pointer-events:none}`;
@@ -28,14 +31,14 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
   };
 
   class KernelKnob extends HTMLElement {
-    static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals'];
+    static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'options'];
     constructor() {
       super();
       this._v = 0; this.format = null;
       const s = this.attachShadow({ mode: 'open' });
       s.innerHTML = `<style>${css}</style><svg viewBox="0 0 100 100" tabindex="0" role="slider" part="dial">
 <path class="track" fill="none" stroke-width="7" stroke-linecap="round"/><path class="fill" fill="none" stroke-width="7" stroke-linecap="round"/>
-<line class="tick" stroke-width="2.5" x1="50" y1="0" x2="50" y2="7" visibility="hidden"/>
+<line class="tick" stroke-width="2.5" x1="50" y1="0" x2="50" y2="7" visibility="hidden"/><g class="steps"></g>
 <circle class="face" cx="50" cy="50" r="33" stroke-width="1.5"/><line class="ptr" x1="50" y1="50" stroke-width="5" stroke-linecap="round"/></svg>
 <span class="lab" part="label"></span><span class="val" part="value"></span>`;
       this.$ = sel => s.querySelector(sel);
@@ -66,9 +69,15 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
       });
     }
     _n(a, d) { const v = parseFloat(this.getAttribute(a)); return Number.isFinite(v) ? v : d; }
-    get min() { return this._n('min', 0); }
-    get max() { return this._n('max', 1); }
-    get step() { return this._n('step', 0); }
+    /* stepped selector: list of names, or null for a normal knob */
+    get options() {
+      const o = this.getAttribute('options');
+      return o ? o.split('|').map(t => t.trim()) : null;
+    }
+    get option() { const o = this.options; return o ? o[this._v] : undefined; }
+    get min() { return this.options ? 0 : this._n('min', 0); }
+    get max() { const o = this.options; return o ? Math.max(0, o.length - 1) : this._n('max', 1); }
+    get step() { return this.options ? 1 : this._n('step', 0); }
     get home() { return this.hasAttribute('home') ? this._n('home', this.min) : null; }
     get value() { return this._v; }
     set value(v) { this._v = this._clamp(+v); this._render(); }
@@ -99,14 +108,20 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
       if (n === this._v) return;
       this._v = n; this._render(); this._emit(ev);
     }
-    _emit(type) { this.dispatchEvent(new CustomEvent(type, { detail: { value: this._v }, bubbles: true, composed: true })); }
+    _emit(type) {
+      const detail = { value: this._v };
+      if (this.options) detail.option = this.option;
+      this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+    }
     text(v = this._v) {
       if (this.format) return this.format(v);
+      const o = this.options;
+      if (o) return o[v] ?? '';
       const d = this.hasAttribute('decimals') ? this._n('decimals', 0) : (this.step >= 1 ? 0 : 2);
       return v.toFixed(d) + (this.getAttribute('unit') || '');
     }
     attributeChangedCallback(name) {
-      if (name === 'value') this._v = this._clamp(this._n('value', this.min));
+      if (name === 'value' || name === 'options') this._v = this._clamp(this._n('value', this.min));
       this._render();
     }
     _render() {
@@ -115,6 +130,18 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
       this.$('.track').setAttribute('d', arc(-SWEEP, SWEEP, 44));
       this.$('.fill').setAttribute('d', arc(Math.min(a0, a), Math.max(a0, a), 44));
       this.$('.tick').setAttribute('visibility', h === null ? 'hidden' : 'visible');
+      const o = this.options, g = this.$('.steps');
+      if (!o) g.replaceChildren();
+      else {
+        if (g.childElementCount !== o.length)
+          g.replaceChildren(...o.map((_, i) => {
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            const [cx, cy] = pt(o.length > 1 ? i / (o.length - 1) * 2 * SWEEP - SWEEP : 0, 55);
+            c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', o.length > 16 ? 1.8 : 2.6);
+            return c;
+          }));
+        [...g.children].forEach((c, i) => c.classList.toggle('on', i <= this._v));
+      }
       const [x, y] = pt(a, 26);
       this.$('.ptr').setAttribute('x2', x); this.$('.ptr').setAttribute('y2', y);
       const lab = this.getAttribute('label') || '';

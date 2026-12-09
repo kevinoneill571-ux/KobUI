@@ -236,6 +236,10 @@ const FXK = (cls, label, min, max, value, extra = '') => `<kernel-knob class="${
 
 const T = {
   knob:   { name: 'Knob', g: 'basic', html: '<kernel-knob label="Amount" min="0" max="100" value="50" step="1"></kernel-knob>', ...ranged },
+  stepknob: { name: 'Stepped knob', g: 'basic', html: '<kernel-knob label="Target" options="OFF|Detune|Bandwidth|Drive|Color|Wah|Mix" value="0" style="--kernel-accent:#3fd1c4"></kernel-knob>',
+            listen: ['input', 'change'], ins: ['pick'], outs: ['pick'],
+            read: el => ({ pick: norm(el) }), fromEvent: el => ({ pick: norm(el) }),
+            write: (el, p, n) => { el.value = Math.round(n * el.max); return { pick: norm(el) }; } },
   fader:  { name: 'Fader', g: 'basic', html: '<kernel-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></kernel-fader>', ...ranged },
   field:  { name: 'Data field', g: 'basic', html: '<kernel-field label="Steps" min="1" max="16" value="8"></kernel-field>', ...ranged },
   xy:     { name: 'XY pad', g: 'basic', html: '<kernel-xypad label="XY" style="--width:140px;--height:140px"></kernel-xypad>',
