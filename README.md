@@ -19,7 +19,13 @@ Needs macOS 13+ and Apple's Command Line Tools (`xcode-select --install`). No Xc
 open build/KornKob.app
 ```
 
-`build/KornKob.app` can be dragged into Applications. It is signed ad hoc for the Mac that built it. In the app, **View → Patch Bench** (⌘1) and **View → Parts Catalogue** (⌘2) switch pages. Saved patches stay on that Mac; use **Export** in the Patches panel to move one elsewhere.
+To install it in Applications with a KornKob shortcut on the Desktop (add `--no-shortcut` to skip the shortcut):
+
+```bash
+./mac/install.sh
+```
+
+Or drag `build/KornKob.app` into Applications yourself. It is signed ad hoc for the Mac that built it. In the app, **View → Patch Bench** (⌘1) and **View → Parts Catalogue** (⌘2) switch pages. Saved patches stay on that Mac; use **Export** in the Patches panel to move one elsewhere.
 
 ## Run in a browser
 
@@ -41,6 +47,7 @@ Then open http://localhost:8765/patch.html (bench) or http://localhost:8765/ (ca
 | `mac/main.swift` | Native window (WebKit) that serves the bundled web app from `kornkob://app/` |
 | `mac/make-icon.swift` | Draws the app icon |
 | `mac/build.sh` | Builds `build/KornKob.app` |
+| `mac/install.sh` | Builds, installs to Applications, adds a Desktop shortcut |
 
 ## Credits
 
