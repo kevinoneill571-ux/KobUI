@@ -533,7 +533,7 @@ const PRESETS = [
     { id: 'pitch', type: 'knob', name: 'Pitch dial', x: 0, y: 600, html: K('Pitch', -12, 12, 0, 'home="0" step="1" unit=" st"', '#e5203a') },
     { id: 'tempo', type: 'knob', name: 'Tempo dial', x: 200, y: 600, html: K('Tempo', 10, 200, 100, 'home="100" step="1" unit="%"', '#e5203a') },
     { id: 'bank', type: 'toggle', name: 'Bank A', x: 400, y: 620, html: '<kernel-toggle tone="outline" on>Bank A</kernel-toggle>' },
-    ...[1, 2, 3, 4].map((i, j) => ({ id: 'pad' + i, type: 'pad', name: 'Pad A0' + i, x: j * 180, y: 790, html: `<kernel-pad label="A0${i}" sub="${['Kick', 'Snare', 'Hat', 'Perc'][j]}"${j ? '' : ' state="selected"'} style="--size:76px"></kernel-pad>` })),
+    ...[1, 2, 3, 4].map((i, j) => ({ id: 'pad' + i, type: 'pad', name: 'Pad A0' + i, x: j * 180, y: 790, html: `<kernel-pad label="A0${i}" sub="${['Kick', 'Snare', 'Hat', 'Perc'][j]} · ${'AWSE'[j]}" key="${'AWSE'[j]}"${j ? '' : ' state="selected"'} style="--size:76px"></kernel-pad>` })),
     { id: 'loop', type: 'seg', name: 'Loop', x: 0, y: 960, html: S('Loop off|Forward|Reverse|Alternating', 0) },
     { id: 'tune', type: 'field', name: 'Tune', x: 500, y: 950, html: F('Tune', -24, 24, 0, 'unit=" st"') },
     { id: 'level', type: 'field', name: 'Level', x: 700, y: 950, html: F('Level', 0, 100, 100, 'unit="%"') },

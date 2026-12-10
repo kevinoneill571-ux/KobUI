@@ -19,7 +19,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-xypad | two values 0..1 on a plane | input, change |
 | kernel-toggle | latching or momentary pill button | change, press, release |
 | kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages) | change |
-| kernel-pad | drum pad with lit edge, sends velocity | trigger, release |
+| kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |
 | kernel-dropzone | click/drop a file | file |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
@@ -32,6 +32,11 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
 | kernel-quantize | playback quantize toggle and note division | change |
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | transfer |
+
+**Typing pad shortcut** (from Slice Lab's Edit and Tracks pages):
+`<kernel-pad label="A01" key="A"></kernel-pad>`. Pressing that letter anywhere on the page hits the pad at
+velocity 100, and holding it holds the pad. Key repeat, modifier keys and typing in text fields are ignored.
+Slice Lab lays pads 1–16 out as `A W S E D F T G Y H U J K O L P`; to follow a bank, keep the keys and relabel the pads.
 
 **Stepped selector knob** (from CrystalShift's LFO Target):
 `<kernel-knob label="Target" options="OFF|Detune|Wah"></kernel-knob>`. The value is the index, the readout

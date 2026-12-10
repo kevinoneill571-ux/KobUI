@@ -1,8 +1,11 @@
 /* <kernel-pad> — MPC-style drum pad with a lit edge. Standalone: no imports, no globals.
    Attributes: label sub (small second line) state(empty|loaded|selected) disabled
+               key: a computer-keyboard letter that plays the pad from anywhere on the page
+               (Slice Lab's A W S E D F T G Y H U J K O L P pad shortcuts)
    Events:     trigger {velocity 1..127} on press (higher press point = harder hit) · release
    Methods:    flash() lights the pad, e.g. when a sequencer plays it
-   Keys:       Space / Enter = hit at velocity 100
+   Keys:       Space / Enter = hit at velocity 100. The `key` letter = hit at velocity 100, held until the
+               key goes up; key repeat, modifier keys and typing in text fields are ignored
    Styling:    --kernel-led-empty --kernel-led-loaded --kernel-led-selected --kernel-led-hit --kernel-pad --kernel-text, --size */
 (() => {
   const TAG = 'kernel-pad';
@@ -19,7 +22,7 @@ button.hit{transition:none;background:color-mix(in srgb,var(--kernel-led-hit,#ff
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelPad extends HTMLElement {
-    static observedAttributes = ['label', 'sub'];
+    static observedAttributes = ['label', 'sub', 'key'];
     constructor() {
       super();
       const s = this.attachShadow({ mode: 'open' });
@@ -37,6 +40,26 @@ button.hit{transition:none;background:color-mix(in srgb,var(--kernel-led-hit,#ff
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
       b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); this.flash(true); fire('trigger', { velocity: 100 }); } });
       b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { this.flash(false); fire('release', {}); } });
+      // typing shortcut: the `key` letter plays this pad while it is held
+      let typed = false;
+      const mine = e => { const k = (this.getAttribute('key') || '').toUpperCase(); return !!k && typeof e.key === 'string' && e.key.toUpperCase() === k; };
+      const typing = e => { const t = e.composedPath()[0]; return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')); };
+      const letGo = () => { if (!typed) return; typed = false; this.flash(false); fire('release', {}); };
+      this._kd = e => {
+        if (!mine(e) || e.metaKey || e.ctrlKey || e.altKey || typing(e) || this.hasAttribute('disabled')) return;
+        e.preventDefault();
+        if (typed || e.repeat) return;
+        typed = true; this.flash(true); fire('trigger', { velocity: 100 });
+      };
+      this._ku = e => { if (mine(e)) letGo(); };
+      this._letGo = letGo;
+    }
+    connectedCallback() {
+      window.addEventListener('keydown', this._kd); window.addEventListener('keyup', this._ku); window.addEventListener('blur', this._letGo);
+    }
+    disconnectedCallback() {
+      window.removeEventListener('keydown', this._kd); window.removeEventListener('keyup', this._ku); window.removeEventListener('blur', this._letGo);
+      this._letGo();
     }
     /* flash() = short blink; flash(true) holds lit until flash(false) */
     flash(hold) {
@@ -50,6 +73,9 @@ button.hit{transition:none;background:color-mix(in srgb,var(--kernel-led-hit,#ff
       s.querySelector('.l').textContent = this.getAttribute('label') || '';
       s.querySelector('.sub').textContent = this.getAttribute('sub') || '';
       this._b.setAttribute('aria-label', [this.getAttribute('label'), this.getAttribute('sub')].filter(Boolean).join(' ') || 'pad');
+      const k = this.getAttribute('key');
+      if (k) this._b.setAttribute('aria-keyshortcuts', k.toUpperCase()); else this._b.removeAttribute('aria-keyshortcuts');
+      if (k !== this._key) { this._key = k; this._letGo(); }  // a held pad lets go when its key changes
     }
   }
   customElements.define(TAG, KernelPad);
