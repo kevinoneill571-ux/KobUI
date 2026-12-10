@@ -163,7 +163,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
-<script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
+<script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script>
 <script>
 {
@@ -298,6 +298,22 @@ const T = {
               init: el => { el.peaks = peaksOf(LOOP); },
               read: el => ({ start: el.cropRange[0], end: el.cropRange[1] }),
               fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1] }) },
+  transport: { name: 'Play / Stop / Rec banner', g: 'basic', html: '<kernel-transport track-label="Track 2 · Jazz chops" style="width:330px"></kernel-transport>',
+               ins: ['page', 'playing', 'recording', 'count-in'], outs: ['play', 'stop', 'record', 'finish', 'setup', 'target'],
+               setup: m => m.part.addEventListener('transport-action', ({ detail: { action, target } }) => {
+                 send(m, { target: ['track', 'bass', 'drums', 'grid'].indexOf(target) / 3 });
+                 pulse(m, action, 1);
+               }),
+               write: (el, port, n) => {
+                 if (port === 'page') {
+                   const pages = ['sampler', 'dig', 'edit', 'tracks', 'bass', 'drums', 'sequencer', 'patterns', 'grid'];
+                   el.setAttribute('page', pages[Math.round(n * (pages.length - 1))]);
+                 } else if (port === 'count-in') {
+                   el.setAttribute('count-in', Math.round(n * 16));
+                 } else {
+                   el.toggleAttribute(port, n >= .5);
+                 }
+               } },
   history: { name: 'Undo / Redo bar', g: 'basic', html: '<kernel-history can-undo can-redo style="width:200px"></kernel-history>',
              ins: ['can-undo', 'can-redo'], outs: ['undo', 'redo'],
              setup: m => ['undo', 'redo'].forEach(action => m.part.addEventListener(action, () => pulse(m, action, 1))),
@@ -521,7 +537,6 @@ const PRESETS = [
     { id: 'loop', type: 'seg', name: 'Loop', x: 0, y: 960, html: S('Loop off|Forward|Reverse|Alternating', 0) },
     { id: 'tune', type: 'field', name: 'Tune', x: 500, y: 950, html: F('Tune', -24, 24, 0, 'unit=" st"') },
     { id: 'level', type: 'field', name: 'Level', x: 700, y: 950, html: F('Level', 0, 100, 100, 'unit="%"') },
-    { id: 'rec', type: 'toggle', name: 'Rec', x: 0, y: 1220, html: '<kernel-toggle style="--kernel-on:#e5203a;--kernel-on-text:#fff">Rec</kernel-toggle>' },
     { id: 'countin', type: 'field', name: 'Count-in', x: 160, y: 1210, html: F('Count-in', 0, 2, 0, 'choices="1 bar|2 bars|4 bars" style="--width:110px"') },
     { id: 'takelen', type: 'field', name: 'Take length', x: 340, y: 1210, html: F('Take length', 0, 4, 0, 'choices="1 bar|2 bars|4 bars|8 bars|16 bars" style="--width:120px"') },
     { id: 'click', type: 'toggle', name: 'Click', x: 530, y: 1220, html: '<kernel-toggle>Click</kernel-toggle>' },
@@ -535,22 +550,23 @@ const PRESETS = [
     { id: 'padscut', type: 'field', name: 'Pads cut', x: 400, y: 1090, html: F('Pads cut', 0, 2, 2, 'choices="Off|Same pad|Any pad" style="--width:130px"') },
     { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
     { id: 'mainpages', type: 'seg', name: 'Top navigation', x: 0, y: 1520, html: S('Sampler|Dig|Edit|Tracks|Bass|Drums|Sequencer|Patterns|Grid', 2, 'variant="tabs"') },
-    { id: 'history', type: 'history', name: 'Undo / Redo bar', x: 650, y: 1520, html: T.history.html },
-    { id: 'editingwave', type: 'editingwave', name: 'Slice markers + overview', x: 0, y: 1690, html: T.editingwave.html },
-    { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1690, html: T.cropwave.html },
-    { id: 'quantize', type: 'quantize', name: 'Quantize toggle & grid', x: 630, y: 1690, html: T.quantize.html },
-    { id: 'target', type: 'seg', name: 'Process target', x: 0, y: 1940, html: S('Range|Slice|Whole', 1) },
-    { id: 'normalize', type: 'button', name: 'Normalize whole sample', x: 260, y: 1940, html: momentary('Normalize') },
-    { id: 'cropin', type: 'field', name: 'Crop In (seconds)', x: 430, y: 1940, html: F('In (seconds)', 0, 30, 0, 'step="0.001" decimals="3"') },
-    { id: 'cropout', type: 'field', name: 'Crop Out (seconds)', x: 620, y: 1940, html: F('Out (seconds)', 0, 30, 30, 'step="0.001" decimals="3"') },
-    { id: 'applycrop', type: 'button', name: 'Apply crop', x: 0, y: 2110, html: momentary('Apply crop', true) },
-    { id: 'cancelcrop', type: 'button', name: 'Cancel crop', x: 160, y: 2110, html: momentary('Cancel') },
-    { id: 'transfer', type: 'transfer', name: 'Send to Edit', x: 310, y: 2110, html: T.transfer.html },
-    { id: 'receive', type: 'button', name: 'Receive Sample', x: 600, y: 2110, html: momentary('Receive Sample') },
-    { id: 'auditiontempo', type: 'seg', name: 'Audition tempo', x: 0, y: 2300, html: S('Original Tempo|Project Tempo', 0) },
-    { id: 'choptopads', type: 'button', name: 'Chop to Pads', x: 310, y: 2350, html: momentary('Chop to Pads') },
-    { id: 'cropmode', type: 'button', name: 'Open Crop', x: 510, y: 2350, html: momentary('Crop') },
-  ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value']] },
+    { id: 'transport', type: 'transport', name: 'Play / Stop / Rec banner', x: 0, y: 1630, html: T.transport.html.replace('<kernel-transport ', '<kernel-transport page="edit" ') },
+    { id: 'history', type: 'history', name: 'Undo / Redo bar', x: 425, y: 1630, html: T.history.html },
+    { id: 'editingwave', type: 'editingwave', name: 'Slice markers + overview', x: 0, y: 1800, html: T.editingwave.html },
+    { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1800, html: T.cropwave.html },
+    { id: 'quantize', type: 'quantize', name: 'Quantize toggle & grid', x: 630, y: 1800, html: T.quantize.html },
+    { id: 'target', type: 'seg', name: 'Process target', x: 0, y: 2050, html: S('Range|Slice|Whole', 1) },
+    { id: 'normalize', type: 'button', name: 'Normalize whole sample', x: 260, y: 2050, html: momentary('Normalize') },
+    { id: 'cropin', type: 'field', name: 'Crop In (seconds)', x: 430, y: 2050, html: F('In (seconds)', 0, 30, 0, 'step="0.001" decimals="3"') },
+    { id: 'cropout', type: 'field', name: 'Crop Out (seconds)', x: 620, y: 2050, html: F('Out (seconds)', 0, 30, 30, 'step="0.001" decimals="3"') },
+    { id: 'applycrop', type: 'button', name: 'Apply crop', x: 0, y: 2220, html: momentary('Apply crop', true) },
+    { id: 'cancelcrop', type: 'button', name: 'Cancel crop', x: 160, y: 2220, html: momentary('Cancel') },
+    { id: 'transfer', type: 'transfer', name: 'Send to Edit', x: 310, y: 2220, html: T.transfer.html },
+    { id: 'receive', type: 'button', name: 'Receive Sample', x: 600, y: 2220, html: momentary('Receive Sample') },
+    { id: 'auditiontempo', type: 'seg', name: 'Audition tempo', x: 0, y: 2410, html: S('Original Tempo|Project Tempo', 0) },
+    { id: 'choptopads', type: 'button', name: 'Chop to Pads', x: 310, y: 2460, html: momentary('Chop to Pads') },
+    { id: 'cropmode', type: 'button', name: 'Open Crop', x: 510, y: 2460, html: momentary('Crop') },
+  ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value'], ['mainpages', 'pick', 'transport', 'page']] },
 
   { key: 'ssl', name: 'SSL channel strip', short: 'SSL', note: 'GritStrip console channel', parts: [
     { id: 'in', type: 'knob', name: 'Input', x: 0, y: 0, html: K('Input', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"', C.white) },

@@ -1,6 +1,6 @@
 # Kernels
 
-Eighteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
+Nineteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -28,6 +28,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview | seek, input, change, viewportchange |
+| kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup | transport-action |
 | kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
 | kernel-quantize | playback quantize toggle and note division | change |
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | transfer |
@@ -44,10 +45,6 @@ sends `change` with `detail.removed` and `detail.label`; the chip stays put unti
 **Bar pager** (from Slice Lab's Drums and Sequencer pages): `<kernel-pager count="16" value="4"></kernel-pager>`.
 `value` counts from 0; `format` sets the label (`{n}` from 1, `{count}`), default `Bar {n} of {count}`.
 
-**Rec button** (Slice Lab): a latching `kernel-toggle` that turns solid red when on:
-`<kernel-toggle style="--kernel-on:#e5203a;--kernel-on-text:#fff">Rec</kernel-toggle>`. Change its text to show
-a count-in (`4`, `3`...).
-
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
 One cell per character of `steps`, lit for `1`, grouped in fours; `position` outlines the step playing.
 
@@ -56,6 +53,15 @@ handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and 
 `viewport="0,0.6"` to preview a zoomed region. Marker events carry `detail.kind`, `detail.index`,
 `detail.position`, and either `detail.markers` or `detail.range`. Overview navigation sends
 `viewportchange` with `detail.viewport`. Crop markers describe the region to retain.
+
+**Shared transport** uses `page` to select the playback and recording targets. Play and Stop target
+the Grid arrangement on `page="grid"` and the selected track elsewhere. Rec targets Bass or Drums on
+those pages, and the selected track elsewhere. The host sets `playing`, `recording`, and `count-in`.
+A take retains its source while a recording or count-in is active. Keep `playing` set after a take
+starts looping so Stop stays available. Use `track-label` or `playing-label` to display the current target.
+`transport-action` carries `{ action, target }`, with actions `play`, `stop`, `record`, `finish`, and `setup`.
+The host owns the transport, recording settings and audio. Patch Bench sends one action pulse and a
+normalized target signal (track = 0, Bass = 1/3, Drums = 2/3, Grid = 1).
 
 **Undo/Redo banner** reads `can-undo` and `can-redo` from the host. Its buttons request actions with
 `undo` or `redo` events. The host manages the history.

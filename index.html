@@ -39,6 +39,10 @@ header.band{padding-bottom:16px;border-top:6px solid var(--red)}
 .log b{color:var(--ink);font-weight:600}
 .copy{justify-self:start;font:600 14px Barlow,sans-serif;min-height:36px;padding:0 12px;border-radius:6px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
 .part[hidden]{display:none}
+#g-transport-page,#g-transport-setup select{font:inherit;color:#e6e9ed;background:#272b31;border:1px solid #444a54;border-radius:4px;padding:5px 7px}
+.plate:has(#g-transport) label{color:#dedfe1;font-size:13px}
+#g-transport-setup:not([hidden]){display:flex;gap:12px;flex-wrap:wrap}
+.plate:has(#g-transport){gap:10px}
 .dev{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:20px}
 .box{background:var(--plate);border-radius:14px;padding:18px;display:grid;gap:14px;box-shadow:0 20px 40px -24px #000a;color:#dadde1}
 .box .name{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font:700 20px "Barlow Condensed",sans-serif}
@@ -131,7 +135,7 @@ leds.value  = -gainReduction();</code></pre>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
-<script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
+<script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script>
 <script>
 {
@@ -156,6 +160,11 @@ const parts = [
   h:`<kernel-segmented variant="tabs" options="Sampler|Dig|Edit|Tracks" value="2"></kernel-segmented>`},
  {t:'kernel-field',c:'turn',from:'Slice Lab',d:'Set the crop boundaries precisely in seconds. Double-click a time to type it.',
   h:`<kernel-field label="In (seconds)" min="0" max="30" value="0" step="0.001" decimals="3"></kernel-field><kernel-field label="Out (seconds)" min="0" max="30" value="30" step="0.001" decimals="3"></kernel-field>`},
+ {t:'kernel-transport',c:'press',from:'Slice Lab',d:'Play and Stop address the track or Grid. Rec locks onto the selected track, Bass, or Drums. Try switching pages during a take.',
+  h:`<kernel-transport id="g-transport" track-label="Track 2 · Jazz chops" style="width:100%"></kernel-transport>`,
+  demo:`<label>Page <select id="g-transport-page"><option value="tracks">Tracks</option><option value="bass">Bass</option><option value="drums">Drums</option><option value="grid">Grid</option></select></label>
+  <div id="g-transport-setup" hidden><label>Count-in <select id="g-transport-in"><option>1</option><option>2</option><option>4</option></select> bars</label>
+  <label>Take length <select id="g-transport-length"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select> bars</label></div>`},
  {t:'kernel-history',c:'press',from:'Slice Lab',d:'Shared edit history bar. The host supplies which actions are available. This demo starts with an edit to undo.',
   h:`<kernel-history id="g-history" can-undo style="width:100%"></kernel-history>`},
  {t:'kernel-quantize',c:'press',from:'Slice Lab',d:'Compare played timing with a note grid from 1/64 to 1/4. Defaults to Quantize On at 1/16.',
@@ -184,7 +193,7 @@ const parts = [
   h:`<kernel-waveform id="g-crop" label="Crop preview" crop="0.1,0.87" overview style="width:100%"></kernel-waveform>`},
 ];
 const grid = document.getElementById('grid');
-grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.h}</div><div class="info">
+grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.demo || ''}${p.h}</div><div class="info">
 <div class="top"><span class="tag">&lt;${p.t}&gt;</span><span class="from">${p.from}</span></div><p>${p.d}</p>
 <div class="log" aria-live="off">Try it: events show here</div><button class="copy" data-i="${i}">Copy snippet</button></div></article>`).join('');
 
@@ -192,7 +201,7 @@ grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div
 const short = d => Object.entries(d || {}).map(([k, v]) => `${k}: ${v instanceof File ? v.name : typeof v === 'number' ? +v.toFixed(3) : v && typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ');
 grid.querySelectorAll('.part').forEach(card => {
   const log = card.querySelector('.log');
-  ['input', 'change', 'trigger', 'release', 'press', 'seek', 'file', 'undo', 'redo', 'transfer', 'viewportchange'].forEach(t => card.addEventListener(t, e => {
+  ['input', 'change', 'trigger', 'release', 'press', 'seek', 'file', 'undo', 'redo', 'transfer', 'viewportchange', 'transport-action'].forEach(t => card.addEventListener(t, e => {
     if (!e.target.tagName.startsWith('KERNEL-')) return;
     log.innerHTML = `<b>${t}</b> ← ${e.target.tagName.toLowerCase()}`; log.append(' { ' + short(e.detail) + ' }');
   }));
@@ -207,6 +216,45 @@ document.querySelector('.filters').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('.filters button').forEach(x => x.setAttribute('aria-pressed', x === b));
   grid.querySelectorAll('.part').forEach(c => c.hidden = b.dataset.f !== 'all' && c.dataset.c !== b.dataset.f);
+});
+
+const transportDemo = document.getElementById('g-transport');
+const transportPage = document.getElementById('g-transport-page');
+const transportSetup = document.getElementById('g-transport-setup');
+let transportTimer;
+function finishTransportDemo() {
+  clearTimeout(transportTimer);
+  transportDemo.setAttribute('playing-label', 'Recorded pattern');
+  transportDemo.setAttribute('playing', '');
+  transportDemo.removeAttribute('count-in');
+  transportDemo.removeAttribute('recording');
+}
+transportPage.addEventListener('change', () => transportDemo.setAttribute('page', transportPage.value));
+transportDemo.addEventListener('transport-action', ({ detail: { action } }) => {
+  if (action === 'setup') { transportSetup.hidden = !transportSetup.hidden; return; }
+  clearTimeout(transportTimer);
+  if (action === 'stop') {
+    for (const attr of ['playing', 'playing-label', 'count-in', 'recording']) transportDemo.removeAttribute(attr);
+  } else if (action === 'play') {
+    transportDemo.removeAttribute('playing-label');
+    transportDemo.setAttribute('playing', '');
+  } else if (action === 'finish') {
+    finishTransportDemo();
+  } else if (action === 'record') {
+    let beats = Number(document.getElementById('g-transport-in').value) * 4;
+    const takeLength = Number(document.getElementById('g-transport-length').value);
+    transportDemo.setAttribute('recording', '');
+    const tick = () => {
+      if (beats > 0) {
+        transportDemo.setAttribute('count-in', beats--);
+        transportTimer = setTimeout(tick, 500);
+      } else {
+        transportDemo.removeAttribute('count-in');
+        transportTimer = setTimeout(finishTransportDemo, takeLength * 2000);
+      }
+    };
+    tick();
+  }
 });
 
 /* ---------- a drum loop, synthesised so the demo has sound without a file ---------- */
