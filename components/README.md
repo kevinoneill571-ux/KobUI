@@ -18,7 +18,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices` | input, change |
 | kernel-xypad | two values 0..1 on a plane | input, change |
 | kernel-toggle | latching or momentary pill button | change, press, release |
-| kernel-segmented | one of many (pills or tabs) | change |
+| kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages) | change |
 | kernel-pad | drum pad with lit edge, sends velocity | trigger, release |
 | kernel-dropzone | click/drop a file | file |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
