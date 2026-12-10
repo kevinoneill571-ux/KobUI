@@ -1,0 +1,28 @@
+#!/bin/bash
+# Global pre-push hook (core.hooksPath). Never blocks a push.
+# 1. Runs the repo's own pre-push hook if it has one, so per-repo hooks keep working.
+# 2. Starts a background KobUI sync for UI changes in the commits being pushed.
+remote="$1"; url="$2"
+input=$(cat)
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+gitdir=$(git rev-parse --git-common-dir)
+if [ -x "$gitdir/hooks/pre-push" ]; then
+  printf '%s\n' "$input" | "$gitdir/hooks/pre-push" "$@" || exit $?
+fi
+SYNC="$(dirname "$0")/../kobui-sync.sh"
+[ -x "$SYNC" ] || exit 0
+[ -n "$KOBUI_SYNC" ] && exit 0                              # the sync job's own pushes
+case "$top" in */KobUI|*RD-8*|*rd8*|*Revival*) exit 0;; esac # library itself; confidential RD-8 work
+case "$url" in *rd8*|*RD-8*|*revival*) exit 0;; esac
+z=0000000000000000000000000000000000000000
+printf '%s\n' "$input" | while read -r lref lsha rref rsha; do
+  [ -z "$lsha" ] || [ "$lsha" = "$z" ] && continue             # branch delete
+  if [ "$rsha" = "$z" ] || ! git cat-file -e "$rsha" 2>/dev/null; then
+    range=$(git rev-list --max-count=1 --skip=20 "$lsha" 2>/dev/null); range=${range:+$range..}$lsha
+  else range="$rsha..$lsha"; fi
+  # only UI-ish files trigger a sync
+  if git log --name-only --format= "$range" 2>/dev/null | grep -qiE '\.(html?|jsx?|tsx?|mjs|css|vue|svelte|swift|cpp|h|mm|m|json)$'; then
+    nohup "$SYNC" "$top" "$remote" "${rref#refs/heads/}" "$lsha" "$range" >/dev/null 2>&1 &
+  fi
+done
+exit 0
