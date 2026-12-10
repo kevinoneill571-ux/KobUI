@@ -1,6 +1,6 @@
 # Kernels
 
-Fifteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
+Eighteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -27,7 +27,10 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
-| kernel-waveform | draws peaks, markers, playhead | seek |
+| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview | seek, input, change, viewportchange |
+| kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
+| kernel-quantize | playback quantize toggle and note division | change |
+| kernel-sample-transfer | gold transfer action with sample or stem metadata | transfer |
 
 **Stepped selector knob** (from CrystalShift's LFO Target):
 `<kernel-knob label="Target" options="OFF|Detune|Wah"></kernel-knob>`. The value is the index, the readout
@@ -47,6 +50,22 @@ a count-in (`4`, `3`...).
 
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
 One cell per character of `steps`, lit for `1`, grouped in fours; `position` outlines the step playing.
+
+**Waveform editing** uses `editable` for numbered handles, or `crop="0.1,0.9"` for gold In and Out
+handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and set
+`viewport="0,0.6"` to preview a zoomed region. Marker events carry `detail.kind`, `detail.index`,
+`detail.position`, and either `detail.markers` or `detail.range`. Overview navigation sends
+`viewportchange` with `detail.viewport`. Crop markers describe the region to retain.
+
+**Undo/Redo banner** reads `can-undo` and `can-redo` from the host. Its buttons request actions with
+`undo` or `redo` events. The host manages the history.
+
+**Playback quantization** defaults to on at 1/16. Set `off` and `division` in markup or set
+`.value = { on, division }` in JavaScript. The `change` event carries both values.
+
+**Sample transfer** accepts a host-owned `.sample` object that can include audio, a source ID, and the
+display fields `title`, `kind`, `bpm`, `key`, and `credit`. Clicking Send to Edit emits
+`transfer` with `detail.sample`. The host handles the import, and the `action` attribute changes the caption.
 
 **Rules every kernel follows:** `input` while moving, `change` on release; drag with Shift for fine control,
 wheel, arrow keys, double-click to reset; theme with `--kernel-*` CSS variables; set `.format = v => text`

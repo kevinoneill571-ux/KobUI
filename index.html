@@ -56,7 +56,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header class="band"><div class="wrap">
-  <h1>Kernels: fifteen UI parts, no glue attached</h1>
+  <h1>Kernel Catalogue</h1>
   <p class="intro">Every control from Slice Lab, the SSL channel strip and the practice tracker, plus ideas from openflowfm/widgets, rebuilt as single-file parts. Each one only holds its own value and reports what happened. What that value does is up to whatever device you build.</p>
   <div class="filters" role="group" aria-label="Filter kernels">
     <button aria-pressed="true" data-f="all">All kernels</button><button aria-pressed="false" data-f="turn">Turn and slide</button><button aria-pressed="false" data-f="press">Press and pick</button><button aria-pressed="false" data-f="show">Show</button>
@@ -131,6 +131,7 @@ leds.value  = -gainReduction();</code></pre>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
+<script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script>
 <script>
 {
@@ -147,6 +148,20 @@ const parts = [
   h:`<kernel-toggle on>Link slices</kernel-toggle><kernel-toggle tone="outline" on>Bank A</kernel-toggle><kernel-toggle tone="solid" momentary>Export</kernel-toggle>`},
  {t:'kernel-segmented',c:'press',from:'Slice Lab · SSL strip',d:'One of many. Joined pills, or bottom-bar tabs with a marker on the selected one. With multiple, each option turns on and off (Slice Lab step pages: the pages on show stacked).',
   h:`<kernel-segmented options="Manual|Threshold|BPM" value="0"></kernel-segmented><kernel-segmented variant="tabs" options="Chop|Pad|Process" value="1" style="width:100%"></kernel-segmented><kernel-segmented multiple options="1-16|17-32|33-48|49-64" value="0,2"></kernel-segmented>`},
+ {t:'kernel-toggle',c:'press',from:'Slice Lab',d:'Process actions. Normalize covers the whole sample. Crop can be confirmed or cancelled, and Receive Sample opens the import flow.',
+  h:`<kernel-toggle tone="solid" momentary>Normalize</kernel-toggle><kernel-toggle momentary>Crop</kernel-toggle><kernel-toggle tone="solid" momentary>Apply crop</kernel-toggle><kernel-toggle momentary>Cancel</kernel-toggle><kernel-toggle momentary>Receive Sample</kernel-toggle><kernel-toggle momentary>Chop to Pads</kernel-toggle>`},
+ {t:'kernel-segmented',c:'press',from:'Slice Lab',d:'Process targets use a waveform range, the selected chop, or the whole sample. A second selector lets the host choose the audition tempo.',
+  h:`<kernel-segmented options="Range|Slice|Whole" value="1"></kernel-segmented><kernel-segmented options="Original Tempo|Project Tempo" value="0"></kernel-segmented>`},
+ {t:'kernel-segmented',c:'press',from:'Slice Lab',d:'Top navigation with Dig immediately before Edit.',
+  h:`<kernel-segmented variant="tabs" options="Sampler|Dig|Edit|Tracks" value="2"></kernel-segmented>`},
+ {t:'kernel-field',c:'turn',from:'Slice Lab',d:'Set the crop boundaries precisely in seconds. Double-click a time to type it.',
+  h:`<kernel-field label="In (seconds)" min="0" max="30" value="0" step="0.001" decimals="3"></kernel-field><kernel-field label="Out (seconds)" min="0" max="30" value="30" step="0.001" decimals="3"></kernel-field>`},
+ {t:'kernel-history',c:'press',from:'Slice Lab',d:'Shared edit history bar. The host supplies which actions are available. This demo starts with an edit to undo.',
+  h:`<kernel-history id="g-history" can-undo style="width:100%"></kernel-history>`},
+ {t:'kernel-quantize',c:'press',from:'Slice Lab',d:'Compare played timing with a note grid from 1/64 to 1/4. Defaults to Quantize On at 1/16.',
+  h:`<kernel-quantize></kernel-quantize>`},
+ {t:'kernel-sample-transfer',c:'press',from:'Crate-Digger · Slice Lab',d:'Gold Send to Edit action for a selected section or stem. The source tempo, key, and credit travel with the transfer request.',
+  h:`<kernel-sample-transfer title="Jazz Momentum" kind="Selected section" bpm="73.6" key="E minor" credit="Jamendo · Fortadelis" style="width:100%"></kernel-sample-transfer>`},
  {t:'kernel-pad',c:'press',from:'Slice Lab',d:'Drum pad with a lit edge: red empty, yellow loaded, green selected. Sends velocity from where you hit it.',
   h:`<kernel-pad label="A01" sub="Kick" state="selected"></kernel-pad><kernel-pad label="A02" sub="Snare"></kernel-pad><kernel-pad label="A03" sub="Hat"></kernel-pad><kernel-pad label="A04" state="empty"></kernel-pad>`},
  {t:'kernel-dropzone',c:'press',from:'Slice Lab',d:'The red sample box. Click to choose a file or drop one on it. It hands you the file and shows its name.',
@@ -163,8 +178,10 @@ const parts = [
   h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
  {t:'kernel-steps',c:'show',from:'Slice Lab',d:'A strip of steps showing which ones have a hit, grouped in fours, with an optional playhead. Slice Lab\'s Patterns page shows each pattern this way.',
   h:`<div style="display:grid;gap:16px"><kernel-steps class="anim-steps" label="Pattern 1" steps="1000100010001010"></kernel-steps><kernel-steps label="Pattern 4 · 32 steps" steps="10101010101010101011101100110110" style="--kernel-accent:#f0a020"></kernel-steps></div>`},
- {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Draws the peaks you give it, plus slice markers and a playhead. Click to seek.',
-  h:`<kernel-waveform id="g-wave" position="0.3" style="width:100%"></kernel-waveform>`},
+ {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Drag a numbered slice line or use its arrow keys. Use the overview below to move around the full sample.',
+  h:`<kernel-waveform id="g-wave" label="Editable waveform" editable overview viewport="0,0.65" markers="0,0.25,0.5,0.75" position="0.3" style="width:100%"></kernel-waveform>`},
+ {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Drag the gold In and Out markers inward. The dimmed edges show what will be removed when the host applies the crop.',
+  h:`<kernel-waveform id="g-crop" label="Crop preview" crop="0.1,0.87" overview style="width:100%"></kernel-waveform>`},
 ];
 const grid = document.getElementById('grid');
 grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.h}</div><div class="info">
@@ -172,10 +189,10 @@ grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div
 <div class="log" aria-live="off">Try it: events show here</div><button class="copy" data-i="${i}">Copy snippet</button></div></article>`).join('');
 
 /* event log per card */
-const short = d => Object.entries(d || {}).map(([k, v]) => `${k}: ${v instanceof File ? v.name : typeof v === 'number' ? +v.toFixed(3) : v}`).join(', ');
+const short = d => Object.entries(d || {}).map(([k, v]) => `${k}: ${v instanceof File ? v.name : typeof v === 'number' ? +v.toFixed(3) : v && typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ');
 grid.querySelectorAll('.part').forEach(card => {
   const log = card.querySelector('.log');
-  ['input', 'change', 'trigger', 'release', 'press', 'seek', 'file'].forEach(t => card.addEventListener(t, e => {
+  ['input', 'change', 'trigger', 'release', 'press', 'seek', 'file', 'undo', 'redo', 'transfer', 'viewportchange'].forEach(t => card.addEventListener(t, e => {
     if (!e.target.tagName.startsWith('KERNEL-')) return;
     log.innerHTML = `<b>${t}</b> ← ${e.target.tagName.toLowerCase()}`; log.append(' { ' + short(e.detail) + ' }');
   }));
@@ -212,7 +229,12 @@ function drumLoop() {
 }
 const loopData = drumLoop();
 document.getElementById('g-wave').peaks = peaksFrom(loopData, 300);
-document.getElementById('g-wave').markers = [0, .25, .5, .75];
+document.getElementById('g-crop').peaks = peaksFrom(loopData, 300);
+const demoHistory = document.getElementById('g-history');
+for (const action of ['undo', 'redo']) demoHistory.addEventListener(action, () => {
+  demoHistory.toggleAttribute('can-undo', action === 'redo');
+  demoHistory.toggleAttribute('can-redo', action === 'undo');
+});
 
 /* gentle motion for the display samples in the catalogue */
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

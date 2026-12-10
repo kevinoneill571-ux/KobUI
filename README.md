@@ -2,12 +2,13 @@
 
 A box of independent UI parts, called **kernels**, for audio apps and plugins, and a **Patch Bench** to build devices from them, as a native Mac app.
 
-- **Kernels** ([`components/`](components/)): fifteen single-file Web Components (`kernel-knob`, `kernel-fader`, `kernel-field`, `kernel-xypad`, `kernel-toggle`, `kernel-segmented`, `kernel-pad`, `kernel-chip`, `kernel-meter`, `kernel-leds`, `kernel-bar`, `kernel-steps`, `kernel-pager`, `kernel-waveform`, `kernel-dropzone`). Each has no imports, no shared state and Shadow DOM styles, so any one can be dropped into another project on its own. See [components/README.md](components/README.md).
+- **Kernels** ([`components/`](components/)): eighteen single-file Web Components with no imports or shared state. Each runs independently with Shadow DOM styles. See [components/README.md](components/README.md).
 - **Patch Bench** ([`patch.html`](patch.html)): drag kernels, or whole **Kobs** (sets of kernels from each app: Slice Lab, SSL channel strip, Drum tracker), onto a blank bench and wire them together.
   - Round sockets carry control values; square sockets carry audio.
   - Sound modules: clock, step sequencer, drum voice, synth voice, sampler, output.
   - Effects: filter, drive, delay, reverb, compressor, VCA, 4-channel mixer.
   - Named patches: save, load, rename, delete, import and export `.kobpatch.json` files.
+- The **Slice Lab Kob** includes the Dig navigation and sample handoff, Undo/Redo, playback quantize, draggable slice and crop markers, waveform overview, and Process controls.
 - **Kernel catalogue** ([`index.html`](index.html)): every kernel with live demos and copyable snippets.
 
 ## Run the Mac app

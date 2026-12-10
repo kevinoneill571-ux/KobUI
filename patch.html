@@ -163,6 +163,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
+<script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script>
 <script>
 {
@@ -287,6 +288,34 @@ const T = {
             init: el => { el.peaks = peaksOf(LOOP); el.markers = [0, .25, .5, .75]; },
             fromEvent: (el, e) => ({ position: e.detail.position }),
             write: (el, p, n) => { el.setAttribute('position', n); return { position: n }; } },
+  editingwave: { name: 'Slice waveform + overview', g: 'basic', html: '<kernel-waveform editable overview viewport="0,0.75" markers="0,.25,.5,.75" style="width:260px;--height:86px"></kernel-waveform>',
+                 listen: ['seek', 'input'], ins: ['position'], outs: ['position', 'marker'],
+                 init: el => { el.peaks = peaksOf(LOOP); },
+                 fromEvent: (el, e) => ({ [e.type === 'seek' ? 'position' : 'marker']: e.detail.position }),
+                 write: (el, p, n) => { el.setAttribute('position', n); return { position: n }; } },
+  cropwave: { name: 'Crop markers', g: 'basic', html: '<kernel-waveform crop=".1,.9" overview style="width:260px;--height:86px"></kernel-waveform>',
+              listen: ['input'], ins: [], outs: ['start', 'end'],
+              init: el => { el.peaks = peaksOf(LOOP); },
+              read: el => ({ start: el.cropRange[0], end: el.cropRange[1] }),
+              fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1] }) },
+  history: { name: 'Undo / Redo bar', g: 'basic', html: '<kernel-history can-undo can-redo style="width:200px"></kernel-history>',
+             ins: ['can-undo', 'can-redo'], outs: ['undo', 'redo'],
+             setup: m => ['undo', 'redo'].forEach(action => m.part.addEventListener(action, () => pulse(m, action, 1))),
+             write: (el, port, n) => { el.toggleAttribute(port, n >= .5); } },
+  quantize: { name: 'Quantize toggle & grid', g: 'basic', html: '<kernel-quantize></kernel-quantize>',
+              listen: ['change'], ins: ['on', 'grid'], outs: ['on', 'grid'],
+              read: el => ({ on: +el.value.on, grid: [64, 32, 16, 8, 4].indexOf(el.value.division) / 4 }),
+              fromEvent: el => ({ on: +el.value.on, grid: [64, 32, 16, 8, 4].indexOf(el.value.division) / 4 }),
+              write: (el, port, n) => {
+                const value = el.value;
+                if (port === 'on') value.on = n >= .5;
+                else value.division = [64, 32, 16, 8, 4][Math.round(n * 4)];
+                el.value = value;
+                return { on: +value.on, grid: [64, 32, 16, 8, 4].indexOf(value.division) / 4 };
+              } },
+  transfer: { name: 'Send to Edit', g: 'basic', html: '<kernel-sample-transfer title="Jazz Momentum" kind="Selected section" bpm="73.6" key="E minor" credit="Jamendo · Fortadelis" style="width:210px"></kernel-sample-transfer>',
+              ins: [], outs: ['transfer'],
+              setup: m => m.part.addEventListener('transfer', () => pulse(m, 'transfer', 1)) },
   lfo:    { name: 'LFO', g: 'basic', html: '<kernel-knob label="Rate" min="0.05" max="4" value="0.5" unit=" Hz" style="--kernel-accent:#63e463"></kernel-knob>',
             ins: ['rate'], outs: ['wave'], composite: true,
             setup: m => { m.phase = 0; },
@@ -469,6 +498,8 @@ const K = (label, min, max, value, extra = '', col = '') => `<kernel-knob label=
 const F = (label, min, max, value, extra = '') => `<kernel-field label="${label}" min="${min}" max="${max}" value="${value}" ${extra}></kernel-field>`;
 const S = (options, value = 0, extra = '') => `<kernel-segmented options="${options}" value="${value}" ${extra}></kernel-segmented>`;
 const C = { white: '#cfd3d8', amber: '#e8a33d', red: '#e0574a', green: '#52b56e', blue: '#4f8fd6', brown: '#b08356', yellow: '#e5c049' };
+const momentary = (label, gold = false) =>
+  `<kernel-toggle momentary ${gold ? 'style="--kernel-btn:#e8b747;--kernel-text:#171203;--kernel-accent:#e8b747"' : 'tone="solid"'}>${label}</kernel-toggle>`;
 const PRESETS = [
   { key: 'slice', name: 'Slice Lab', short: 'Slice Lab', sx: 1.3, note: 'MPC-style sample chopper', parts: [
     { id: 'sample', type: 'drop', name: 'Sample', x: 0, y: 0, html: '<kernel-dropzone style="width:240px"></kernel-dropzone>' },
@@ -503,6 +534,22 @@ const PRESETS = [
     { id: 'deltake', type: 'button', name: 'Delete take', x: 0, y: 1320, html: '<kernel-toggle momentary>Delete take</kernel-toggle>' },
     { id: 'padscut', type: 'field', name: 'Pads cut', x: 400, y: 1090, html: F('Pads cut', 0, 2, 2, 'choices="Off|Same pad|Any pad" style="--width:130px"') },
     { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
+    { id: 'mainpages', type: 'seg', name: 'Top navigation', x: 0, y: 1520, html: S('Sampler|Dig|Edit|Tracks|Bass|Drums|Sequencer|Patterns|Grid', 2, 'variant="tabs"') },
+    { id: 'history', type: 'history', name: 'Undo / Redo bar', x: 650, y: 1520, html: T.history.html },
+    { id: 'editingwave', type: 'editingwave', name: 'Slice markers + overview', x: 0, y: 1690, html: T.editingwave.html },
+    { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1690, html: T.cropwave.html },
+    { id: 'quantize', type: 'quantize', name: 'Quantize toggle & grid', x: 630, y: 1690, html: T.quantize.html },
+    { id: 'target', type: 'seg', name: 'Process target', x: 0, y: 1940, html: S('Range|Slice|Whole', 1) },
+    { id: 'normalize', type: 'button', name: 'Normalize whole sample', x: 260, y: 1940, html: momentary('Normalize') },
+    { id: 'cropin', type: 'field', name: 'Crop In (seconds)', x: 430, y: 1940, html: F('In (seconds)', 0, 30, 0, 'step="0.001" decimals="3"') },
+    { id: 'cropout', type: 'field', name: 'Crop Out (seconds)', x: 620, y: 1940, html: F('Out (seconds)', 0, 30, 30, 'step="0.001" decimals="3"') },
+    { id: 'applycrop', type: 'button', name: 'Apply crop', x: 0, y: 2110, html: momentary('Apply crop', true) },
+    { id: 'cancelcrop', type: 'button', name: 'Cancel crop', x: 160, y: 2110, html: momentary('Cancel') },
+    { id: 'transfer', type: 'transfer', name: 'Send to Edit', x: 310, y: 2110, html: T.transfer.html },
+    { id: 'receive', type: 'button', name: 'Receive Sample', x: 600, y: 2110, html: momentary('Receive Sample') },
+    { id: 'auditiontempo', type: 'seg', name: 'Audition tempo', x: 0, y: 2300, html: S('Original Tempo|Project Tempo', 0) },
+    { id: 'choptopads', type: 'button', name: 'Chop to Pads', x: 310, y: 2350, html: momentary('Chop to Pads') },
+    { id: 'cropmode', type: 'button', name: 'Open Crop', x: 510, y: 2350, html: momentary('Crop') },
   ], cables: [['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value']] },
 
   { key: 'ssl', name: 'SSL channel strip', short: 'SSL', note: 'GritStrip console channel', parts: [
@@ -573,7 +620,7 @@ const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = n
 const undoStack = [];
 const KEY = 'kernel-patch-bench-v2';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const VAL_TAGS = 'kernel-knob,kernel-fader,kernel-field,kernel-toggle,kernel-segmented,kernel-xypad';
+const VAL_TAGS = 'kernel-knob,kernel-fader,kernel-field,kernel-toggle,kernel-segmented,kernel-xypad,kernel-quantize,kernel-waveform[editable],kernel-waveform[crop]';
 const getVals = m => qa(m, VAL_TAGS).map(e => e.tagName === 'KERNEL-XYPAD' ? [e.x, e.y] : e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? 0 : +e.on) : e.value);
 const setVals = (m, vals) => qa(m, VAL_TAGS).forEach((e, i) => {
   const v = vals?.[i]; if (v === undefined || v === null) return;
