@@ -1,0 +1,118 @@
+/* <kernel-cliplane> — one timeline lane of clips laid end to end, each as wide as its length. Pick one, move it earlier or later, or remove it.
+   Standalone: no imports, no globals. (Yadlo's Wokshop's Studio timeline: a Video and an Audio lane of grabbed clips.)
+   Attributes: clips("Title;detail;seconds|…") value(index, -1 = none) position(0..1 playhead, empty = hidden) label tools("false" hides ◀ ▶ 🗑) disabled
+     Each clip is split by ";": a bold title, a dim detail line (e.g. "0:08–0:38") and its length in seconds.
+   Events:     change {action:'pick'|'move'|'remove', value, from, to, clip:[title,detail,seconds], clips} — the lane reorders itself;
+               the host decides what the media does.
+   Keys:       Left/Right/Home/End pick a clip; Alt+Left/Right move it; Delete or Backspace removes it
+   Styling:    --kernel-accent --kernel-text --kernel-dim --kernel-clip --kernel-btn --kernel-outline --kernel-bg, --width --height */
+(() => {
+  const TAG = 'kernel-cliplane';
+  if (customElements.get(TAG)) return;
+  const css = `
+:host{display:inline-flex;align-items:stretch;gap:7px;width:var(--width,360px);height:var(--height,48px);font:12px/1.25 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-text,#e6eaee)}
+.n{flex:0 0 auto;align-self:center;min-width:44px;color:var(--kernel-dim,#8e959e);font-size:11px}
+.n:empty{display:none}
+.l{position:relative;flex:1;min-width:0;display:flex;gap:2px;padding:3px 0;outline:none;border-radius:4px;background:var(--kernel-bg,repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 25%));border-top:1px solid var(--kernel-outline,#444a53)}
+.l:focus-visible{box-shadow:inset 0 0 0 2px var(--kernel-accent,#3fd1c4)}
+.c{all:unset;box-sizing:border-box;min-width:0;display:grid;align-content:center;gap:2px;padding:3px 6px;border-radius:5px;border:1px solid transparent;background:var(--kernel-clip,#3a4a63);cursor:pointer}
+.c[aria-selected=true]{border-color:var(--kernel-accent,#3fd1c4);box-shadow:inset 0 0 0 1px var(--kernel-accent,#3fd1c4)}
+.c b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c span{font:10px/1 ui-monospace,monospace;color:var(--kernel-dim,#a9b0b8);overflow:hidden;white-space:nowrap}
+.e{align-self:center;padding:0 8px;color:var(--kernel-dim,#8e959e)}
+.p{position:absolute;top:0;bottom:0;width:2px;background:var(--kernel-accent,#3fd1c4);pointer-events:none;transform:translateX(-1px)}
+.p[hidden],.t[hidden]{display:none}
+.t{flex:0 0 auto;display:flex;align-items:center;gap:3px}
+.t button{all:unset;box-sizing:border-box;width:26px;height:26px;display:grid;place-items:center;border-radius:5px;border:1px solid var(--kernel-outline,#444a53);background:var(--kernel-btn,#2b2f36);cursor:pointer;font-size:12px}
+.t button:disabled{opacity:.35;cursor:default}
+.t button:focus-visible{border-color:var(--kernel-accent,#3fd1c4)}
+:host([disabled]){opacity:.45;pointer-events:none}`;
+
+  class KernelCliplane extends HTMLElement {
+    static observedAttributes = ['clips', 'value', 'position', 'label', 'tools'];
+    constructor() {
+      super();
+      const s = this.attachShadow({ mode: 'open' });
+      s.innerHTML = `<style>${css}</style><span class="n" part="label"></span><div class="l" role="listbox" aria-orientation="horizontal" tabindex="0" part="lane"></div>
+<div class="t" part="tools"><button data-a="-1" aria-label="Move clip earlier">◀</button><button data-a="1" aria-label="Move clip later">▶</button><button data-a="x" aria-label="Remove clip">✕</button></div>`;
+      this._n = s.querySelector('.n');
+      this._l = s.querySelector('.l');
+      this._t = s.querySelector('.t');
+      this._l.addEventListener('click', e => { const c = e.target.closest('.c'); if (c) this._pick(+c.dataset.i); });
+      this._l.addEventListener('keydown', e => this._key(e));
+      this._t.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.a === 'x' ? this._remove() : this._move(+b.dataset.a); });
+    }
+    get clips() {
+      return (this.getAttribute('clips') || '').split('|').filter(Boolean).map(r => {
+        const [title = '', detail = '', len] = r.split(';').map(x => x.trim());
+        return [title, detail, Math.max(0, parseFloat(len) || 1)];
+      });
+    }
+    set clips(list) { this.setAttribute('clips', list.map(c => c.join(';')).join('|')); }
+    get value() { const v = parseInt(this.getAttribute('value')); return v >= 0 && v < this.clips.length ? v : -1; }
+    set value(v) { this.setAttribute('value', v); }
+    get length() { return this.clips.reduce((t, c) => t + c[2], 0); }
+    /* seconds from the lane's start to clip i */
+    startOf(i) { return this.clips.slice(0, i).reduce((t, c) => t + c[2], 0); }
+    _send(action, from, to, clip) {
+      this.dispatchEvent(new CustomEvent('change', { detail: { action, value: this.value, from, to, clip, clips: this.clips }, bubbles: true, composed: true }));
+    }
+    _focus() { this._l.querySelector(`.c[data-i="${this.value}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    _pick(i) {
+      if (i === this.value) return;
+      this.value = i; this._focus();
+      this._send('pick', i, i, this.clips[i]);
+    }
+    _move(d) {
+      const list = this.clips, from = this.value, to = from + d;
+      if (from < 0 || to < 0 || to >= list.length) return;
+      const [clip] = list.splice(from, 1); list.splice(to, 0, clip);
+      this.clips = list; this.value = to; this._focus();
+      this._send('move', from, to, clip);
+    }
+    _remove() {
+      const list = this.clips, from = this.value;
+      if (from < 0) return;
+      const [clip] = list.splice(from, 1);
+      this.clips = list; this.value = list.length ? Math.min(from, list.length - 1) : -1;
+      this._send('remove', from, -1, clip);
+    }
+    _key(e) {
+      const n = this.clips.length; if (!n) return;
+      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); this._move(e.key === 'ArrowLeft' ? -1 : 1); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this._remove(); return; }
+      const at = this.value;
+      const i = { ArrowRight: Math.min(n - 1, at + 1), ArrowLeft: Math.max(0, at - 1), Home: 0, End: n - 1 }[e.key];
+      if (i === undefined) return;
+      e.preventDefault(); this._pick(i);
+    }
+    attributeChangedCallback(name) {
+      this._n.textContent = this.getAttribute('label') || '';
+      this._l.setAttribute('aria-label', this.getAttribute('label') || 'Clips');
+      const list = this.clips, total = this.length || 1;
+      if (name === 'clips' || !this._l.children.length) {
+        this._l.innerHTML = '';
+        list.forEach(([title, detail, len], i) => {
+          const b = document.createElement('button');
+          b.className = 'c'; b.dataset.i = i; b.tabIndex = -1; b.setAttribute('role', 'option'); b.setAttribute('part', 'clip');
+          b.style.flex = `0 1 ${100 * len / total}%`;
+          b.title = detail ? `${title} · ${detail}` : title;
+          const t = document.createElement('b'); t.textContent = title; b.append(t);
+          if (detail) { const d = document.createElement('span'); d.textContent = detail; b.append(d); }
+          this._l.append(b);
+        });
+        if (!list.length) { const e = document.createElement('span'); e.className = 'e'; e.textContent = 'No clips'; this._l.append(e); }
+        const p = document.createElement('i'); p.className = 'p'; this._l.append(p);
+      }
+      const v = this.value;
+      this._l.querySelectorAll('.c').forEach(c => c.setAttribute('aria-selected', +c.dataset.i === v));
+      const pos = parseFloat(this.getAttribute('position')), p = this._l.querySelector('.p');
+      p.hidden = !Number.isFinite(pos);
+      if (!p.hidden) p.style.left = `${Math.min(1, Math.max(0, pos)) * 100}%`;
+      this._t.hidden = this.getAttribute('tools') === 'false';
+      const [l, r, x] = this._t.querySelectorAll('button');
+      l.disabled = v <= 0; r.disabled = v < 0 || v >= list.length - 1; x.disabled = v < 0;
+    }
+  }
+  customElements.define(TAG, KernelCliplane);
+})();

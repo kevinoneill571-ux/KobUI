@@ -1,6 +1,6 @@
 # Kernels
 
-Twenty standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Twenty-two standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -25,6 +25,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
+| kernel-cliplane | timeline lane of clips sized by length: pick one, move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline) | change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
@@ -67,6 +68,14 @@ Rows are split by `|` and each row's lines by `;`: a bold title, an accent subti
 the picked index, `-1` for none. Typing in the search field hides rows that don't contain the text in any line and
 sends `input` with `detail.query` and `detail.visible`; Enter picks the first match. Up/Down, Home and End move the
 pick. `change` carries `detail.value` and `detail.text` (the row's title). `empty` sets the no-match message.
+
+**Clip lane** (from yadlos-wokshop's Studio timeline):
+`<kernel-cliplane label="Video" value="0" position="0.3" clips="Room cam;0:08–0:38;30|Stage left;1:12–1:27;15"></kernel-cliplane>`.
+Clips are split by `|` and each clip's parts by `;`: a title, a dim detail line and its length in seconds, which sets its
+width. `value` is the picked index, `-1` for none; `position` (0..1) draws a playhead. The ◀ ▶ ✕ buttons (or Alt+Left/Right
+and Delete) reorder or remove the picked clip; the lane updates its own `clips` and sends `change` with `detail.action`
+(`pick`, `move` or `remove`), `from`, `to`, `clip` and the new `clips`. `startOf(i)` gives a clip's start in seconds.
+`tools="false"` hides the buttons. Stack two lanes (Video, then Audio with a tinted `--kernel-clip`) for a multitrack timeline.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
