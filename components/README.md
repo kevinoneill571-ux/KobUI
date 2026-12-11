@@ -24,6 +24,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
+| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
@@ -59,6 +60,13 @@ home's mark brightest. Pair it with a `kernel-toggle` for an on/off filter card 
 Each spot is `label@x,y` in percent of the area. `value` is the picked index, `-1` for none; clicking the picked
 spot again or pressing Escape clears it. `states` takes `ready`, `busy`, `issue` or `unknown` per spot; the host
 works out each status. `change` carries `detail.value` and `detail.text`.
+
+**Searchable list** (from handoff-desk's brief inbox and Decision Finder results):
+`<kernel-list search placeholder="Search briefs" items="KobUI;Add list kernel;Dec 10, 10:23|Slice Lab;Pad banks;Dec 9"></kernel-list>`.
+Rows are split by `|` and each row's lines by `;`: a bold title, an accent subtitle and a dim meta line. `value` is
+the picked index, `-1` for none. Typing in the search field hides rows that don't contain the text in any line and
+sends `input` with `detail.query` and `detail.visible`; Enter picks the first match. Up/Down, Home and End move the
+pick. `change` carries `detail.value` and `detail.text` (the row's title). `empty` sets the no-match message.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.

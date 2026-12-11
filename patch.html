@@ -164,7 +164,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -276,6 +276,12 @@ const T = {
             read: el => ({ pick: (el.value + 1) / Math.max(1, el.spots.length) }),
             fromEvent: el => ({ pick: (el.value + 1) / Math.max(1, el.spots.length) }),
             write: (el, p, n) => { const k = el.spots.length; el.value = Math.round(n * k) - 1; return { pick: (el.value + 1) / Math.max(1, k) }; } },
+  list:   { name: 'Searchable list', g: 'basic', html: '<kernel-list search value="0" items="Alpha;First;Mon|Beta;Second;Tue|Gamma;Third;Wed|Delta;Fourth;Thu" style="--width:180px;--height:190px"></kernel-list>',
+            listen: ['change'], ins: ['pick'], outs: ['pick'],
+            // pick 0 = first row, up to 1 = last row
+            read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
+            fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
+            write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   pad:    { name: 'Pad', g: 'basic', html: '<kernel-pad label="Pad" sub="Hit me" style="--size:76px"></kernel-pad>',
             listen: ['trigger', 'release'], ins: ['hit'], outs: ['hit'],
             fromEvent: (el, e) => ({ hit: e.type === 'trigger' ? e.detail.velocity / 127 : 0 }),
