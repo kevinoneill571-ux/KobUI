@@ -164,7 +164,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -294,6 +294,12 @@ const T = {
             read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.clips.length - 1) }),
             fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.clips.length - 1) }),
             write: (el, p, n) => { if (p === 'head') { el.setAttribute('position', n); return {}; } const k = el.clips.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
+  colorgrade: { name: 'Color grade', g: 'basic', html: '<kernel-colorgrade label="Color" style="--width:260px"></kernel-colorgrade>',
+            listen: ['input', 'change'], ins: ['sat', 'contrast', 'exposure', 'hue', 'temp', 'tint'], outs: ['sat', 'contrast', 'exposure', 'hue', 'temp', 'tint'],
+            // every port 0..1 across its slider's range; 0.5 = neutral (sat 0.5 = 100%)
+            read: el => cgNorm(el.value),
+            fromEvent: (el, e) => { const all = cgNorm(el.value), p = Object.keys(CG).find(k => CG[k][0] === e.detail.name); return p ? { [p]: all[p] } : all; },
+            write: (el, p, n) => { const [k, lo, hi] = CG[p]; el.setAttribute(k, Math.round((lo + n * (hi - lo)) * 10) / 10); return { [p]: n }; } },
   pad:    { name: 'Pad', g: 'basic', html: '<kernel-pad label="Pad" sub="Hit me" style="--size:76px"></kernel-pad>',
             listen: ['trigger', 'release'], ins: ['hit'], outs: ['hit'],
             fromEvent: (el, e) => ({ hit: e.type === 'trigger' ? e.detail.velocity / 127 : 0 }),
@@ -603,6 +609,8 @@ const S = (options, value = 0, extra = '') => `<kernel-segmented options="${opti
 const C = { white: '#cfd3d8', amber: '#e8a33d', red: '#e0574a', green: '#52b56e', blue: '#4f8fd6', brown: '#b08356', yellow: '#e5c049' };
 const momentary = (label, gold = false) =>
   `<kernel-toggle momentary ${gold ? 'style="--kernel-btn:#e8b747;--kernel-text:#171203;--kernel-accent:#e8b747"' : 'tone="solid"'}>${label}</kernel-toggle>`;
+const CG = { sat: ['saturation', 0, 200], contrast: ['contrast', -100, 100], exposure: ['exposure', -2, 2], hue: ['hue', -180, 180], temp: ['temperature', -100, 100], tint: ['tint', -100, 100] };
+const cgNorm = v => Object.fromEntries(Object.entries(CG).map(([p, [k, lo, hi]]) => [p, (v[k] - lo) / (hi - lo)]));
 const PRESETS = [
   { key: 'slice', name: 'Slice Lab', short: 'Slice Lab', sx: 1.3, note: 'MPC-style sample chopper', parts: [
     { id: 'sample', type: 'drop', name: 'Sample', x: 0, y: 0, html: '<kernel-dropzone style="width:240px"></kernel-dropzone>' },

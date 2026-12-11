@@ -27,6 +27,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder) | change |
+| kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
@@ -77,6 +78,13 @@ width. `value` is the picked index, `-1` for none; `position` (0..1) draws a pla
 and Delete) reorder or remove the picked clip; the lane updates its own `clips` and sends `change` with `detail.action`
 (`pick`, `move` or `remove`), `from`, `to`, `clip` and the new `clips`. `startOf(i)` gives a clip's start in seconds.
 `tools="false"` hides the buttons. Stack two lanes (Video, then Audio with a tinted `--kernel-clip`) for a multitrack timeline.
+
+**Colour grade** (from yadlos-wokshop's Dry Video Color panel):
+`<kernel-colorgrade label="Dry Video Color" saturation="125" exposure="0.3"></kernel-colorgrade>`.
+Each slider is an attribute: `saturation` 0..200 (100 = as shot), `contrast`, `temperature`, `tint` -100..100, `exposure`
+-2..2 EV and `hue` -180..180°, all 0 when neutral. `.value` gets or sets all six as an object, `.neutral` is true when nothing
+is changed and `reset()` puts them back. Moving a slider sends `input` (and `change` on release) with `detail.name`,
+`detail.value` and `detail.values`; Reset color sends `change` with `detail.name` = `reset`. The kernel draws no picture.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
