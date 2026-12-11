@@ -36,7 +36,11 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 **Typing pad shortcut** (from Slice Lab's Edit and Tracks pages):
 `<kernel-pad label="A01" key="A"></kernel-pad>`. Pressing that letter anywhere on the page hits the pad at
 velocity 100, and holding it holds the pad. Key repeat, modifier keys and typing in text fields are ignored.
-Slice Lab lays pads 1–16 out as `A W S E D F T G Y H U J K O L P`; to follow a bank, keep the keys and relabel the pads.
+Slice Lab's pads 1–16 use `A W S E D F T G Y H U J K O L P`. For a banked pad, set
+`bank="A"` and `slot="16"` for A16. Update `bank` to change the pad address while keeping the same key.
+The trigger and release events carry `bank`, `slot` (1–16), `index` (0–127), and `pad` (such as B16).
+Release uses the address from the original press. Use `key-scope="group"` with a focusable
+`[data-pad-bank]` container to restrict shortcuts to the active pad group.
 
 **Stepped selector knob** (from CrystalShift's LFO Target):
 `<kernel-knob label="Target" options="OFF|Detune|Wah"></kernel-knob>`. The value is the index, the readout
@@ -60,13 +64,20 @@ handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and 
 `viewportchange` with `detail.viewport`. Crop markers describe the region to retain.
 
 **Shared transport** uses `page` to select the playback and recording targets. Play and Stop target
-the Grid arrangement on `page="grid"` and the selected track elsewhere. Rec targets Bass or Drums on
-those pages, and the selected track elsewhere. The host sets `playing`, `recording`, and `count-in`.
+the Grid arrangement on `page="grid"` and the selected track elsewhere. Rec records Bass or the selected track.
+On Drums, idle Rec captures the existing steps and current kit settings. The host sets `playing`, `recording`, and `count-in`.
 A take retains its source while a recording or count-in is active. Keep `playing` set after a take
 starts looping so Stop stays available. Use `track-label` or `playing-label` to display the current target.
-`transport-action` carries `{ action, target }`, with actions `play`, `stop`, `record`, `finish`, and `setup`.
-The host owns the transport, recording settings and audio. Patch Bench sends one action pulse and a
-normalized target signal (track = 0, Bass = 1/3, Drums = 2/3, Grid = 1).
+`transport-action` carries `{ action, target }`, with actions `play`, `stop`, `record`, `capture`, `finish`, and `setup`.
+Set `.drumPattern` to a cloneable object containing the programmed steps and the current drum kit settings.
+A Drums `capture` action includes a copy in `detail.snapshot`. The host can call `request('record', 'drums')`
+from the recording setup menu for live hits. The host manages playback and persists patterns.
+Patch Bench sends one action pulse and a normalized target signal (track = 0, Bass = 1/3, Drums = 2/3, Grid = 1).
+
+**Hi-hat decay** uses one `kernel-knob` each for Open Hat and Closed Hat in the Analog and Hybrid kits.
+Use `min="0" max="100" value="100" default="100" step="1" unit="%"`.
+At 0% Slice Lab plays a short transient. At 100% it plays the full hat sound. Each value belongs to its
+own voice. The Catalogue demo and the Slice Lab Patch Bench preset show the values used at capture.
 
 **Undo/Redo banner** reads `can-undo` and `can-redo` from the host. Its buttons request actions with
 `undo` or `redo` events. The host manages the history.

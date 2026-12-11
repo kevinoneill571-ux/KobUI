@@ -39,10 +39,15 @@ header.band{padding-bottom:16px;border-top:6px solid var(--red)}
 .log b{color:var(--ink);font-weight:600}
 .copy{justify-self:start;font:600 14px Barlow,sans-serif;min-height:36px;padding:0 12px;border-radius:6px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
 .part[hidden]{display:none}
-#g-transport-page,#g-transport-setup select{font:inherit;color:#e6e9ed;background:#272b31;border:1px solid #444a54;border-radius:4px;padding:5px 7px}
+#g-transport-page,#g-transport-setup select,#g-drum-kit,#g-pad-bank{font:inherit;color:#e6e9ed;background:#272b31;border:1px solid #444a54;border-radius:4px;padding:5px 7px}
 .plate:has(#g-transport) label{color:#dedfe1;font-size:13px}
 #g-transport-setup:not([hidden]){display:flex;gap:12px;flex-wrap:wrap}
 .plate:has(#g-transport){gap:10px}
+#g-drum-demo{width:100%;color:#dedfe1}
+#g-drum-demo kernel-steps{display:block;margin-top:10px}
+.g-hats{display:flex;justify-content:center;gap:20px;margin:12px 0}
+#g-drum-saved{margin:12px 0 0;padding-inline-start:24px;max-height:6em;overflow:auto;font-size:13px}
+[data-pad-bank]:focus-visible{outline:2px solid #d3ebf1;outline-offset:5px}
 .dev{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:20px}
 .box{background:var(--plate);border-radius:14px;padding:18px;display:grid;gap:14px;box-shadow:0 20px 40px -24px #000a;color:#dadde1}
 .box .name{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font:700 20px "Barlow Condensed",sans-serif}
@@ -139,6 +144,11 @@ leds.value  = -gainReduction();</code></pre>
 <script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script>
 <script>
 {
+const padKeys = 'AWSEDFTGYHUJKOLP';
+const bankLetters = 'ABCDEFGH';
+const padBankHTML = `<div data-pad-bank tabindex="0" role="group" aria-label="Slice Lab pads" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+  ${[...padKeys].map((key, i) => `<kernel-pad bank="A" slot="${i + 1}" key="${key}" key-scope="group" sub="${key}" style="--size:clamp(41px,10vw,53px)"></kernel-pad>`).join('')}</div>`;
+const hatKnob = (hat) => `<kernel-knob data-hat="${hat}" label="${hat === 'openHat' ? 'Open Hat' : 'Closed Hat'} Decay" min="0" max="100" value="100" default="100" step="1" unit="%"></kernel-knob>`;
 const parts = [
  {t:'kernel-knob',c:'turn',from:'SSL strip · Slice Lab · CrystalShift',d:'Rotary value. Set home for bipolar or uneven halves, like the tempo dial: 25% to 100% to 200%. Give it options and it becomes a stepped selector that names each step, like CrystalShift\'s LFO target.',
   h:`<kernel-knob label="Drive" min="0" max="10" value="3.5" decimals="1"></kernel-knob><kernel-knob label="Gain" min="-15" max="15" home="0" value="4" step="0.5" unit="dB" decimals="1"></kernel-knob><kernel-knob label="Tempo" min="25" max="200" home="100" value="100" step="1" unit="%" style="--kernel-accent:#e5203a"></kernel-knob><kernel-knob label="Target" options="OFF|Detune|Bandwidth|Drive|Color|Wah|Mix" value="0" style="--size:76px;--kernel-accent:#3fd1c4"></kernel-knob>`},
@@ -160,19 +170,27 @@ const parts = [
   h:`<kernel-segmented variant="tabs" options="Sampler|Dig|Edit|Tracks" value="2"></kernel-segmented>`},
  {t:'kernel-field',c:'turn',from:'Slice Lab',d:'Set the crop boundaries precisely in seconds. Double-click a time to type it.',
   h:`<kernel-field label="In (seconds)" min="0" max="30" value="0" step="0.001" decimals="3"></kernel-field><kernel-field label="Out (seconds)" min="0" max="30" value="30" step="0.001" decimals="3"></kernel-field>`},
- {t:'kernel-transport',c:'press',from:'Slice Lab',d:'Play and Stop address the track or Grid. Rec locks onto the selected track, Bass, or Drums. Try switching pages during a take.',
+ {t:'kernel-transport',c:'press',from:'Slice Lab',d:'Play and Stop address the track or Grid. On Drums, Rec saves the programmed steps with the current kit settings. Switch to Drums, adjust either hat, then save a second pattern to compare its settings.',
   h:`<kernel-transport id="g-transport" track-label="Track 2 · Jazz chops" style="width:100%"></kernel-transport>`,
   demo:`<label>Page <select id="g-transport-page"><option value="tracks">Tracks</option><option value="bass">Bass</option><option value="drums">Drums</option><option value="grid">Grid</option></select></label>
   <div id="g-transport-setup" hidden><label>Count-in <select id="g-transport-in"><option>1</option><option>2</option><option>4</option></select> bars</label>
-  <label>Take length <select id="g-transport-length"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select> bars</label></div>`},
+  <label>Take length <select id="g-transport-length"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select> bars</label>
+  <button id="g-live-drums" type="button" hidden>Record live drum hits</button></div>
+  <div id="g-drum-demo" hidden>
+    <label>Kit <select id="g-drum-kit"><option>Analog</option><option>Hybrid</option></select></label>
+    <kernel-steps label="Programmed steps" steps="1000100010001010" style="--cell:11px"></kernel-steps>
+    <div class="g-hats">${hatKnob('openHat')}${hatKnob('closedHat')}</div>
+    <ol id="g-drum-saved" aria-label="Captured patterns" aria-live="polite"></ol>
+  </div>`},
  {t:'kernel-history',c:'press',from:'Slice Lab',d:'Shared edit history bar. The host supplies which actions are available. This demo starts with an edit to undo.',
   h:`<kernel-history id="g-history" can-undo style="width:100%"></kernel-history>`},
  {t:'kernel-quantize',c:'press',from:'Slice Lab',d:'Compare played timing with a note grid from 1/64 to 1/4. Defaults to Quantize On at 1/16.',
   h:`<kernel-quantize></kernel-quantize>`},
  {t:'kernel-sample-transfer',c:'press',from:'Crate-Digger · Slice Lab',d:'Gold Send to Edit action for a selected section or stem. The source tempo, key, and credit travel with the transfer request.',
   h:`<kernel-sample-transfer title="Jazz Momentum" kind="Selected section" bpm="73.6" key="E minor" credit="Jamendo · Fortadelis" style="width:100%"></kernel-sample-transfer>`},
- {t:'kernel-pad',c:'press',from:'Slice Lab',d:'Drum pad with a lit edge: red empty, yellow loaded, green selected. Sends velocity from where you hit it. Give it a key and that letter on the computer keyboard plays it too (try A W S E).',
-  h:`<kernel-pad label="A01" sub="Kick · A" key="A" state="selected"></kernel-pad><kernel-pad label="A02" sub="Snare · W" key="W"></kernel-pad><kernel-pad label="A03" sub="Hat · S" key="S"></kernel-pad><kernel-pad label="A04" sub="E" key="E" state="empty"></kernel-pad>`},
+ {t:'kernel-pad',c:'press',from:'Slice Lab · Edit and Tracks',d:'Choose a bank, then focus the pads and play A W S E D F T G Y H U J K O L P. P always plays pad 16 in the active bank.',
+  h:padBankHTML,
+  demo:`<label style="color:#dedfe1;width:100%;text-align:center">Pad bank <select id="g-pad-bank">${[...bankLetters].map(bank => `<option>${bank}</option>`).join('')}</select></label>`},
  {t:'kernel-dropzone',c:'press',from:'Slice Lab',d:'The red sample box. Click to choose a file or drop one on it. It hands you the file and shows its name.',
   h:`<kernel-dropzone style="width:100%"></kernel-dropzone>`},
  {t:'kernel-chip',c:'press',from:'Slice Lab',d:'A small tag with an × to remove it, like the parts of a pattern on Slice Lab\'s Patterns page. The × sends a change event; whatever owns the chip decides what to delete.',
@@ -221,6 +239,40 @@ document.querySelector('.filters').addEventListener('click', e => {
 const transportDemo = document.getElementById('g-transport');
 const transportPage = document.getElementById('g-transport-page');
 const transportSetup = document.getElementById('g-transport-setup');
+const drumDemo = document.getElementById('g-drum-demo');
+const drumKit = document.getElementById('g-drum-kit');
+const liveDrums = document.getElementById('g-live-drums');
+const savedDrums = document.getElementById('g-drum-saved');
+const hatKnobs = [...drumDemo.querySelectorAll('kernel-knob')];
+const drumSettings = {
+  Analog: { openHat: { decay: 100 }, closedHat: { decay: 100 } },
+  Hybrid: { openHat: { decay: 100 }, closedHat: { decay: 100 } }
+};
+const bankSelect = document.getElementById('g-pad-bank');
+bankSelect.addEventListener('change', () => {
+  const bank = bankSelect.closest('.plate').querySelector('[data-pad-bank]');
+  bank.querySelectorAll('kernel-pad').forEach(pad => pad.setAttribute('bank', bankSelect.value));
+  bank.focus();
+});
+function syncDrumKit() {
+  const settings = drumSettings[drumKit.value];
+  hatKnobs.forEach(knob => { knob.value = settings[knob.dataset.hat].decay; });
+  transportDemo.drumPattern = {
+    kit: drumKit.value,
+    steps: drumDemo.querySelector('kernel-steps').getAttribute('steps'),
+    settings
+  };
+}
+for (const knob of hatKnobs) {
+  knob.addEventListener('input', () => { drumSettings[drumKit.value][knob.dataset.hat].decay = knob.value; });
+}
+drumKit.addEventListener('change', syncDrumKit);
+syncDrumKit();
+liveDrums.addEventListener('click', () => {
+  if (transportDemo.taking || transportDemo.page !== 'drums') return;
+  transportSetup.hidden = true;
+  transportDemo.request('record', 'drums');
+});
 let transportTimer;
 function finishTransportDemo() {
   clearTimeout(transportTimer);
@@ -229,8 +281,19 @@ function finishTransportDemo() {
   transportDemo.removeAttribute('count-in');
   transportDemo.removeAttribute('recording');
 }
-transportPage.addEventListener('change', () => transportDemo.setAttribute('page', transportPage.value));
-transportDemo.addEventListener('transport-action', ({ detail: { action } }) => {
+transportPage.addEventListener('change', () => {
+  transportDemo.setAttribute('page', transportPage.value);
+  liveDrums.hidden = drumDemo.hidden = transportPage.value !== 'drums';
+});
+transportDemo.addEventListener('transport-action', ({ detail: { action, snapshot } }) => {
+  if (action === 'capture' && snapshot) {
+    const entry = document.createElement('li');
+    const { openHat, closedHat } = snapshot.settings;
+    entry.textContent = `${snapshot.kit} · Open Hat ${openHat.decay}% · Closed Hat ${closedHat.decay}%`;
+    savedDrums.append(entry);
+    entry.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (action === 'setup') { transportSetup.hidden = !transportSetup.hidden; return; }
   clearTimeout(transportTimer);
   if (action === 'stop') {

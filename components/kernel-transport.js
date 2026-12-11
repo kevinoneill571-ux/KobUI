@@ -1,5 +1,5 @@
 /* Shared Play / Stop / Rec controls. The host sets page and transport state;
-   transport-action emits { action, target } for the host to handle. */
+   transport-action emits { action, target } with a drum snapshot when available. */
 (() => {
   const tag = 'kernel-transport';
   if (customElements.get(tag)) return;
@@ -32,7 +32,11 @@ button:focus-visible{outline:2px solid var(--kernel-accent,#d3ebf1);outline-offs
       this.setup = root.querySelector('.setup');
       this.play.addEventListener('click', () => this.request('play', this.playbackTarget));
       this.stop.addEventListener('click', () => this.request('stop', this.taking ? this.armedTarget : this.playbackTarget));
-      this.rec.addEventListener('click', () => this.request(this.taking ? 'finish' : 'record', this.armedTarget ?? this.recordingTarget));
+      this.rec.addEventListener('click', () => {
+        const target = this.armedTarget ?? this.recordingTarget;
+        const action = this.taking ? 'finish' : target === 'drums' ? 'capture' : 'record';
+        this.request(action, target);
+      });
       this.setup.addEventListener('click', () => this.request('setup', this.armedTarget ?? this.recordingTarget));
     }
 
@@ -48,9 +52,11 @@ button:focus-visible{outline:2px solid var(--kernel-accent,#d3ebf1);outline-offs
     get recordingTarget() { return ['bass', 'drums'].includes(this.page) ? this.page : 'track'; }
 
     request(action, target) {
-      this.dispatchEvent(new CustomEvent('transport-action', {
-        detail: { action, target }, bubbles: true, composed: true
-      }));
+      const detail = { action, target };
+      if (action === 'capture' && target === 'drums' && this.drumPattern != null) {
+        detail.snapshot = structuredClone(this.drumPattern);
+      }
+      this.dispatchEvent(new CustomEvent('transport-action', { detail, bubbles: true, composed: true }));
     }
 
     render() {
@@ -78,7 +84,8 @@ button:focus-visible{outline:2px solid var(--kernel-accent,#d3ebf1);outline-offs
       this.play.setAttribute('aria-label', `Play ${playLabel}`);
       this.rec.textContent = this.countIn || 'Rec';
       this.rec.setAttribute('aria-pressed', String(this.taking));
-      const recordLabel = this.taking ? `Finish ${sourceLabel} take` : `Record ${sourceLabel}`;
+      const recordLabel = this.taking ? `Finish ${sourceLabel} take`
+        : recordTarget === 'drums' ? 'Save programmed drum pattern' : `Record ${sourceLabel}`;
       this.rec.setAttribute('aria-label', this.countIn ? `${this.countIn} beats left. ${recordLabel}` : recordLabel);
     }
   }
