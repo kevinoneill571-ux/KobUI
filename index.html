@@ -134,14 +134,14 @@ leds.value  = -gainReduction();</code></pre>
   </ul>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script>
+<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script>
 <script>
 {
 const padKeys = 'AWSEDFTGYHUJKOLP';
@@ -197,6 +197,8 @@ const parts = [
   h:`<kernel-chip label="Drums · 14 hits"></kernel-chip><kernel-chip label="Bass · 5 notes"></kernel-chip><kernel-chip label="Chops (Track 2) · 8 hits"></kernel-chip><kernel-chip label="Read only" removable="false"></kernel-chip>`},
  {t:'kernel-pager',c:'press',from:'Slice Lab',d:'Steps through pages one at a time: ◀ Bar 5 of 16 ▶. Slice Lab\'s Drums and Sequencer pages use it for patterns longer than 4 bars. Left and Right keys work too.',
   h:`<div style="display:grid;gap:14px"><kernel-pager count="16" value="4"></kernel-pager><kernel-pager count="8" value="0" format="Steps {n} / {count}" style="--kernel-on:#e5203a;--kernel-on-text:#fff"></kernel-pager></div>`},
+ {t:'kernel-hotspots',c:'press',from:'TTSU-Dashboard',d:'Landmarks pinned over a map or picture, each with an icon and an optional status dot. Click one to pick it, click it again (or press Escape) to show all. Arrow keys move between them.',
+  h:`<kernel-hotspots label="Festival grounds" spots="Universal Eyes@20,28|Crystallize@78,28|Universe Stage@48,52|Howl to the Moon@22,80|Fixer Outpost@78,80" icons="◉|◇|✦|☾|⚡" states="ready|issue|busy|ready|unknown" value="-1" style="--width:100%;--height:220px;--kernel-accent:#d6a3ff"></kernel-hotspots>`},
  {t:'kernel-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
   h:`<kernel-meter class="anim" label="L"></kernel-meter><kernel-meter class="anim" label="R"></kernel-meter><kernel-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></kernel-meter>`},
  {t:'kernel-leds',c:'show',from:'SSL strip · Clarion',d:'LED ladder with any steps and colours: gain reduction, a level bar, or with direction="dot" a balance stack where only the nearest LED lights (Clarion\'s 822 Hi Contour − 0 +).',

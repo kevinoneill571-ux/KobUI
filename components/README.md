@@ -1,6 +1,6 @@
 # Kernels
 
-Nineteen standalone UI parts (kernels) for audio apps and plugins. Each `.js` file is complete on its own:
+Twenty standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -23,6 +23,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-dropzone | click/drop a file | file |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
+| kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
@@ -52,6 +53,12 @@ Double-click returns to the first option (or `default`).
 `editable` lets you click the readout and type a value; Enter sets it (clamped and stepped), Esc cancels, and a
 `k` suffix multiplies by 1000, so `1.2 kHz` gives 1200. `ticks="16"` draws 17 scale marks, every 4th longer, with
 home's mark brightest. Pair it with a `kernel-toggle` for an on/off filter card like Red-Shift's cuts.
+
+**Map hotspots** (from TTSU-Dashboard's festival map):
+`<kernel-hotspots src="map.jpg" spots="Universal Eyes@18,30|Crystallize@81,29" icons="◉|◇" states="ready|issue"></kernel-hotspots>`.
+Each spot is `label@x,y` in percent of the area. `value` is the picked index, `-1` for none; clicking the picked
+spot again or pressing Escape clears it. `states` takes `ready`, `busy`, `issue` or `unknown` per spot; the host
+works out each status. `change` carries `detail.value` and `detail.text`.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
