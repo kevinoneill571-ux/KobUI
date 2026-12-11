@@ -1,9 +1,9 @@
 # KobUI auto-sync
 
-Whenever a push lands from any app in `~/Claude Apps` (made by you, Claude or Codex), KobUI picks up its new or changed UI controls by itself, within a few minutes.
+Whenever a push lands on GitHub from any of your app or plugin repos (made by you, Claude or Codex), KobUI picks up its new or changed UI controls by itself, within a few minutes.
 
-1. A LaunchAgent runs `kobui-watch.sh` every 3 minutes and at login. It looks at every repo in `~/Claude Apps` and notices any branch that moved since last time, so it catches pushes from Codex's sandbox, from Claude, from you, and from pushes that skip git hooks. The first time it sees a repo it only records where things stand, so old history isn't re-synced.
-2. If the new commits touch UI-type files (`.html`, `.js`, `.ts`, `.css`, `.swift`, `.cpp`, `.h` and similar), it hands them to `kobui-sync.sh`.
+1. A LaunchAgent runs `kobui-watch.sh` every 3 minutes and at login. It asks GitHub (with `gh`) which of your repos got new pushes, so it sees every push wherever it was made: Claude, Codex's own `~/Documents/Codex` folders, Terminal, or another Mac. For a repo with new commits it keeps a copy in `~/Library/Application Support/KobUI-sync/mirrors/`. The first time it sees a repo it only records where things stand, so old history isn't re-synced. The exception is a repo created in the last day, which is synced in full so brand-new apps and plugins are picked up.
+2. If the new commits touch UI-type files (`.html`, `.js`, `.ts`, `.css`, `.swift`, `.cpp`, `.h` and similar), it hands them to `kobui-sync.sh`. A commit already synced from another copy is not synced again.
 3. `kobui-sync.sh` runs a headless Claude session in KobUI that:
    - reads the pushed commits, without touching that app's repo;
    - adds or extends `kernel-*` parts, the catalogue, docs and Patch Bench as the library rule says;
@@ -12,7 +12,7 @@ Whenever a push lands from any app in `~/Claude Apps` (made by you, Claude or Co
    If nothing new is a UI control, it changes nothing.
 4. A Mac notification says what was added. Logs are in `~/Library/Logs/KobUI-sync/`.
 
-**Skipped:** KobUI itself, and any repo whose folder or remote is named RD-8 / Revival (confidential).
+**Skipped:** KobUI itself, anything named RD-8 / Revival (confidential), and **private repos** (KobUI is public, so private or contract work never flows into it).
 
 **Rules for the headless session:** it may only edit inside KobUI, and run read-only git in the app repo, plus git, `./mac/install.sh` and a JS syntax check in KobUI. Anything else is refused.
 
@@ -36,4 +36,4 @@ Pushes made while signed out are queued in `~/Library/Application Support/KobUI-
 
 **Turn it off:** `./automation/install.sh --off`
 
-An earlier version used a global git `pre-push` hook. It missed pushes made from Codex's sandbox, so `install.sh` now removes it.
+Earlier versions used a global git `pre-push` hook, then a scan of local folders. The hook missed pushes made from Codex's sandbox, and macOS blocks background jobs from reading `~/Documents`, where Codex works, so the watcher now asks GitHub instead.

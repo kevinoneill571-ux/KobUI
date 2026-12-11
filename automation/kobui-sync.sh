@@ -76,8 +76,8 @@ if [ "${1:-}" = "--pending" ]; then
 fi
 
 repo="$1" remote="$2" branch="$3" sha="$4" range="$5"
-# wait (up to 3 minutes) for the push to land; give up quietly if it failed
-for i in $(seq 36); do
+# wait (up to 3 minutes) for the push to land; give up quietly if it failed (the watcher passes KOBUI_SYNC_NOW: already landed)
+[ -n "${KOBUI_SYNC_NOW:-}" ] || for i in $(seq 36); do
   sleep 5
   [ "$(git -C "$repo" rev-parse -q --verify "refs/remotes/$remote/$branch" 2>/dev/null)" = "$sha" ] && break
   git -C "$repo" ls-remote "$remote" "refs/heads/$branch" 2>/dev/null | grep -q "^$sha" && break
