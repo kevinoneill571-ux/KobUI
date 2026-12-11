@@ -1,9 +1,10 @@
-/* <kernel-cliplane> — one timeline lane of clips laid end to end, each as wide as its length. Pick one, move it earlier or later, or remove it.
+/* <kernel-cliplane> — one timeline lane of clips laid end to end, each as wide as its length. Pick one, drag it or move it earlier or later, or remove it.
    Standalone: no imports, no globals. (Yadlo's Wokshop's Studio timeline: a Video and an Audio lane of grabbed clips.)
-   Attributes: clips("Title;detail;seconds|…") value(index, -1 = none) position(0..1 playhead, empty = hidden) label tools("false" hides ◀ ▶ 🗑) disabled
+   Attributes: clips("Title;detail;seconds|…") value(index, -1 = none) position(0..1 playhead, empty = hidden) label tools("false" hides ◀ ▶ 🗑) drag("false" turns off drag-to-reorder) disabled
      Each clip is split by ";": a bold title, a dim detail line (e.g. "0:08–0:38") and its length in seconds.
    Events:     change {action:'pick'|'move'|'remove', value, from, to, clip:[title,detail,seconds], clips} — the lane reorders itself;
                the host decides what the media does.
+   Mouse:      drag a clip left or right to reorder it; an accent bar shows where it will land (sends a 'move' change)
    Keys:       Left/Right/Home/End pick a clip; Alt+Left/Right move it; Delete or Backspace removes it
    Styling:    --kernel-accent --kernel-text --kernel-dim --kernel-clip --kernel-btn --kernel-outline --kernel-bg, --width --height */
 (() => {
@@ -16,6 +17,11 @@
 .l{position:relative;flex:1;min-width:0;display:flex;gap:2px;padding:3px 0;outline:none;border-radius:4px;background:var(--kernel-bg,repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 25%));border-top:1px solid var(--kernel-outline,#444a53)}
 .l:focus-visible{box-shadow:inset 0 0 0 2px var(--kernel-accent,#3fd1c4)}
 .c{all:unset;box-sizing:border-box;min-width:0;display:grid;align-content:center;gap:2px;padding:3px 6px;border-radius:5px;border:1px solid transparent;background:var(--kernel-clip,#3a4a63);cursor:pointer}
+.c.d{opacity:.4;cursor:grabbing}
+.c[data-side]{position:relative}
+.c[data-side]::after{content:'';position:absolute;top:2px;bottom:2px;width:3px;border-radius:2px;background:var(--kernel-accent,#3fd1c4);pointer-events:none}
+.c[data-side=before]::after{left:-3px}
+.c[data-side=after]::after{right:-3px}
 .c[aria-selected=true]{border-color:var(--kernel-accent,#3fd1c4);box-shadow:inset 0 0 0 1px var(--kernel-accent,#3fd1c4)}
 .c b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c span{font:10px/1 ui-monospace,monospace;color:var(--kernel-dim,#a9b0b8);overflow:hidden;white-space:nowrap}
@@ -38,8 +44,9 @@
       this._n = s.querySelector('.n');
       this._l = s.querySelector('.l');
       this._t = s.querySelector('.t');
-      this._l.addEventListener('click', e => { const c = e.target.closest('.c'); if (c) this._pick(+c.dataset.i); });
+      this._l.addEventListener('click', e => { const c = e.target.closest('.c'); if (this._dragged) this._dragged = false; else if (c) this._pick(+c.dataset.i); });
       this._l.addEventListener('keydown', e => this._key(e));
+      this._l.addEventListener('pointerdown', e => this._drag(e));
       this._t.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.dataset.a === 'x' ? this._remove() : this._move(+b.dataset.a); });
     }
     get clips() {
@@ -63,12 +70,37 @@
       this.value = i; this._focus();
       this._send('pick', i, i, this.clips[i]);
     }
-    _move(d) {
-      const list = this.clips, from = this.value, to = from + d;
-      if (from < 0 || to < 0 || to >= list.length) return;
+    _move(d) { this._moveTo(this.value, this.value + d); }
+    _moveTo(from, to) {
+      const list = this.clips;
+      if (from < 0 || to < 0 || to >= list.length || from === to) return;
       const [clip] = list.splice(from, 1); list.splice(to, 0, clip);
       this.clips = list; this.value = to; this._focus();
       this._send('move', from, to, clip);
+    }
+    /* drag a clip along the lane; on release it lands before/after the clip under the pointer */
+    _drag(e) {
+      const c = e.target.closest('.c');
+      if (!c || e.button !== 0 || this.getAttribute('drag') === 'false' || this.hasAttribute('disabled')) return;
+      const from = +c.dataset.i, x0 = e.clientX;
+      let to = from, on = false;
+      const clear = () => this._l.querySelectorAll('[data-side]').forEach(b => b.removeAttribute('data-side'));
+      const move = ev => {
+        if (!on && Math.abs(ev.clientX - x0) < 5) return;
+        if (!on) { on = true; c.classList.add('d'); }
+        clear();
+        const cs = [...this._l.querySelectorAll('.c')];
+        let i = cs.findIndex(b => { const r = b.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; });
+        if (i < 0) i = cs.length; /* insertion slot 0..n */
+        to = i > from ? i - 1 : i;
+        if (to !== from) cs[Math.min(i, cs.length - 1)].dataset.side = i < cs.length ? 'before' : 'after';
+      };
+      const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        c.classList.remove('d'); clear();
+        if (on) { this._dragged = true; setTimeout(() => { this._dragged = false; }); if (this.value !== from) this._pick(from); this._moveTo(from, to); }
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     }
     _remove() {
       const list = this.clips, from = this.value;

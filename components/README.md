@@ -26,7 +26,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
-| kernel-cliplane | timeline lane of clips sized by length: pick one, move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline) | change |
+| kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder) | change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
