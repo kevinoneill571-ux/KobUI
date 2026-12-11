@@ -13,7 +13,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 | Kernel | Does one thing | Events |
 |---|---|---|
-| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options` | input, change |
+| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift) | input, change |
 | kernel-fader | linear value, vertical/horizontal | input, change |
 | kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices` | input, change |
 | kernel-xypad | two values 0..1 on a plane | input, change |
@@ -46,6 +46,12 @@ Release uses the address from the original press. Use `key-scope="group"` with a
 `<kernel-knob label="Target" options="OFF|Detune|Wah"></kernel-knob>`. The value is the index, the readout
 shows the name, a dot marks each step, and events carry `detail.option` as well as `detail.value`.
 Double-click returns to the first option (or `default`).
+
+**Typed dial with a scale** (from Red-Shift's Pitch, Low Cut and High Cut dials):
+`<kernel-knob label="Pitch" min="-24" max="24" home="0" step="1" unit=" st" editable ticks="16"></kernel-knob>`.
+`editable` lets you click the readout and type a value; Enter sets it (clamped and stepped), Esc cancels, and a
+`k` suffix multiplies by 1000, so `1.2 kHz` gives 1200. `ticks="16"` draws 17 scale marks, every 4th longer, with
+home's mark brightest. Pair it with a `kernel-toggle` for an on/off filter card like Red-Shift's cuts.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.

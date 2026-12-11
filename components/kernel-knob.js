@@ -1,9 +1,12 @@
 /* <kernel-knob> — rotary control. Standalone: no imports, no globals besides its tag.
-   Attributes: value min max step default home label unit decimals options disabled
+   Attributes: value min max step default home label unit decimals options disabled editable ticks
      home    = where the fill starts and the 12 o'clock point. Omit for a normal knob (fills from min);
                set to the middle for bipolar; set anywhere for uneven halves (e.g. tempo 10..100..200).
      options = "OFF|Detune|Wah" turns it into a stepped selector: value is the index (0..n-1), the
                readout shows the name, and a dot marks each step. min/max/step are ignored.
+     editable = click the readout to type a value; Enter sets it, Esc cancels. A k suffix means ×1000
+               ("1.2k", "1.2 kHz"). From Red-Shift's typed pitch and cutoff readouts.
+     ticks    = "16" draws a scale of 17 marks round the dial, every 4th longer, home's mark brightest (Red-Shift).
    Events:   input  {value[, option]} while turning · change {value[, option]} on release
    Gestures: drag up/down (Shift = fine) · wheel · arrow keys · double-click = default
    Styling:  --kernel-accent --kernel-track --kernel-face --kernel-outline --kernel-pointer --kernel-text --kernel-dim, --size */
@@ -22,6 +25,10 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
 .steps circle{fill:var(--kernel-dim,#8e959e);opacity:.55}.steps circle.on{opacity:1;fill:var(--kernel-accent,#e8a33d)}
 .lab{color:var(--kernel-dim,#8e959e);font-size:11px;text-transform:uppercase}
 .val{font-variant-numeric:tabular-nums}
+:host([editable]) .val{cursor:text;border-bottom:1px dotted var(--kernel-dim,#8e959e)}
+.ed{width:100%;box-sizing:border-box;font:inherit;text-align:center;color:inherit;background:var(--kernel-face,#23272d);border:1px solid var(--kernel-accent,#e8a33d);border-radius:3px;padding:0 2px;outline:none}
+.ed[hidden],.val[hidden]{display:none}
+.scale line{stroke:var(--kernel-dim,#8e959e);opacity:.6}.scale line.major{opacity:1}.scale line.home{stroke:var(--kernel-pointer,#fff);opacity:1}
 :host([disabled]){opacity:.45;pointer-events:none}`;
   const pt = (a, r) => { const t = a * Math.PI / 180; return [50 + r * Math.sin(t), 50 - r * Math.cos(t)]; };
   const arc = (a0, a1, r) => {
@@ -31,16 +38,16 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
   };
 
   class KernelKnob extends HTMLElement {
-    static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'options'];
+    static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'options', 'ticks'];
     constructor() {
       super();
       this._v = 0; this.format = null;
       const s = this.attachShadow({ mode: 'open' });
       s.innerHTML = `<style>${css}</style><svg viewBox="0 0 100 100" tabindex="0" role="slider" part="dial">
 <path class="track" fill="none" stroke-width="7" stroke-linecap="round"/><path class="fill" fill="none" stroke-width="7" stroke-linecap="round"/>
-<line class="tick" stroke-width="2.5" x1="50" y1="0" x2="50" y2="7" visibility="hidden"/><g class="steps"></g>
+<g class="scale"></g><line class="tick" stroke-width="2.5" x1="50" y1="0" x2="50" y2="7" visibility="hidden"/><g class="steps"></g>
 <circle class="face" cx="50" cy="50" r="33" stroke-width="1.5"/><line class="ptr" x1="50" y1="50" stroke-width="5" stroke-linecap="round"/></svg>
-<span class="lab" part="label"></span><span class="val" part="value"></span>`;
+<span class="lab" part="label"></span><span class="val" part="value"></span><input class="ed" part="editor" hidden>`;
       this.$ = sel => s.querySelector(sel);
       const svg = this.$('svg');
       let lastY = 0, pos = 0, dragging = false;
@@ -62,6 +69,27 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
         e.preventDefault();
         this._nudge(e.deltaY < 0 ? 1 : -1, e.shiftKey); this._emit('change');
       }, { passive: false });
+      const val = this.$('.val'), ed = this.$('.ed');
+      const close = commit => {
+        if (ed.hidden) return;
+        const m = ed.value.trim().replace(',', '.').replace('−', '-').match(/^([-+]?\d*\.?\d+)\s*(k)?/i);
+        ed.hidden = true; val.hidden = false;
+        if (commit && m && !this.options) {
+          const before = this._v;
+          this._set(parseFloat(m[1]) * (m[2] ? 1000 : 1), 'input');
+          if (this._v !== before) this._emit('change');
+        }
+      };
+      val.addEventListener('click', () => {
+        if (!this.hasAttribute('editable') || this.options) return;
+        ed.value = String(+this._v.toFixed(6)); val.hidden = true; ed.hidden = false; ed.focus(); ed.select();
+      });
+      ed.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); close(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); close(false); }
+        e.stopPropagation();
+      });
+      ed.addEventListener('blur', () => close(true));
       svg.addEventListener('keydown', e => {
         const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
         if (d) { e.preventDefault(); this._nudge(d, e.shiftKey); this._emit('change'); }
@@ -141,6 +169,20 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
             return c;
           }));
         [...g.children].forEach((c, i) => c.classList.toggle('on', i <= this._v));
+      }
+      const n = Math.round(this._n('ticks', 0)), sc = this.$('.scale');
+      if (n < 1 || o) { sc.replaceChildren(); delete sc.dataset.k; }
+      else if (sc.dataset.k !== `${n}:${a0}`) {
+        sc.dataset.k = `${n}:${a0}`;
+        sc.replaceChildren(...Array.from({ length: n + 1 }, (_, i) => {
+          const t = i / n * 2 * SWEEP - SWEEP, major = i % 4 === 0 || i === n;
+          const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          const [x1, y1] = pt(t, 51), [x2, y2] = pt(t, major ? 57 : 54);
+          l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+          l.setAttribute('stroke-width', major ? 1.6 : 1);
+          l.setAttribute('class', h !== null && Math.abs(t - a0) < .5 ? 'home' : major ? 'major' : '');
+          return l;
+        }));
       }
       const [x, y] = pt(a, 26);
       this.$('.ptr').setAttribute('x2', x); this.$('.ptr').setAttribute('y2', y);

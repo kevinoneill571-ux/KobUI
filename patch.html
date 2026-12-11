@@ -247,6 +247,7 @@ const decayPorts = ['analog-open', 'analog-closed', 'hybrid-open', 'hybrid-close
 
 const T = {
   knob:   { name: 'Knob', g: 'basic', html: '<kernel-knob label="Amount" min="0" max="100" value="50" step="1"></kernel-knob>', ...ranged },
+  typedknob: { name: 'Typed dial', g: 'basic', html: '<kernel-knob label="Pitch" min="-24" max="24" home="0" value="0" step="1" unit=" st" editable ticks="16" style="--kernel-accent:#ff5a6e"></kernel-knob>', ...ranged },
   stepknob: { name: 'Stepped knob', g: 'basic', html: '<kernel-knob label="Target" options="OFF|Detune|Bandwidth|Drive|Color|Wah|Mix" value="0" style="--kernel-accent:#3fd1c4"></kernel-knob>',
             listen: ['input', 'change'], ins: ['pick'], outs: ['pick'],
             read: el => ({ pick: norm(el) }), fromEvent: el => ({ pick: norm(el) }),
