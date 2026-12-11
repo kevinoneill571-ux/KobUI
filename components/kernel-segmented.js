@@ -1,11 +1,13 @@
 /* <kernel-segmented> — one-of-many selector (or some-of-many with `multiple`). Standalone: no imports, no globals.
    Attributes: options("OFF|E|B") value(index; with multiple: "0,2") variant(pills|tabs) multiple disabled
+     tones("bad|good|warn") = colour each option when it is selected: good, bad, warn or plain (Implant Review Assistant's Deny / Allow / Pend)
      multiple = each option turns on and off, the last one on stays on (Slice Lab step pages 1-16 … 49-64)
      pills = joined segments (Slice Lab chop mode, SSL EQ type)
      tabs  = bottom-bar mode tabs with a marker on the selected one (Slice Lab CHOP / PAD / PROCESS)
    Events:     change {value,text} (multiple: {value:"0,2", values:[0,2], text:"1-16, 33-48"})
    Keys:       arrows move the choice
-   Styling:    --kernel-on --kernel-on-text --kernel-accent --kernel-btn --kernel-outline --kernel-text --kernel-dim, --height */
+   Styling:    --kernel-on --kernel-on-text --kernel-accent --kernel-btn --kernel-outline --kernel-text --kernel-dim, --height
+               tones: --kernel-good --kernel-bad --kernel-warn (+ --kernel-tone-text) */
 (() => {
   const TAG = 'kernel-segmented';
   if (customElements.get(TAG)) return;
@@ -17,13 +19,16 @@ button+button{border-left:1px solid var(--kernel-outline,#444a53)}
 button:hover{background:var(--kernel-btn-hover,#33373e)}
 button:focus-visible{box-shadow:inset 0 0 0 2px var(--kernel-accent,#e5203a)}
 button[aria-checked=true]{background:var(--kernel-on,#d3ebf1);color:var(--kernel-on-text,#1d3a44)}
+button[aria-checked=true][data-tone=good]{background:var(--kernel-good,#2f9e5b);color:var(--kernel-tone-text,#fff)}
+button[aria-checked=true][data-tone=bad]{background:var(--kernel-bad,#d23b3b);color:var(--kernel-tone-text,#fff)}
+button[aria-checked=true][data-tone=warn]{background:var(--kernel-warn,#d99a1e);color:var(--kernel-tone-text,#1c1c1c)}
 :host([variant=tabs]) .g{border:0;border-radius:0;background:var(--kernel-bar,#191b1f)}
 :host([variant=tabs]) button{border:0;color:var(--kernel-dim,#8e959e);min-height:var(--height,40px);border-top:3px solid transparent}
 :host([variant=tabs]) button[aria-checked=true]{background:none;color:var(--kernel-text,#e6eaee);border-top-color:var(--kernel-accent,#e5203a)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelSegmented extends HTMLElement {
-    static observedAttributes = ['options', 'value', 'multiple'];
+    static observedAttributes = ['options', 'value', 'multiple', 'tones'];
     constructor() {
       super();
       const s = this.attachShadow({ mode: 'open' });
@@ -73,6 +78,8 @@ button[aria-checked=true]{background:var(--kernel-on,#d3ebf1);color:var(--kernel
         [...this._g.children].forEach((b, i) => b.textContent = this.options[i]);
       }
       this._g.setAttribute('role', this.multiple ? 'group' : 'radiogroup');
+      const tones = (this.getAttribute('tones') || '').split('|');
+      [...this._g.children].forEach((b, i) => { if (tones[i]) b.dataset.tone = tones[i]; else delete b.dataset.tone; });
       const vals = this.multiple ? this.values : [this.value];
       [...this._g.children].forEach((b, i) => {
         const on = vals.includes(i);

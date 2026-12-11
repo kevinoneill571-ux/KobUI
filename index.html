@@ -141,7 +141,7 @@ leds.value  = -gainReduction();</code></pre>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script>
+<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script>
 <script>
 {
 const padKeys = 'AWSEDFTGYHUJKOLP';
@@ -203,6 +203,10 @@ const parts = [
   h:`<kernel-list search placeholder="Search briefs" value="0" items="KobUI;kernel-hotspots: map landmarks;Dec 10, 10:23|Slice Lab;Pad banks and drum capture;Dec 9, 18:02|Red-Shift;Editable typed readout;Dec 8, 14:40|TTSU-Dashboard;Festival map status dots;Dec 7, 09:15" style="--width:100%;--height:250px"></kernel-list>`},
  {t:'kernel-cliplane',c:'press',from:'yadlos-wokshop',d:'A timeline lane of clips laid end to end, each as wide as its length, with a playhead. Pick a clip, then ◀ ▶ move it earlier or later and ✕ removes it (or Alt+arrows and Delete). Stack lanes for video and audio.',
   h:`<div style="display:grid;gap:6px;width:100%"><kernel-cliplane label="Video" value="1" position="0.42" clips="Room cam;0:08–0:38;30|Stage left;1:12–1:27;15|Drum cam;2:40–3:05;25" style="--width:100%"></kernel-cliplane><kernel-cliplane label="Audio" value="-1" position="0.42" clips="Board mix;0:00–0:45;45|Room mics;2:10–2:35;25" style="--width:100%;--kernel-clip:#2f5a4c"></kernel-cliplane></div>`},
+ {t:'kernel-checklist',c:'press',from:'Implant Review Assistant',d:'A list of requirements, each marked met, not met, not documented or n/a, with a note under it. Add selectable to pick a row (Up and Down move, Enter picks).',
+  h:`<kernel-checklist title="Approved use: one level, L2–S1" selectable value="1" items="Skeletally mature patient|met|Record: 59 years old&#10;Treated level is between L2 and S1|fail|Record: C5-C6&#10;At least 6 months of nonoperative treatment|unknown|Not documented in the record&#10;Retrolisthesis grade|na" style="width:100%"></kernel-checklist>`},
+ {t:'kernel-segmented',c:'press',from:'Implant Review Assistant',d:'tones colours each option when it is picked: bad, good or warn. Used for a Deny / Allow / Pend recommendation.',
+  h:`<kernel-segmented options="Deny|Allow|Pend" tones="bad|good|warn" value="0" style="width:100%"></kernel-segmented>`},
  {t:'kernel-meter',c:'show',from:'SSL strip',d:'Level bar in dB with peak hold. Set its value as often as you like, even every frame.',
   h:`<kernel-meter class="anim" label="L"></kernel-meter><kernel-meter class="anim" label="R"></kernel-meter><kernel-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></kernel-meter>`},
  {t:'kernel-leds',c:'show',from:'SSL strip · Clarion',d:'LED ladder with any steps and colours: gain reduction, a level bar, or with direction="dot" a balance stack where only the nearest LED lights (Clarion\'s 822 Hi Contour − 0 +).',

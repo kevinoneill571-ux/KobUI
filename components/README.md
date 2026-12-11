@@ -1,6 +1,6 @@
 # Kernels
 
-Twenty-two standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Twenty-three standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -18,13 +18,14 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices` | input, change |
 | kernel-xypad | two values 0..1 on a plane | input, change |
 | kernel-toggle | latching or momentary pill button | change, press, release |
-| kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages) | change |
+| kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | change |
 | kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |
 | kernel-dropzone | click/drop a file | file |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
+| kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline) | change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
@@ -127,3 +128,12 @@ on value kernels for custom readouts.
 
 **In a JUCE plugin:** JUCE 8's WebBrowserComponent can host these files as the plugin UI. Bridge each kernel's
 events to parameters with a few lines of glue per device.
+
+**Decision switch with colours** (from Implant Review Assistant):
+`<kernel-segmented options="Deny|Allow|Pend" tones="bad|good|warn"></kernel-segmented>`. The picked option is
+coloured by `--kernel-bad`, `--kernel-good` or `--kernel-warn`; an empty tone keeps the normal `--kernel-on` colour.
+
+**Requirement checklist** (from Implant Review Assistant's FDA indication checks):
+`<kernel-checklist title="Approved use" items="Age 18 or over|met|Record: 59&#10;Level L2–S1|fail|Record: C5-C6"></kernel-checklist>`.
+One item per line as `text|status|note`, status `met`, `fail`, `unknown` or `na`. From script, set `el.items = [{text, status, note}]`
+instead. Add `selectable` to pick a row; `change` carries `{value, item}`.

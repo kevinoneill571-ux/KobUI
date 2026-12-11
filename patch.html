@@ -164,7 +164,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -282,6 +282,12 @@ const T = {
             read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
+  checklist: { name: 'Checklist', g: 'basic', html: '<kernel-checklist selectable value="0" items="Age 18 or over|met&#10;Level L2–S1|fail|Record: C5-C6&#10;6 months of therapy|unknown" style="width:220px"></kernel-checklist>',
+            listen: ['change'], ins: ['pick'], outs: ['pick'],
+            // pick 0 = first row, up to 1 = last row
+            read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.items.length - 1) }),
+            fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.items.length - 1) }),
+            write: (el, p, n) => { const k = el.items.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   cliplane: { name: 'Clip lane', g: 'basic', html: '<kernel-cliplane label="Video" value="0" position="0" clips="Room cam;0:08–0:38;30|Stage left;1:12–1:27;15|Drum cam;2:40–3:05;25" style="--width:300px"></kernel-cliplane>',
             listen: ['change'], ins: ['pick', 'head'], outs: ['pick'],
             // pick 0 = first clip, up to 1 = last clip; head moves the playhead 0..1

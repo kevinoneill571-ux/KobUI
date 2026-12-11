@@ -2,7 +2,7 @@
 
 A box of independent UI parts, called **kernels**, for audio apps and plugins, and a **Patch Bench** to build devices from them, as a native Mac app.
 
-- **Kernels** ([`components/`](components/)): nineteen single-file Web Components with no imports or shared state. Each runs independently with Shadow DOM styles. See [components/README.md](components/README.md).
+- **Kernels** ([`components/`](components/)): twenty-three single-file Web Components with no imports or shared state. Each runs independently with Shadow DOM styles. See [components/README.md](components/README.md).
 - **Patch Bench** ([`patch.html`](patch.html)): drag kernels, or whole **Kobs** (sets of kernels from each app: Slice Lab, SSL channel strip, Drum tracker), onto a blank bench and wire them together.
   - Round sockets carry control values; square sockets carry audio.
   - Sound modules: clock, step sequencer, drum voice, synth voice, sampler, output.
