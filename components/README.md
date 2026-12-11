@@ -30,7 +30,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
-| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview | seek, input, change, viewportchange |
+| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails (yadlos-wokshop) | seek, input, change, viewportchange |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup | transport-action |
 | kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
 | kernel-quantize | playback quantize toggle and note division | change |
@@ -92,6 +92,8 @@ handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and 
 `viewport="0,0.6"` to preview a zoomed region. Marker events carry `detail.kind`, `detail.index`,
 `detail.position`, and either `detail.markers` or `detail.range`. Overview navigation sends
 `viewportchange` with `detail.viewport`. Crop markers describe the region to retain.
+To trim a video clip (from yadlos-wokshop's Merge panel), set `.frames` to an array of thumbnail image URLs:
+the filmstrip replaces the peaks behind the In and Out handles, one frame per ~42px of width.
 
 **Shared transport** uses `page` to select the playback and recording targets. Play and Stop target
 the Grid arrangement on `page="grid"` and the selected track elsewhere. Rec records Bass or the selected track.

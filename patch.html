@@ -351,6 +351,12 @@ const T = {
               init: el => { el.peaks = peaksOf(LOOP); },
               read: el => ({ start: el.cropRange[0], end: el.cropRange[1] }),
               fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1] }) },
+  filmtrim: { name: 'Video trim filmstrip', g: 'basic', html: '<kernel-waveform label="Video trim" crop=".15,.8" style="width:260px;--height:52px"></kernel-waveform>',
+              listen: ['input'], ins: [], outs: ['start', 'end'],
+              // yadlos-wokshop's Merge trim: thumbnails stand in for the peaks
+              init: el => { el.frames = Array.from({ length: 10 }, (_, i) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="hsl(${250 + i * 9} 45% ${22 + i * 2}%)"/><circle cx="${4 + i % 4 * 2.5}" cy="5" r="2.2" fill="hsl(${30 + i * 6} 80% 60%)"/></svg>`)); },
+              read: el => ({ start: el.cropRange[0], end: el.cropRange[1] }),
+              fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1] }) },
   transport: { name: 'Play / Stop / Rec banner', g: 'basic', html: '<kernel-transport track-label="Track 2 · Jazz chops" style="width:330px"></kernel-transport>',
                ins: ['page', 'playing', 'recording', 'count-in', 'kit', ...decayPorts],
                outs: ['play', 'stop', 'record', 'capture', 'finish', 'setup', 'target'],

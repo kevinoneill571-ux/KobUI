@@ -134,7 +134,7 @@ leds.value  = -gainReduction();</code></pre>
   </ul>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane, video trim filmstrip) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
@@ -215,6 +215,8 @@ const parts = [
   h:`<kernel-waveform id="g-wave" label="Editable waveform" editable overview viewport="0,0.65" markers="0,0.25,0.5,0.75" position="0.3" style="width:100%"></kernel-waveform>`},
  {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Drag the gold In and Out markers inward. The dimmed edges show what will be removed when the host applies the crop.',
   h:`<kernel-waveform id="g-crop" label="Crop preview" crop="0.1,0.87" overview style="width:100%"></kernel-waveform>`},
+ {t:'kernel-waveform',c:'show',from:'yadlos-wokshop',d:'Trim a video clip: set .frames to thumbnail images and the filmstrip replaces the peaks behind the In and Out handles. The dimmed ends are what the merge leaves out.',
+  h:`<kernel-waveform id="g-film" label="Video trim" crop="0.15,0.8" style="width:100%;--height:56px"></kernel-waveform>`},
 ];
 const grid = document.getElementById('grid');
 grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.demo || ''}${p.h}</div><div class="info">
@@ -347,6 +349,10 @@ function drumLoop() {
 const loopData = drumLoop();
 document.getElementById('g-wave').peaks = peaksFrom(loopData, 300);
 document.getElementById('g-crop').peaks = peaksFrom(loopData, 300);
+// demo thumbnails: a dusk-to-stage colour sweep stands in for video frames
+const demoFrames = Array.from({ length: 12 }, (_, i) => 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="hsl(${250 + i * 9} 45% ${22 + i * 2}%)"/><circle cx="${4 + i % 4 * 2.5}" cy="5" r="2.2" fill="hsl(${30 + i * 6} 80% 60%)"/><rect y="7" width="16" height="2" fill="#0006"/></svg>`));
+document.getElementById('g-film').frames = demoFrames;
 const demoHistory = document.getElementById('g-history');
 for (const action of ['undo', 'redo']) demoHistory.addEventListener(action, () => {
   demoHistory.toggleAttribute('can-undo', action === 'redo');

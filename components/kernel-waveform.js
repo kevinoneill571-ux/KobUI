@@ -1,6 +1,7 @@
 /* Standalone waveform. Provide .peaks and normalized .markers (or a comma-separated markers attribute).
    editable enables numbered handles; crop="in,out" switches to a trim range with gold handles.
    overview shows the full waveform; viewport="start,end" sets the visible portion.
+   .frames = [image URLs] swaps the peaks for a filmstrip of video thumbnails, to trim a video clip (yadlos-wokshop).
    Events: seek {position}, input/change {kind, index, position, markers | range},
    and viewportchange {viewport}. The host applies any audio edits. */
 (() => {
@@ -17,6 +18,8 @@
 .w,.overview{position:relative;overflow:hidden;border-radius:4px}
 .w{height:var(--height,120px);background:var(--kernel-wave-bg,#2b6c7d);cursor:text}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.film{position:absolute;inset:0;display:flex;pointer-events:none}.film[hidden]{display:none}
+.film img{flex:1 1 0;min-width:0;width:0;height:100%;object-fit:cover}.film img+img{border-left:1px solid #0005}
 .overview{height:var(--overview-height,22px);margin-top:4px;background:#16181b;cursor:ew-resize}
 .overview:focus-visible{outline:2px solid #d3ebf1;outline-offset:2px}
 .handle{position:absolute;top:0;height:100%;width:12px;transform:translateX(-50%);border:0;padding:0;background:none;cursor:ew-resize;touch-action:none;color:var(--kernel-marker,#63e463)}
@@ -44,8 +47,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       this._peaks = [];
       this._markers = [];
       const root = this.attachShadow({ mode: 'open' });
-      root.innerHTML = `<style>${css}</style><div class="w" part="screen"><canvas aria-hidden="true"></canvas></div><div class="overview" part="overview" aria-label="Waveform overview" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0" hidden><canvas aria-hidden="true"></canvas></div>`;
+      root.innerHTML = `<style>${css}</style><div class="w" part="screen"><div class="film" part="frames" hidden></div><canvas aria-hidden="true"></canvas></div><div class="overview" part="overview" aria-label="Waveform overview" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0" hidden><canvas aria-hidden="true"></canvas></div>`;
       this.screen = root.querySelector('.w');
+      this.film = root.querySelector('.film');
+      this._frames = [];
       this.overview = root.querySelector('.overview');
       this.handles = [];
       this.observer = new ResizeObserver(() => this.draw());
@@ -71,6 +76,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     disconnectedCallback() { this.observer.disconnect(); }
     get peaks() { return this._peaks; }
     set peaks(peaks) { this._peaks = peaks || []; this.draw(); }
+    get frames() { return this._frames; }
+    set frames(list) { this._frames = Array.from(list || []); this._filmCount = -1; this.draw(); }
     get markers() { return [...this._markers]; }
     set markers(values) {
       this._markers = Array.from(values || []).filter(Number.isFinite).map(v => clamp(v)).sort((a, b) => a - b);
@@ -196,7 +203,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       const style = getComputedStyle(this);
       const color = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
       const toX = p => (p - a) / (b - a) * w;
-      const peaks = this._peaks, mid = h / 2, gain = mid - (overview ? 2 : 6);
+      const peaks = overview || !this._frames.length ? this._peaks : [], mid = h / 2, gain = mid - (overview ? 2 : 6);
       g.fillStyle = color(overview ? '--kernel-overview-wave' : '--kernel-wave', overview ? '#72929c' : '#c4f1fb');
       for (let x = 0; x < w && peaks.length; x++) {
         const peak = peaks[Math.min(peaks.length - 1, Math.floor((a + x / w * (b - a)) * peaks.length))];
@@ -245,6 +252,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
         handle.classList.toggle('near-left', relative < .1);
         handle.setAttribute('aria-valuenow', (position * 100).toFixed(1));
       });
+      const frames = this._frames;
+      const count = frames.length ? Math.min(frames.length, Math.max(1, Math.floor(this.screen.clientWidth / 42))) : 0;
+      this.film.hidden = !count;
+      if (count !== this._filmCount) {
+        this._filmCount = count;
+        this.film.replaceChildren(...Array.from({ length: count }, (_, i) => {
+          const img = document.createElement('img');
+          img.alt = '';
+          img.src = frames[Math.floor((i + .5) * frames.length / count)];
+          return img;
+        }));
+      }
       this.overview.setAttribute('aria-valuenow', ((a + b) * 50).toFixed(1));
       this.paint(this.screen, a, b);
       if (!this.overview.hidden) this.paint(this.overview, 0, 1, true);
