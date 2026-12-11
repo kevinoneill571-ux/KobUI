@@ -1,6 +1,6 @@
 # Kernels
 
-Twenty-three standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Twenty-four standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -31,6 +31,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
+| kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails (yadlos-wokshop) | seek, input, change, viewportchange |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup | transport-action |
@@ -57,6 +58,11 @@ Double-click returns to the first option (or `default`).
 `editable` lets you click the readout and type a value; Enter sets it (clamped and stepped), Esc cancels, and a
 `k` suffix multiplies by 1000, so `1.2 kHz` gives 1200. `ticks="16"` draws 17 scale marks, every 4th longer, with
 home's mark brightest. Pair it with a `kernel-toggle` for an on/off filter card like Red-Shift's cuts.
+
+**Formant card** (from Red-Shift's Formant control):
+`<kernel-knob label="Formant" min="-12" max="12" home="0" step="0.5" unit=" st" ticks="8"></kernel-knob>`
+`<kernel-formant shift="0"></kernel-formant>` with a `kernel-toggle`. Set the graph's `shift` from the knob's
+`input` events; the dashed line stays at the original voice and the solid line shows where the peaks land.
 
 **Map hotspots** (from TTSU-Dashboard's festival map):
 `<kernel-hotspots src="map.jpg" spots="Universal Eyes@18,30|Crystallize@81,29" icons="◉|◇" states="ready|issue"></kernel-hotspots>`.

@@ -161,7 +161,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
-<script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
+<script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
@@ -333,6 +333,8 @@ const T = {
             listen: ['file'], ins: [], outs: ['loaded'], fromEvent: () => ({ loaded: 1 }) },
   meter:  { name: 'Meter', g: 'basic', html: '<kernel-meter label="Level" style="--length:120px"></kernel-meter>',
             ins: ['level'], outs: [], write: (el, p, n) => { el.value = el.min + n * (el.max - el.min); } },
+  formant:{ name: 'Formant graph', g: 'basic', html: '<kernel-formant label="Formants" style="--width:170px"></kernel-formant>',
+            ins: ['shift'], outs: [], write: (el, p, n) => { el.shift = -12 + n * 24; } },
   leds:   { name: 'LED ladder', g: 'basic', html: '<kernel-leds label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>',
             ins: ['amount'], outs: [], write: (el, p, n) => { el.value = n * Math.min(...el.steps) * 1.01; } },
   ledsdot:{ name: 'LED balance', g: 'basic', html: '<kernel-leds label="Balance" direction="dot" steps="1,0,-1" colors="#45c46a,#e8a33a,#e0453c"></kernel-leds>',

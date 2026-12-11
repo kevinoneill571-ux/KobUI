@@ -141,10 +141,14 @@ leds.value  = -gainReduction();</code></pre>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
+<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-formant.js"></script>
 <script>
 {
 const padKeys = 'AWSEDFTGYHUJKOLP';
+// Red-Shift's Formant card: the knob moves the graph's formant peaks.
+document.addEventListener('input', e => {
+  if (e.target.classList?.contains('fmt-knob')) e.target.parentElement.querySelector('.fmt-graph').shift = e.detail.value;
+});
 const bankLetters = 'ABCDEFGH';
 const padBankHTML = `<div data-pad-bank tabindex="0" role="group" aria-label="Slice Lab pads" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
   ${[...padKeys].map((key, i) => `<kernel-pad bank="A" slot="${i + 1}" key="${key}" key-scope="group" sub="${key}" style="--size:clamp(41px,10vw,53px)"></kernel-pad>`).join('')}</div>`;
@@ -217,6 +221,8 @@ const parts = [
   h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
  {t:'kernel-steps',c:'show',from:'Slice Lab',d:'A strip of steps showing which ones have a hit, grouped in fours, with an optional playhead. Slice Lab\'s Patterns page shows each pattern this way.',
   h:`<div style="display:grid;gap:16px"><kernel-steps class="anim-steps" label="Pattern 1" steps="1000100010001010"></kernel-steps><kernel-steps label="Pattern 4 · 32 steps" steps="10101010101010101011101100110110" style="--kernel-accent:#f0a020"></kernel-steps></div>`},
+ {t:'kernel-formant',c:'show',from:'Red-Shift',d:'Where a voice\'s formant peaks land after a shift: dashed is the original, solid is the result. Set shift in semitones as often as you like. Red-Shift pairs it with a bipolar Formant knob and an on/off toggle.',
+  h:`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><kernel-knob class="fmt-knob" label="Formant" min="-12" max="12" home="0" value="3.5" step="0.5" decimals="1" unit=" st" editable ticks="8" style="--size:76px;--kernel-accent:#ff2440"></kernel-knob><kernel-formant class="fmt-graph" shift="3.5" label="Formants" style="--kernel-accent:#ff2440"></kernel-formant></div>`},
  {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Drag a numbered slice line or use its arrow keys. Use the overview below to move around the full sample.',
   h:`<kernel-waveform id="g-wave" label="Editable waveform" editable overview viewport="0,0.65" markers="0,0.25,0.5,0.75" position="0.3" style="width:100%"></kernel-waveform>`},
  {t:'kernel-waveform',c:'show',from:'Slice Lab',d:'Drag the gold In and Out markers inward. The dimmed edges show what will be removed when the host applies the crop.',
