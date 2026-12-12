@@ -460,7 +460,8 @@ const T = {
              setup: m => ['undo', 'redo'].forEach(action => m.part.addEventListener(action, () => pulse(m, action, 1))),
              write: (el, port, n) => { el.toggleAttribute(port, n >= .5); } },
   quantize: { name: 'Quantize toggle & grid', g: 'basic', html: '<kernel-quantize></kernel-quantize>',
-              listen: ['change'], ins: ['on', 'grid'], outs: ['on', 'grid'],
+              listen: ['change'], ins: ['on', 'grid'], outs: ['on', 'grid', 'apply'],
+              setup: m => m.part.addEventListener('change', e => { if (e.detail && e.detail.apply) pulse(m, 'apply', 1); }),
               read: el => ({ on: +el.value.on, grid: [64, 32, 16, 8, 4].indexOf(el.value.division) / 4 }),
               fromEvent: el => ({ on: +el.value.on, grid: [64, 32, 16, 8, 4].indexOf(el.value.division) / 4 }),
               write: (el, port, n) => {
@@ -470,6 +471,9 @@ const T = {
                 el.value = value;
                 return { on: +value.on, grid: [64, 32, 16, 8, 4].indexOf(value.division) / 4 };
               } },
+  quantizeapply: { name: 'Quantize pattern', g: 'basic', html: '<kernel-quantize apply-only></kernel-quantize>',
+              ins: [], outs: ['apply'],
+              setup: m => m.part.addEventListener('change', e => { if (e.detail && e.detail.apply) pulse(m, 'apply', 1); }) },
   transfer: { name: 'Send to Edit', g: 'basic', html: '<kernel-sample-transfer title="Jazz Momentum" kind="Selected section" bpm="73.6" key="E minor" credit="Jamendo · Fortadelis" style="width:210px"></kernel-sample-transfer>',
               ins: [], outs: ['transfer'],
               setup: m => m.part.addEventListener('transfer', () => pulse(m, 'transfer', 1)) },
@@ -662,9 +666,9 @@ const cgNorm = v => Object.fromEntries(Object.entries(CG).map(([p, [k, lo, hi]])
 const PRESETS = [
   { key: 'slice', name: 'Slice Lab', short: 'Slice Lab', sx: 1.3, note: 'MPC-style sample chopper', parts: [
     { id: 'sample', type: 'drop', name: 'Sample', x: 0, y: 0, html: '<kernel-dropzone style="width:240px"></kernel-dropzone>' },
-    { id: 'tabs', type: 'seg', name: 'Mode tabs', x: 380, y: 0, html: S('Chop|Trim|Pad|Process', 0, 'variant="tabs" style="width:300px"') },
+    { id: 'tabs', type: 'seg', name: 'Mode tabs', x: 380, y: 0, html: S('Trim|Process|Chop|Pad', 2, 'variant="tabs" style="width:300px"') },
     { id: 'wave', type: 'wave', name: 'Waveform', x: 0, y: 130, html: '<kernel-waveform position="0" style="width:300px;--height:90px"></kernel-waveform>' },
-    { id: 'mode', type: 'seg', name: 'Chop mode', x: 420, y: 140, html: S('Manual|Threshold|Regions|BPM', 1) },
+    { id: 'mode', type: 'seg', name: 'Chop mode', x: 420, y: 140, html: S('Regions|Manual|Threshold|BPM', 0) },
     { id: 'start', type: 'field', name: 'Start', x: 0, y: 320, html: F('Start', 0, 96000, 0, 'step="1"') },
     { id: 'end', type: 'field', name: 'End', x: 200, y: 320, html: F('End', 0, 96000, 96000, 'step="1"') },
     { id: 'cue', type: 'field', name: 'Cue', x: 400, y: 320, html: F('Cue', 0, 96000, 0, 'step="1"') },
@@ -701,8 +705,10 @@ const PRESETS = [
     { id: 'editingwave', type: 'editingwave', name: 'Slice markers + overview', x: 0, y: 1800, html: T.editingwave.html },
     { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1800, html: T.cropwave.html },
     { id: 'quantize', type: 'quantize', name: 'Quantize toggle & grid', x: 630, y: 1800, html: T.quantize.html },
+    { id: 'quantizepattern', type: 'quantizeapply', name: 'Quantize pattern (Patterns page)', x: 630, y: 1880, html: T.quantizeapply.html },
     { id: 'target', type: 'seg', name: 'Process target', x: 0, y: 2050, html: S('Range|Slice|Whole', 1) },
     { id: 'normalize', type: 'button', name: 'Normalize whole sample', x: 260, y: 2050, html: momentary('Normalize') },
+    { id: 'trimsample', type: 'button', name: 'Trim sample (Trim tab)', x: 260, y: 2130, html: momentary('Trim sample') },
     { id: 'cropin', type: 'field', name: 'Crop In (seconds)', x: 430, y: 2050, html: F('In (seconds)', 0, 30, 0, 'step="0.001" decimals="3"') },
     { id: 'cropout', type: 'field', name: 'Crop Out (seconds)', x: 620, y: 2050, html: F('Out (seconds)', 0, 30, 30, 'step="0.001" decimals="3"') },
     { id: 'applycrop', type: 'button', name: 'Apply crop', x: 0, y: 2220, html: momentary('Apply crop', true) },

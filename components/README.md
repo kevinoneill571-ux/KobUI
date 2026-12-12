@@ -38,7 +38,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | transport-action |
 | kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | change |
 | kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
-| kernel-quantize | playback quantize toggle and note division | change |
+| kernel-quantize | playback quantize toggle and note division; `apply` adds a one-shot Quantize button that snaps a recorded pattern for good (`apply-only` shows just it; Slice Lab's Patterns page) | change (detail gains `apply: true`) |
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | transfer |
 
 **Typing pad shortcut** (from Slice Lab's Edit and Tracks pages):

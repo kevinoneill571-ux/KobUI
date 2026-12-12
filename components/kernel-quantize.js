@@ -1,21 +1,26 @@
 /* Playback quantization controls. Defaults to on at 1/16.
-   Set .value = { on, division }; change emits the same shape for the host to apply. */
+   Set .value = { on, division }; change emits the same shape for the host to apply.
+   apply adds a one-shot Quantize button that snaps a recorded pattern to the grid for good
+   (Slice Lab's Patterns page); pressing it emits change with { on, division, apply: true }.
+   apply-only shows just that button. */
 (() => {
   const tag = 'kernel-quantize';
   if (customElements.get(tag)) return;
   const divisions = [64, 32, 16, 8, 4];
   class KernelQuantize extends HTMLElement {
-    static observedAttributes = ['off', 'division'];
+    static observedAttributes = ['off', 'division', 'apply', 'apply-only'];
     constructor() {
       super();
       const root = this.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>
 :host{display:inline-block;font:700 13px var(--kernel-font,system-ui,sans-serif)}
 div{display:flex;gap:6px} button,select{font:inherit;min-height:34px;color:#e6e9ed;background:#272b31;border:1px solid #444a54;border-radius:4px;padding:0 10px;cursor:pointer}
-button{min-width:106px}button[aria-pressed=true]{background:var(--kernel-on,#d3ebf1);color:var(--kernel-on-text,#17252e)}
+button{min-width:106px}[hidden]{display:none}button[aria-pressed=true]{background:var(--kernel-on,#d3ebf1);color:var(--kernel-on-text,#17252e)}
 button:focus-visible,select:focus-visible{outline:2px solid var(--kernel-accent,#d3ebf1);outline-offset:2px}
-</style><div role="group" aria-label="Playback quantization"><button type="button">Quantize On</button><select aria-label="Quantize note division">${divisions.map(n => `<option value="${n}">1/${n}</option>`).join('')}</select></div>`;
-      this.button = root.querySelector('button');
+</style><div role="group" aria-label="Playback quantization"><button type="button" class="toggle">Quantize On</button><select aria-label="Quantize note division">${divisions.map(n => `<option value="${n}">1/${n}</option>`).join('')}</select><button type="button" class="apply" hidden>Quantize</button></div>`;
+      this.button = root.querySelector('.toggle');
+      this.applyButton = root.querySelector('.apply');
+      this.applyButton.addEventListener('click', () => this.emitChange(true));
       this.select = root.querySelector('select');
       this.button.addEventListener('click', () => { this.toggleAttribute('off'); this.emitChange(); });
       this.select.addEventListener('change', () => { this.setAttribute('division', this.select.value); this.emitChange(); });
@@ -34,8 +39,15 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--kernel-accent,
       this.button.textContent = on ? 'Quantize On' : 'Quantize Off';
       this.button.setAttribute('aria-pressed', String(on));
       this.select.value = division;
+      const only = this.hasAttribute('apply-only');
+      this.applyButton.hidden = !only && !this.hasAttribute('apply');
+      this.button.hidden = only;
+      this.applyButton.title = `Snap the recorded hits to 1/${division} for good`;
     }
-    emitChange() { this.dispatchEvent(new CustomEvent('change', { detail: this.value, bubbles: true, composed: true })); }
+    emitChange(apply = false) {
+      const detail = apply ? { ...this.value, apply: true } : this.value;
+      this.dispatchEvent(new CustomEvent('change', { detail, bubbles: true, composed: true }));
+    }
   }
   customElements.define(tag, KernelQuantize);
 })();
