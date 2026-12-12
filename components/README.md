@@ -34,7 +34,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
-| kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup | transport-action |
+| kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | transport-action |
 | kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
 | kernel-quantize | playback quantize toggle and note division | change |
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | transfer |

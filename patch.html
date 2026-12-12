@@ -669,7 +669,9 @@ const PRESETS = [
     { id: 'padscut', type: 'field', name: 'Pads cut', x: 400, y: 1090, html: F('Pads cut', 0, 2, 2, 'choices="Off|Same pad|Any pad" style="--width:130px"') },
     { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
     { id: 'mainpages', type: 'seg', name: 'Top navigation', x: 0, y: 1520, html: S('Sampler|Dig|Edit|Tracks|Bass|Drums|Sequencer|Patterns|Grid', 2, 'variant="tabs"') },
-    { id: 'transport', type: 'transport', name: 'Play / Stop / Rec banner', x: 360, y: 2670, html: T.transport.html.replace('<kernel-transport ', '<kernel-transport page="edit" ') },
+    { id: 'transport', type: 'transport', name: 'Master Play / Stop / Rec', x: 360, y: 2670, html: T.transport.html.replace('<kernel-transport ', '<kernel-transport master grid-blocks="22" page="drums" ') },
+    { id: 'drumwork', type: 'button', name: 'Working pattern · Load', x: 0, y: 2670, html: '<kernel-toggle momentary style="width:320px">Working pattern \u00b7 based on Pattern 3 \u25be</kernel-toggle>' },
+    { id: 'drumworkplay', type: 'toggle', name: 'Play working pattern', x: 330, y: 2620, html: '<kernel-toggle>Play</kernel-toggle>' },
     { id: 'history', type: 'history', name: 'Undo / Redo bar', x: 425, y: 1630, html: T.history.html },
     { id: 'editingwave', type: 'editingwave', name: 'Slice markers + overview', x: 0, y: 1800, html: T.editingwave.html },
     { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1800, html: T.cropwave.html },
@@ -742,6 +744,10 @@ const PRESETS = [
     { id: 'week', type: 'bar', name: 'This week', x: 230, y: 430, html: '<kernel-bar label="Minutes this week" readout="85 min" data-unit=" min" min="0" max="150" value="85" target="120" style="width:220px;--kernel-accent:#5cc489;--kernel-target:#d9ac45"></kernel-bar>' },
   ], cables: [['tempo', 'value', 'cur', 'value'], ['cur', 'value', 'para', 'value']] },
 ];
+
+// Slice Lab's top bar: the same kernel in master mode (green Play = the Grid, red Rec = this page)
+T.mastertransport = { ...T.transport, name: 'Master Play / Stop / Rec (green / red)',
+                      html: '<kernel-transport master grid-blocks="8" page="drums" style="width:360px"></kernel-transport>' };
 
 /* ================= registry + tray ================= */
 const ITEMS = {};
