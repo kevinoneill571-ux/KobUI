@@ -163,7 +163,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
-<script src="components/kernel-transport.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
+<script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
 <script>
 {
@@ -315,6 +315,23 @@ const T = {
             read: el => cgNorm(el.value),
             fromEvent: (el, e) => { const all = cgNorm(el.value), p = Object.keys(CG).find(k => CG[k][0] === e.detail.name); return p ? { [p]: all[p] } : all; },
             write: (el, p, n) => { const [k, lo, hi] = CG[p]; el.setAttribute(k, Math.round((lo + n * (hi - lo)) * 10) / 10); return { [p]: n }; } },
+  scrubber: { name: 'Player bar', g: 'basic', html: '<kernel-scrubber label="preview" duration="30" position="0" style="--width:280px"></kernel-scrubber>',
+            listen: ['input', 'change', 'play', 'pause'], ins: ['pos', 'play'], outs: ['pos', 'playing'],
+            // pos 0..1 across the duration; play gate >= 0.5 plays. The bench stands in for the media:
+            // while playing it moves the playhead in real time and stops at the end.
+            read: el => ({ pos: el.duration ? el.position / el.duration : 0, playing: el.playing ? 1 : 0 }),
+            fromEvent: el => ({ pos: el.duration ? el.position / el.duration : 0, playing: el.playing ? 1 : 0 }),
+            write: (el, p, n) => {
+              if (p === 'pos') { el.position = n * el.duration; return { pos: n }; }
+              el.playing = n >= .5; return { playing: el.playing ? 1 : 0 };
+            },
+            tick: (m, dt) => {
+              const el = m.part; if (!el.playing || !el.duration) return;
+              let t = el.position + dt;
+              if (t >= el.duration) { t = el.duration; el.playing = false; }
+              el.position = t;
+              send(m, { pos: t / el.duration, playing: el.playing ? 1 : 0 });
+            } },
   pad:    { name: 'Pad', g: 'basic', html: '<kernel-pad label="Pad" sub="Hit me" style="--size:76px"></kernel-pad>',
             listen: ['trigger', 'release'], ins: ['hit'], outs: ['hit'],
             fromEvent: (el, e) => ({ hit: e.type === 'trigger' ? e.detail.velocity / 127 : 0 }),

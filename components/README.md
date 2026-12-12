@@ -1,6 +1,6 @@
 # Kernels
 
-Twenty-four standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Twenty-seven standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -28,6 +28,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
 | kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
+| kernel-scrubber | media player bar: Play/Pause, scrub slider and `mm:ss / mm:ss` readout; the host plays the media and keeps `position` in step (yadlos-wokshop's Studio, merged-clip and result previews) | input, change, play, pause |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
@@ -91,6 +92,11 @@ and Delete) reorder or remove the picked clip; the lane updates its own `clips` 
 `tools="false"` hides the buttons. Stack two lanes (Video, then Audio with a tinted `--kernel-clip`) for a multitrack timeline.
 `ruler` draws a time ruler (0, ¼, ½, ¾, end) above the lane; `ruler="90"` sizes the clips against a shared 90-second length
 so stacked lanes line up, as in yadlos-wokshop's Merge tracks (`.span` gives the seconds the lane's width stands for).
+
+**Media player bar** (from yadlos-wokshop's Studio, merged-clip and result previews):
+`<kernel-scrubber label="preview" duration="94"></kernel-scrubber>`. The kernel plays nothing: on `play`, start
+your media; on `pause`, stop it; on `input`/`change`, seek to `e.detail.position` (seconds). While the media plays,
+set `.position = media.currentTime` and `.duration` once it loads; updates wait while the user is dragging.
 
 **Colour grade** (from yadlos-wokshop's Dry Video Color panel):
 `<kernel-colorgrade label="Dry Video Color" saturation="125" exposure="0.3"></kernel-colorgrade>`.
