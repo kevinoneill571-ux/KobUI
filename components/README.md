@@ -33,7 +33,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
-| kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
+| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step | input, change (movable) |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | transport-action |
 | kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | change |
@@ -113,6 +113,8 @@ sends `change` with `detail.removed` and `detail.label`; the chip stays put unti
 `value` counts from 0; `format` sets the label (`{n}` from 1, `{count}`), default `Bar {n} of {count}`.
 
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
+Add `movable` to drag a lit step onto another: `input` fires with `{from, to}` while dragging and `change`
+with `{from, to, steps}` on drop (Slice Lab moves that step's notes there).
 One cell per character of `steps`, lit for `1`, grouped in fours; `position` outlines the step playing.
 
 **Waveform editing** uses `editable` for numbered handles, or `crop="0.1,0.9"` for gold In and Out
