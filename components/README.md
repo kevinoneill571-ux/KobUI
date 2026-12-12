@@ -24,7 +24,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
-| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
+| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop) | input, change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
 | kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
@@ -76,6 +76,10 @@ Rows are split by `|` and each row's lines by `;`: a bold title, an accent subti
 the picked index, `-1` for none. Typing in the search field hides rows that don't contain the text in any line and
 sends `input` with `detail.query` and `detail.visible`; Enter picks the first match. Up/Down, Home and End move the
 pick. `change` carries `detail.value` and `detail.text` (the row's title). `empty` sets the no-match message.
+`removable` (from yadlos-wokshop's File Library and Clip Library remove controls) puts a trash button on each row;
+clicking it, or pressing Delete/Backspace on the picked row, takes the row out of `items` and sends `change` with
+`detail.removed` (its old index), `detail.text` and `detail.value` (the pick afterwards, shifted to stay on the same
+row). Focus moves to the trash button that slides into its place. `--kernel-danger` colours the button.
 
 **Clip lane** (from yadlos-wokshop's Studio timeline):
 `<kernel-cliplane label="Video" value="0" position="0.3" clips="Room cam;0:08–0:38;30|Stage left;1:12–1:27;15"></kernel-cliplane>`.

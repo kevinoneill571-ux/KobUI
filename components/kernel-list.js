@@ -1,12 +1,15 @@
 /* <kernel-list> — a list of rows to pick one from, with an optional search field that filters it. Standalone: no imports, no globals.
-   Attributes: items("Title;subtitle;meta|Title 2;…") value(index, -1 = none) search placeholder("Search") empty("No matches") disabled
+   Attributes: items("Title;subtitle;meta|Title 2;…") value(index, -1 = none) search placeholder("Search") empty("No matches") removable disabled
      Each row is up to three lines split by ";": a bold title, an accent subtitle and a dim meta line
      (Handoff Desk's brief inbox and Decision Finder results: project, title, date).
      search = show a filter field above the rows; it matches any of a row's lines, ignoring case.
+     removable = each row gets a trash button that takes it out of items (yadlos-wokshop's File and Clip Library).
    Events:     input {query, visible:[indices]} as the search text changes
                change {value, text} when a row is picked
-   Keys:       Up/Down move the pick through the visible rows, Home/End jump; Enter in the search field picks the first match
-   Styling:    --kernel-accent --kernel-text --kernel-dim --kernel-btn --kernel-outline --kernel-bg, --width --height */
+               change {removed, text, value} when a row is removed (removed = its old index, value = the pick after)
+   Keys:       Up/Down move the pick through the visible rows, Home/End jump; Enter in the search field picks the first match;
+               Delete/Backspace removes the picked row when removable
+   Styling:    --kernel-accent --kernel-text --kernel-dim --kernel-btn --kernel-outline --kernel-bg --kernel-danger(trash), --width --height */
 (() => {
   const TAG = 'kernel-list';
   if (customElements.get(TAG)) return;
@@ -18,10 +21,15 @@ input:focus-visible{border-color:var(--kernel-accent,#3fd1c4)}
 input[hidden]{display:none}
 .l{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:4px;outline:none;background:var(--kernel-bg,transparent);border-radius:6px}
 .l:focus-visible{box-shadow:inset 0 0 0 2px var(--kernel-accent,#3fd1c4)}
-.r{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:7px;cursor:pointer}
+.w{display:flex;align-items:center;gap:4px}
+.w[hidden]{display:none}
+.x{all:unset;box-sizing:border-box;flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--kernel-danger,#f07a8a);cursor:pointer;opacity:.75}
+.x:hover,.x:focus-visible{opacity:1;background:color-mix(in srgb,var(--kernel-danger,#f07a8a) 14%,transparent)}
+.x:focus-visible{box-shadow:0 0 0 2px var(--kernel-danger,#f07a8a)}
+.x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.r{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:7px;cursor:pointer}
 .r:hover{background:color-mix(in srgb,var(--kernel-accent,#3fd1c4) 7%,transparent)}
 .r[aria-selected=true]{background:color-mix(in srgb,var(--kernel-accent,#3fd1c4) 16%,transparent)}
-.r[hidden]{display:none}
 .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .s{font-size:12px;color:var(--kernel-accent,#3fd1c4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m{font-size:11px;color:var(--kernel-dim,#8e959e)}
@@ -29,14 +37,17 @@ input[hidden]{display:none}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelList extends HTMLElement {
-    static observedAttributes = ['items', 'value', 'search', 'placeholder', 'empty'];
+    static observedAttributes = ['items', 'value', 'search', 'placeholder', 'empty', 'removable'];
     constructor() {
       super();
       const s = this.attachShadow({ mode: 'open' });
       s.innerHTML = `<style>${css}</style><input type="search" part="search" hidden><div class="l" role="listbox" tabindex="0" part="list"></div>`;
       this._q = s.querySelector('input');
       this._l = s.querySelector('.l');
-      this._l.addEventListener('click', e => { const r = e.target.closest('.r'); if (r) this._pick(+r.dataset.i); });
+      this._l.addEventListener('click', e => {
+        const x = e.target.closest('.x'); if (x) return this.remove(+x.dataset.i);
+        const r = e.target.closest('.r'); if (r) this._pick(+r.dataset.i);
+      });
       this._l.addEventListener('keydown', e => this._key(e));
       this._q.addEventListener('input', e => {
         e.stopPropagation();   // the native input event is composed; send only ours
@@ -54,8 +65,22 @@ input[hidden]{display:none}
     get text() { return this.value < 0 ? '' : this.rows[this.value][0]; }
     get query() { return this._q.value; }
     set query(q) { this._q.value = q; this._filter(); }
-    get visible() { return [...this._l.querySelectorAll('.r')].filter(r => !r.hidden).map(r => +r.dataset.i); }
+    get visible() { return [...this._l.querySelectorAll('.w')].filter(w => !w.hidden).map(w => +w.dataset.i); }
+    remove(i) {
+      // a bare remove() keeps the HTMLElement meaning: take the element itself out of the page
+      if (i === undefined) return super.remove();
+      const rows = this.rows; if (!(i >= 0 && i < rows.length)) return;
+      const text = rows[i][0], was = this.value, back = !!this.shadowRoot.activeElement?.classList.contains('x');
+      const next = was === i ? -1 : was > i ? was - 1 : was;
+      rows.splice(i, 1);
+      this.setAttribute('items', rows.map(r => r.join(';')).join('|'));
+      this.value = next;
+      // keep keyboard focus nearby: the trash button now in the same place, else the list
+      if (back) (this._l.querySelector(`.w:not([hidden]) .x[data-i="${Math.min(i, rows.length - 1)}"]`) || this._l).focus();
+      this.dispatchEvent(new CustomEvent('change', { detail: { removed: i, text, value: next }, bubbles: true, composed: true }));
+    }
     _key(e) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && this.hasAttribute('removable') && this.value >= 0 && e.target === this._l) { e.preventDefault(); return this.remove(this.value); }
       const v = this.visible; if (!v.length) return;
       const at = v.indexOf(this.value);
       const i = { ArrowDown: Math.min(v.length - 1, at + 1), ArrowUp: Math.max(0, at - 1), Home: 0, End: v.length - 1 }[e.key];
@@ -71,7 +96,7 @@ input[hidden]{display:none}
     _filter() {
       const q = this.query.trim().toLowerCase(), rows = this.rows;
       let shown = 0;
-      this._l.querySelectorAll('.r').forEach(r => { r.hidden = !!q && !rows[+r.dataset.i].some(x => x.toLowerCase().includes(q)); if (!r.hidden) shown++; });
+      this._l.querySelectorAll('.w').forEach(w => { w.hidden = !!q && !rows[+w.dataset.i].some(x => x.toLowerCase().includes(q)); if (!w.hidden) shown++; });
       const e = this._l.querySelector('.e');
       e.hidden = shown > 0;
       e.textContent = this.getAttribute('empty') || (rows.length ? 'No matches' : 'Nothing here yet');
@@ -79,13 +104,23 @@ input[hidden]{display:none}
     attributeChangedCallback(name) {
       this._q.hidden = !this.hasAttribute('search');
       this._q.placeholder = this.getAttribute('placeholder') || 'Search';
-      if (name === 'items' || !this._l.children.length) {
+      if (name === 'items' || name === 'removable' || !this._l.children.length) {
         this._l.innerHTML = '';
+        const removable = this.hasAttribute('removable');
         this.rows.forEach((row, i) => {
+          const w = document.createElement('div'); w.className = 'w'; w.dataset.i = i; w.setAttribute('role', 'presentation');
           const b = document.createElement('button');
           b.className = 'r'; b.dataset.i = i; b.setAttribute('role', 'option'); b.tabIndex = -1; b.setAttribute('part', 'row');
           ['t', 's', 'm'].forEach((c, j) => { if (row[j]) { const d = document.createElement('div'); d.className = c; d.textContent = row[j]; b.append(d); } });
-          this._l.append(b);
+          w.append(b);
+          if (removable) {
+            const x = document.createElement('button');
+            x.className = 'x'; x.dataset.i = i; x.setAttribute('part', 'remove');
+            x.title = 'Remove ' + row[0]; x.setAttribute('aria-label', 'Remove ' + row[0]);
+            x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+            w.append(x);
+          }
+          this._l.append(w);
         });
         const e = document.createElement('div'); e.className = 'e'; this._l.append(e);
       }

@@ -284,6 +284,13 @@ const T = {
             read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
+  // yadlos-wokshop's File and Clip Library: a trash button on each row removes it
+  listx:  { name: 'Removable list', g: 'basic', html: '<kernel-list removable value="0" items="Take 1;Video;12:04|Bass DI;Audio;3:41|Room mic;Audio;5:10|Take 2;Video;8:22" style="--width:180px;--height:190px"></kernel-list>',
+            listen: ['change'], ins: ['pick'], outs: ['pick'],
+            // pick 0 = first row, up to 1 = last row
+            read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
+            fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
+            write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   checklist: { name: 'Checklist', g: 'basic', html: '<kernel-checklist selectable value="0" items="Age 18 or over|met&#10;Level L2–S1|fail|Record: C5-C6&#10;6 months of therapy|unknown" style="width:220px"></kernel-checklist>',
             listen: ['change'], ins: ['pick'], outs: ['pick'],
             // pick 0 = first row, up to 1 = last row
