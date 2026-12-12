@@ -1,8 +1,12 @@
 /* <kernel-field> — MPC-style data field: small label over a big value. Standalone: no imports, no globals.
-   Attributes: value min max step default label unit decimals choices("A|B|C") disabled
+   Attributes: value min max step default label unit decimals choices("A|B|C") timecode disabled
      With choices, value is the index and a click opens the menu.
+     With timecode, value is seconds shown as MM:SS (H:MM:SS when max >= 3600; decimals adds fractions).
+       A click opens typing with the whole time selected; compact digits work (13340 = 1:33:40, 0230 = 02:30).
+       Enter applies, Esc or leaving the field discards; an out-of-range time stays open, marked invalid.
    Events:   input {value,text} while changing · change {value,text} when settled
    Gestures: drag up/down (Shift = fine) · wheel · arrows · double-click to type a number · Enter/Esc
+             (timecode: single click to type)
    Styling:  --kernel-focus (outline when selected) --kernel-field --kernel-outline --kernel-text --kernel-dim, --width */
 (() => {
   const TAG = 'kernel-field';
@@ -16,13 +20,14 @@
 .val{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:4px}
 .arrow{font-size:11px;color:var(--kernel-dim,#8e959e);align-self:center}
 input{all:unset;width:100%;font-size:20px;font-weight:600;color:var(--kernel-text,#fff)}
+input[aria-invalid=true]{color:var(--kernel-error,#ff6b5b)}
 ul{position:absolute;z-index:10;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;border-radius:4px;background:var(--kernel-menu,#24272c);border:1px solid var(--kernel-outline,#444a53);box-shadow:0 8px 20px #0009;max-height:220px;overflow:auto}
 li{padding:7px 8px;border-radius:3px;font-size:14px;cursor:pointer}
 li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelField extends HTMLElement {
-    static observedAttributes = ['value', 'min', 'max', 'step', 'label', 'unit', 'decimals', 'choices'];
+    static observedAttributes = ['value', 'min', 'max', 'step', 'label', 'unit', 'decimals', 'choices', 'timecode'];
     constructor() {
       super();
       this._v = 0; this.format = null; this.parse = null;
@@ -45,7 +50,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
       });
       box.addEventListener('pointerup', () => {
         if (!dragging) return; dragging = false;
-        if (moved) this._emit('change'); else if (this._choices) this._menu(true);
+        if (moved) this._emit('change'); else if (this._choices) this._menu(true); else if (this._tc) this._edit();
       });
       box.addEventListener('dblclick', () => { if (!this._choices) this._edit(); });
       box.addEventListener('wheel', e => { e.preventDefault(); this._bump(e.deltaY < 0 ? 1 : -1, e.shiftKey); this._emit('change'); }, { passive: false });
@@ -61,6 +66,21 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
         e.preventDefault(); this._set(+li.dataset.i, 'input'); this._emit('change'); this._menu(false); box.focus();
       });
     }
+    get _tc() { return this.hasAttribute('timecode') && !this._choices; }
+    _tcText(v) {
+      const d = this._n('decimals', 0), long = this.max >= 3600, neg = v < 0 ? '-' : '';
+      v = Math.abs(v); const h = Math.floor(v / 3600), m = Math.floor(v % 3600 / 60), sec = v % 60;
+      const p = n => String(n).padStart(2, '0');
+      const ss = d ? sec.toFixed(d).padStart(3 + d, '0') : p(Math.floor(sec));
+      return neg + (long ? h + ':' + p(m) : p(m + h * 60)) + ':' + ss;
+    }
+    _tcParse(t) {
+      t = t.trim();
+      const c = /^(\d{3,})(\.\d{1,3})?$/.exec(t);
+      if (c) { const [, g, f = ''] = c, h = g.slice(0, -4); t = (h ? h + ':' : '') + g.slice(-4, -2) + ':' + g.slice(-2) + f; }
+      if (!/^\d+(?::[0-5]\d){0,2}(?:\.\d{1,3})?$/.test(t)) return NaN;
+      return t.split(':').reduce((s, x) => s * 60 + Number(x), 0);
+    }
     get _choices() { const c = this.getAttribute('choices'); return c ? c.split('|') : null; }
     _n(a, d) { const v = parseFloat(this.getAttribute(a)); return Number.isFinite(v) ? v : d; }
     get min() { return this._choices ? 0 : this._n('min', 0); }
@@ -71,6 +91,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
     get text() {
       const c = this._choices; if (c) return c[this._v] ?? '';
       if (this.format) return this.format(this._v);
+      if (this._tc) return this._tcText(this._v);
       const d = this.hasAttribute('decimals') ? this._n('decimals', 0) : (this.step >= 1 ? 0 : 2);
       return this._v.toFixed(d) + (this.getAttribute('unit') || '');
     }
@@ -84,15 +105,30 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
     _emit(type) { this.dispatchEvent(new CustomEvent(type, { detail: { value: this._v, text: this.text }, bubbles: true, composed: true })); }
     _edit() {
       const val = this.$('.val'); this._editing = true;
+      const tc = this._tc;
       val.innerHTML = '<input inputmode="decimal">';
-      const inp = val.firstChild; inp.value = String(this._v); inp.focus(); inp.select();
+      const inp = val.firstChild; inp.value = tc ? this.text : String(this._v); inp.focus(); inp.select();
+      if (tc) inp.setAttribute('aria-label', this.getAttribute('label') || 'time');
       const done = ok => {
-        if (!this._editing) return; this._editing = false;
-        if (ok) { const v = this.parse ? this.parse(inp.value) : parseFloat(inp.value); if (Number.isFinite(v)) { this._set(v, 'input'); this._emit('change'); } }
+        if (!this._editing) return;
+        let v;
+        if (ok) {
+          v = tc && inp.value.trim() === this.text ? this._v : this.parse ? this.parse(inp.value) : tc ? this._tcParse(inp.value) : parseFloat(inp.value);
+          if (tc && (!Number.isFinite(v) || v < this.min || v > this.max)) { inp.setAttribute('aria-invalid', 'true'); inp.select(); return; }
+        }
+        this._editing = false;
+        if (ok && Number.isFinite(v)) { this._set(v, 'input'); this._emit('change'); }
         this._render(); this.$('.box').focus();
       };
-      inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
-      inp.addEventListener('blur', () => done(true));
+      inp.addEventListener('pointerdown', e => e.stopPropagation());
+      inp.addEventListener('click', () => { if (tc) inp.select(); });
+      inp.addEventListener('input', () => inp.removeAttribute('aria-invalid'));
+      inp.addEventListener('keydown', e => {
+        e.stopPropagation(); if (e.isComposing) return;
+        if (e.key === 'Enter') { e.preventDefault(); done(true); }
+        if (e.key === 'Escape') { e.preventDefault(); done(false); }
+      });
+      inp.addEventListener('blur', () => done(!tc));
     }
     _menu(open) {
       const ul = this.$('ul'), c = this._choices;

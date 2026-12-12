@@ -134,7 +134,7 @@ leds.value  = -gainReduction();</code></pre>
   </ul>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane and ruler, video trim filmstrip, entire-file trim) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane and ruler, video trim filmstrip, entire-file trim, timecode In/Out fields) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
@@ -174,6 +174,8 @@ const parts = [
   h:`<kernel-segmented variant="tabs" options="Sampler|Dig|Edit|Tracks" value="2"></kernel-segmented>`},
  {t:'kernel-field',c:'turn',from:'Slice Lab',d:'Set the crop boundaries precisely in seconds. Double-click a time to type it.',
   h:`<kernel-field label="In (seconds)" min="0" max="30" value="0" step="0.001" decimals="3"></kernel-field><kernel-field label="Out (seconds)" min="0" max="30" value="30" step="0.001" decimals="3"></kernel-field>`},
+ {t:'kernel-field',c:'turn',from:'yadlos-wokshop',d:'timecode shows seconds as a time (H:MM:SS once max reaches an hour). Click to type with the whole time selected; compact digits work (13340 = 1:33:40). Enter applies, Esc or clicking away discards, and a time outside min–max stays open in red.',
+  h:`<kernel-field label="In" timecode min="0" max="9000" value="8004" style="--width:120px"></kernel-field><kernel-field label="Out" timecode min="0" max="9000" value="8034" style="--width:120px"></kernel-field>`},
  {t:'kernel-transport',c:'press',from:'Slice Lab',d:'Play and Stop address the track or Grid. On Drums, Rec saves the programmed steps with the current kit settings. Switch to Drums, adjust either hat, then save a second pattern to compare its settings.',
   h:`<kernel-transport id="g-transport" track-label="Track 2 · Jazz chops" style="width:100%"></kernel-transport>`,
   demo:`<label>Page <select id="g-transport-page"><option value="tracks">Tracks</option><option value="bass">Bass</option><option value="drums">Drums</option><option value="grid">Grid</option></select></label>

@@ -254,6 +254,8 @@ const T = {
             write: (el, p, n) => { el.value = Math.round(n * el.max); return { pick: norm(el) }; } },
   fader:  { name: 'Fader', g: 'basic', html: '<kernel-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></kernel-fader>', ...ranged },
   field:  { name: 'Data field', g: 'basic', html: '<kernel-field label="Steps" min="1" max="16" value="8"></kernel-field>', ...ranged },
+  // yadlos-wokshop's Studio In/Out: click to type a timecode, Enter applies, Esc discards
+  timefield: { name: 'Timecode field', g: 'basic', html: '<kernel-field label="In" timecode min="0" max="9000" value="8004" style="--width:120px"></kernel-field>', ...ranged },
   xy:     { name: 'XY pad', g: 'basic', html: '<kernel-xypad label="XY" style="--width:140px;--height:140px"></kernel-xypad>',
             listen: ['input', 'change'], ins: ['x', 'y'], outs: ['x', 'y'],
             read: el => ({ x: el.x, y: el.y }), fromEvent: (el, e) => ({ x: e.detail.x, y: e.detail.y }),
