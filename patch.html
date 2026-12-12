@@ -706,6 +706,7 @@ const PRESETS = [
     { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1800, html: T.cropwave.html },
     { id: 'quantize', type: 'quantize', name: 'Quantize toggle & grid', x: 630, y: 1800, html: T.quantize.html },
     { id: 'quantizegrid', type: 'quantize', name: 'Quantize grid (top bar)', x: 630, y: 1960, html: '<kernel-quantize grid-only></kernel-quantize>' },
+    { id: 'ownbpm', type: 'field', name: 'Tempo (top bar)', x: 830, y: 1960, html: F('Tempo', 20, 300, 120, 'step="0.1" decimals="1"') },
     { id: 'quantizepattern', type: 'quantizeapply', name: 'Quantize pattern (Patterns page)', x: 630, y: 1880, html: T.quantizeapply.html },
     { id: 'target', type: 'seg', name: 'Process target', x: 0, y: 2050, html: S('Range|Slice|Whole', 1) },
     { id: 'normalize', type: 'button', name: 'Normalize whole sample', x: 260, y: 2050, html: momentary('Normalize') },
