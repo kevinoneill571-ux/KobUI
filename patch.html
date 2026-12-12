@@ -294,6 +294,12 @@ const T = {
             read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.clips.length - 1) }),
             fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.clips.length - 1) }),
             write: (el, p, n) => { if (p === 'head') { el.setAttribute('position', n); return {}; } const k = el.clips.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
+  cliprule: { name: 'Clip lane + ruler', g: 'basic', html: '<kernel-cliplane label="Audio" value="0" position="0" ruler="90" clips="Board mix;0:00–0:45;45|Room mics;2:10–2:35;25" style="--width:300px;--height:62px"></kernel-cliplane>',
+            listen: ['change'], ins: ['pick', 'head'], outs: ['pick'],
+            // yadlos-wokshop's Merge tracks: clips sized against a shared 90 s ruler
+            read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.clips.length - 1) }),
+            fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.clips.length - 1) }),
+            write: (el, p, n) => { if (p === 'head') { el.setAttribute('position', n); return {}; } const k = el.clips.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   colorgrade: { name: 'Color grade', g: 'basic', html: '<kernel-colorgrade label="Color" style="--width:260px"></kernel-colorgrade>',
             listen: ['input', 'change'], ins: ['sat', 'contrast', 'exposure', 'hue', 'temp', 'tint'], outs: ['sat', 'contrast', 'exposure', 'hue', 'temp', 'tint'],
             // every port 0..1 across its slider's range; 0.5 = neutral (sat 0.5 = 100%)
@@ -371,6 +377,13 @@ const T = {
               init: el => { el.frames = Array.from({ length: 10 }, (_, i) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="hsl(${250 + i * 9} 45% ${22 + i * 2}%)"/><circle cx="${4 + i % 4 * 2.5}" cy="5" r="2.2" fill="hsl(${30 + i * 6} 80% 60%)"/></svg>`)); },
               read: el => ({ start: el.cropRange[0], end: el.cropRange[1] }),
               fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1] }) },
+  wholetrim: { name: 'Trim + entire file', g: 'basic', html: '<kernel-waveform label="Source trim" crop=".3,.55" entire style="width:260px;--height:60px"></kernel-waveform>',
+               listen: ['input', 'change'], ins: ['whole'], outs: ['start', 'end', 'whole'],
+               // yadlos-wokshop's Studio: the entire file checkbox locks the trim to the whole recording
+               init: el => { el.peaks = peaksOf(LOOP); },
+               read: el => ({ start: el.cropRange[0], end: el.cropRange[1], whole: +el.whole }),
+               fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1], whole: +el.whole }),
+               write: (el, p, n) => { el.whole = n >= .5; return { start: el.cropRange[0], end: el.cropRange[1], whole: +el.whole }; } },
   transport: { name: 'Play / Stop / Rec banner', g: 'basic', html: '<kernel-transport track-label="Track 2 · Jazz chops" style="width:330px"></kernel-transport>',
                ins: ['page', 'playing', 'recording', 'count-in', 'kit', ...decayPorts],
                outs: ['play', 'stop', 'record', 'capture', 'finish', 'setup', 'target'],

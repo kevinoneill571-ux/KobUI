@@ -2,6 +2,8 @@
    Standalone: no imports, no globals. (Yadlo's Wokshop's Studio timeline: a Video and an Audio lane of grabbed clips.)
    Attributes: clips("Title;detail;seconds|…") value(index, -1 = none) position(0..1 playhead, empty = hidden) label tools("false" hides ◀ ▶ 🗑) drag("false" turns off drag-to-reorder) disabled
      Each clip is split by ";": a bold title, a dim detail line (e.g. "0:08–0:38") and its length in seconds.
+     ruler: shows a time ruler (0, ¼, ½, ¾, end) above the lane. ruler="90" fits the lane to a shared 90-second ruler, so
+       stacked lanes (Merge audio + video) line up and a shorter lane leaves empty space (yadlos-wokshop Merge tracks).
    Events:     change {action:'pick'|'move'|'remove', value, from, to, clip:[title,detail,seconds], clips} — the lane reorders itself;
                the host decides what the media does.
    Mouse:      drag a clip left or right to reorder it; an accent bar shows where it will land (sends a 'move' change)
@@ -14,6 +16,9 @@
 :host{display:inline-flex;align-items:stretch;gap:7px;width:var(--width,360px);height:var(--height,48px);font:12px/1.25 var(--kernel-font,system-ui,sans-serif);color:var(--kernel-text,#e6eaee)}
 .n{flex:0 0 auto;align-self:center;min-width:44px;color:var(--kernel-dim,#8e959e);font-size:11px}
 .n:empty{display:none}
+.k{flex:1;min-width:0;display:flex;flex-direction:column}
+.r{display:flex;justify-content:space-between;align-items:end;padding:0 1px 2px;border-bottom:1px solid var(--kernel-outline,#444a53);font:10px/1 ui-monospace,monospace;color:var(--kernel-dim,#8e959e);white-space:nowrap}
+.r[hidden]{display:none}
 .l{position:relative;flex:1;min-width:0;display:flex;gap:2px;padding:3px 0;outline:none;border-radius:4px;background:var(--kernel-bg,repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 25%));border-top:1px solid var(--kernel-outline,#444a53)}
 .l:focus-visible{box-shadow:inset 0 0 0 2px var(--kernel-accent,#3fd1c4)}
 .c{all:unset;box-sizing:border-box;min-width:0;display:grid;align-content:center;gap:2px;padding:3px 6px;border-radius:5px;border:1px solid transparent;background:var(--kernel-clip,#3a4a63);cursor:pointer}
@@ -35,14 +40,15 @@
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelCliplane extends HTMLElement {
-    static observedAttributes = ['clips', 'value', 'position', 'label', 'tools'];
+    static observedAttributes = ['clips', 'value', 'position', 'label', 'tools', 'ruler'];
     constructor() {
       super();
       const s = this.attachShadow({ mode: 'open' });
-      s.innerHTML = `<style>${css}</style><span class="n" part="label"></span><div class="l" role="listbox" aria-orientation="horizontal" tabindex="0" part="lane"></div>
+      s.innerHTML = `<style>${css}</style><span class="n" part="label"></span><div class="k"><div class="r" part="ruler" aria-hidden="true" hidden></div><div class="l" role="listbox" aria-orientation="horizontal" tabindex="0" part="lane"></div></div>
 <div class="t" part="tools"><button data-a="-1" aria-label="Move clip earlier">◀</button><button data-a="1" aria-label="Move clip later">▶</button><button data-a="x" aria-label="Remove clip">✕</button></div>`;
       this._n = s.querySelector('.n');
       this._l = s.querySelector('.l');
+      this._r = s.querySelector('.r');
       this._t = s.querySelector('.t');
       this._l.addEventListener('click', e => { const c = e.target.closest('.c'); if (this._dragged) this._dragged = false; else if (c) this._pick(+c.dataset.i); });
       this._l.addEventListener('keydown', e => this._key(e));
@@ -59,6 +65,8 @@
     get value() { const v = parseInt(this.getAttribute('value')); return v >= 0 && v < this.clips.length ? v : -1; }
     set value(v) { this.setAttribute('value', v); }
     get length() { return this.clips.reduce((t, c) => t + c[2], 0); }
+    /* seconds the lane's full width stands for: the shared ruler length if longer than the clips */
+    get span() { return Math.max(this.length, parseFloat(this.getAttribute('ruler')) || 0); }
     /* seconds from the lane's start to clip i */
     startOf(i) { return this.clips.slice(0, i).reduce((t, c) => t + c[2], 0); }
     _send(action, from, to, clip) {
@@ -121,8 +129,15 @@
     attributeChangedCallback(name) {
       this._n.textContent = this.getAttribute('label') || '';
       this._l.setAttribute('aria-label', this.getAttribute('label') || 'Clips');
-      const list = this.clips, total = this.length || 1;
-      if (name === 'clips' || !this._l.children.length) {
+      const list = this.clips, total = this.span || 1;
+      const showRuler = this.hasAttribute('ruler') && this.span > 0;
+      this._r.hidden = !showRuler;
+      if (showRuler) {
+        const fmt = t => { const s = Math.round(t), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
+          return total >= 3600 ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${Math.floor(s / 60)}:${x}`; };
+        this._r.replaceChildren(...[0, .25, .5, .75, 1].map(f => { const e = document.createElement('span'); e.textContent = fmt(total * f); return e; }));
+      }
+      if (name === 'clips' || name === 'ruler' || !this._l.children.length) {
         this._l.innerHTML = '';
         list.forEach(([title, detail, len], i) => {
           const b = document.createElement('button');

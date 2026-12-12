@@ -134,7 +134,7 @@ leds.value  = -gainReduction();</code></pre>
   </ul>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane, video trim filmstrip) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane and ruler, video trim filmstrip, entire-file trim) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
@@ -207,6 +207,8 @@ const parts = [
   h:`<kernel-list search placeholder="Search briefs" value="0" items="KobUI;kernel-hotspots: map landmarks;Dec 10, 10:23|Slice Lab;Pad banks and drum capture;Dec 9, 18:02|Red-Shift;Editable typed readout;Dec 8, 14:40|TTSU-Dashboard;Festival map status dots;Dec 7, 09:15" style="--width:100%;--height:250px"></kernel-list>`},
  {t:'kernel-cliplane',c:'press',from:'yadlos-wokshop',d:'A timeline lane of clips laid end to end, each as wide as its length, with a playhead. Pick a clip, then drag it left or right (an accent bar shows where it lands), or ◀ ▶ move it earlier or later and ✕ removes it (or Alt+arrows and Delete). Stack lanes for video and audio.',
   h:`<div style="display:grid;gap:6px;width:100%"><kernel-cliplane label="Video" value="1" position="0.42" clips="Room cam;0:08–0:38;30|Stage left;1:12–1:27;15|Drum cam;2:40–3:05;25" style="--width:100%"></kernel-cliplane><kernel-cliplane label="Audio" value="-1" position="0.42" clips="Board mix;0:00–0:45;45|Room mics;2:10–2:35;25" style="--width:100%;--kernel-clip:#2f5a4c"></kernel-cliplane></div>`},
+ {t:'kernel-cliplane',c:'press',from:'yadlos-wokshop',d:'ruler adds a time ruler above the lane. Give it a length in seconds (ruler="90") and stacked lanes share one ruler, so the audio and video Merge tracks line up and a shorter lane leaves empty space.',
+  h:`<div style="display:grid;gap:4px;width:100%"><kernel-cliplane label="Audio" value="-1" position="0.3" ruler="90" clips="Board mix;0:00–0:45;45|Room mics;2:10–2:35;25" style="--width:100%;--height:60px;--kernel-clip:#2f5a4c" tools="false"></kernel-cliplane><kernel-cliplane label="Video" value="0" position="0.3" ruler="90" clips="Room cam;0:08–0:38;30|Drum cam;2:40–3:30;50" style="--width:100%" tools="false"></kernel-cliplane></div>`},
  {t:'kernel-colorgrade',c:'press',from:'yadlos-wokshop',d:'A colour-grade panel: Saturation, Contrast, Exposure, Hue, Temperature and Tint sliders with readouts, and a Reset color button that lights up once anything moves. It only holds the numbers; the app applies them to its picture (yadlos-wokshop grades the dry video in the preview and the MP4 export).',
   h:`<kernel-colorgrade label="Dry Video Color" saturation="125" exposure="0.3" temperature="-20" style="--width:100%"></kernel-colorgrade>`},
  {t:'kernel-checklist',c:'press',from:'Implant Review Assistant',d:'A list of requirements, each marked met, not met, not documented or n/a, with a note under it. Add selectable to pick a row (Up and Down move, Enter picks).',
@@ -229,6 +231,8 @@ const parts = [
   h:`<kernel-waveform id="g-crop" label="Crop preview" crop="0.1,0.87" overview style="width:100%"></kernel-waveform>`},
  {t:'kernel-waveform',c:'show',from:'yadlos-wokshop',d:'Trim a video clip: set .frames to thumbnail images and the filmstrip replaces the peaks behind the In and Out handles. The dimmed ends are what the merge leaves out.',
   h:`<kernel-waveform id="g-film" label="Video trim" crop="0.15,0.8" style="width:100%;--height:56px"></kernel-waveform>`},
+ {t:'kernel-waveform',c:'show',from:'yadlos-wokshop',d:'With crop, entire adds an "entire file" checkbox. Ticking it locks In and Out to the whole recording and zooms out to show it all; unticking puts your earlier trim and zoom back. Set whole to tick it from the host.',
+  h:`<kernel-waveform id="g-whole" label="Source trim" crop="0.42,0.58" viewport="0.3,0.7" entire overview style="width:100%;--height:70px"></kernel-waveform>`},
 ];
 const grid = document.getElementById('grid');
 grid.innerHTML = parts.map((p, i) => `<article class="part" data-c="${p.c}"><div class="plate">${p.demo || ''}${p.h}</div><div class="info">
@@ -361,6 +365,7 @@ function drumLoop() {
 const loopData = drumLoop();
 document.getElementById('g-wave').peaks = peaksFrom(loopData, 300);
 document.getElementById('g-crop').peaks = peaksFrom(loopData, 300);
+document.getElementById('g-whole').peaks = peaksFrom(loopData, 300);
 // demo thumbnails: a dusk-to-stage colour sweep stands in for video frames
 const demoFrames = Array.from({ length: 12 }, (_, i) => 'data:image/svg+xml,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="hsl(${250 + i * 9} 45% ${22 + i * 2}%)"/><circle cx="${4 + i % 4 * 2.5}" cy="5" r="2.2" fill="hsl(${30 + i * 6} 80% 60%)"/><rect y="7" width="16" height="2" fill="#0006"/></svg>`));

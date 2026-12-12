@@ -2,6 +2,8 @@
    editable enables numbered handles; crop="in,out" switches to a trim range with gold handles.
    overview shows the full waveform; viewport="start,end" sets the visible portion.
    .frames = [image URLs] swaps the peaks for a filmstrip of video thumbnails, to trim a video clip (yadlos-wokshop).
+   With crop, entire shows an "entire file" checkbox; checking it (or setting whole) locks the range to 0,1 and shows the
+   whole file, and unchecking restores the earlier trim and zoom (yadlos-wokshop Studio). change detail gains whole.
    Events: seek {position}, input/change {kind, index, position, markers | range},
    and viewportchange {viewport}. The host applies any audio edits. */
 (() => {
@@ -29,9 +31,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .handle.crop span{background:var(--kernel-crop,#e8b747);color:#221900}
 .handle.out span{inset:auto 6px 3px auto}.handle.near-right:not(.out) span{left:auto;right:6px}
 .handle.near-left.out span{right:auto;left:6px}
-.handle:focus-visible{outline:2px solid #fff;outline-offset:-1px}`;
+.handle:focus-visible{outline:2px solid #fff;outline-offset:-1px}
+.handle:disabled{cursor:default;opacity:.6}
+.entire{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:5px;font-size:12px;color:var(--kernel-text,#d8dde2);cursor:pointer}
+.entire[hidden]{display:none}
+.entire input{width:16px;height:16px;margin:0;accent-color:var(--kernel-crop,#e8b747);cursor:inherit}
+.entire:has(input:disabled){opacity:.45;cursor:default}`;
   class KernelWaveform extends HTMLElement {
-    static observedAttributes = ['position', 'label', 'markers', 'editable', 'crop', 'overview', 'viewport'];
+    static observedAttributes = ['position', 'label', 'markers', 'editable', 'crop', 'overview', 'viewport', 'entire', 'whole'];
     static peaksFrom(data, n = 400) {
       const count = Math.max(1, Math.min(data.length, n));
       return Array.from({ length: count }, (_, i) => {
@@ -47,11 +54,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       this._peaks = [];
       this._markers = [];
       const root = this.attachShadow({ mode: 'open' });
-      root.innerHTML = `<style>${css}</style><div class="w" part="screen"><div class="film" part="frames" hidden></div><canvas aria-hidden="true"></canvas></div><div class="overview" part="overview" aria-label="Waveform overview" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0" hidden><canvas aria-hidden="true"></canvas></div>`;
+      root.innerHTML = `<style>${css}</style><div class="w" part="screen"><div class="film" part="frames" hidden></div><canvas aria-hidden="true"></canvas></div><div class="overview" part="overview" aria-label="Waveform overview" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0" hidden><canvas aria-hidden="true"></canvas></div><label class="entire" part="entire" hidden><input type="checkbox"> entire file</label>`;
       this.screen = root.querySelector('.w');
       this.film = root.querySelector('.film');
       this._frames = [];
       this.overview = root.querySelector('.overview');
+      this.entireRow = root.querySelector('.entire');
+      this.entireBox = this.entireRow.querySelector('input');
+      this.entireBox.addEventListener('change', () => {
+        this.whole = this.entireBox.checked;
+        this.emit('change', this.detail(0));
+      });
       this.handles = [];
       this.observer = new ResizeObserver(() => this.draw());
       for (const surface of [this.screen, this.overview]) {
@@ -88,7 +101,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       if (range) this.setAttribute('crop', interval(range).join(','));
       else this.removeAttribute('crop');
     }
-    get value() { return { markers: this.markers, crop: this.cropRange, viewport: this.viewport }; }
+    get whole() { return this.hasAttribute('whole') && !!this.cropRange; }
+    set whole(on) { this.toggleAttribute('whole', !!on); }
+    get value() { return { markers: this.markers, crop: this.cropRange, viewport: this.viewport, whole: this.whole }; }
     set value(state) {
       if (Array.isArray(state.markers)) this.markers = state.markers;
       if (this.hasAttribute('crop') && Array.isArray(state.crop)) this.cropRange = state.crop;
@@ -100,8 +115,23 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       if (name === 'label') this.screen.setAttribute('aria-label', value || 'Waveform');
       if (name === 'markers') { this.markers = parse(value); return; }
       if (name === 'overview') this.overview.hidden = value === null;
+      if (name === 'entire') this.entireRow.hidden = value === null;
+      if (name === 'whole' && (old === null) !== (value === null)) this.applyWhole(value !== null);
       if (name === 'editable' || (name === 'crop' && (old === null || value === null))) this.updateHandles();
       this.draw();
+    }
+    applyWhole(on) {
+      if (on) {
+        if (!this.hasAttribute('crop')) return;
+        this._restore = { crop: this.getAttribute('crop'), viewport: this.getAttribute('viewport') };
+        this.setAttribute('crop', '0,1');
+        this.setAttribute('viewport', '0,1');
+      } else if (this._restore) {
+        const { crop, viewport } = this._restore;
+        this._restore = null;
+        if (this.hasAttribute('crop')) this.setAttribute('crop', crop);
+        if (viewport === null) this.removeAttribute('viewport'); else this.setAttribute('viewport', viewport);
+      }
     }
     emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true })); }
     updateHandles() {
@@ -122,7 +152,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
         label.textContent = crop ? (index ? 'OUT' : 'IN') : index + 1;
         handle.append(label);
         handle.addEventListener('keydown', e => {
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || this.whole) return;
           e.preventDefault();
           const current = (this.cropRange || this._markers)[index];
           const next = e.key === 'Home' ? 0 : e.key === 'End' ? 1 :
@@ -136,7 +166,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     }
     detail(index) {
       const range = this.cropRange;
-      return range ? { kind: 'crop', index, position: range[index], range } :
+      return range ? { kind: 'crop', index, position: range[index], range, whole: this.whole } :
         { kind: 'slice', index, position: this._markers[index], markers: this.markers };
     }
     moveHandle(index, position, event) {
@@ -159,7 +189,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       if (e.button !== 0 || this.drag) return;
       const handle = e.target.closest('.handle');
       const index = handle ? Number(handle.dataset.index) : -1;
-      if (surface === this.screen && this.cropRange && index < 0) return;
+      if (surface === this.screen && this.cropRange && (index < 0 || this.whole)) return;
       const [a, b] = this.viewport;
       const relative = this.pointerPosition(e, surface);
       const offset = handle ? a + relative * (b - a) - (this.cropRange || this._markers)[index] : 0;
@@ -251,7 +281,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
         handle.classList.toggle('near-right', relative > .9);
         handle.classList.toggle('near-left', relative < .1);
         handle.setAttribute('aria-valuenow', (position * 100).toFixed(1));
+        handle.disabled = this.whole;
       });
+      this.entireBox.checked = this.whole;
+      this.entireBox.disabled = !this.cropRange;
       const frames = this._frames;
       const count = frames.length ? Math.min(frames.length, Math.max(1, Math.floor(this.screen.clientWidth / 42))) : 0;
       this.film.hidden = !count;

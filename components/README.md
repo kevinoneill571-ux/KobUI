@@ -26,14 +26,14 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk) | input, change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
-| kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder) | change |
+| kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
 | kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (display; Slice Lab's Patterns page) | none |
-| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails (yadlos-wokshop) | seek, input, change, viewportchange |
+| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup | transport-action |
 | kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
 | kernel-quantize | playback quantize toggle and note division | change |
@@ -84,6 +84,8 @@ width. `value` is the picked index, `-1` for none; `position` (0..1) draws a pla
 and Delete) reorder or remove the picked clip; the lane updates its own `clips` and sends `change` with `detail.action`
 (`pick`, `move` or `remove`), `from`, `to`, `clip` and the new `clips`. `startOf(i)` gives a clip's start in seconds.
 `tools="false"` hides the buttons. Stack two lanes (Video, then Audio with a tinted `--kernel-clip`) for a multitrack timeline.
+`ruler` draws a time ruler (0, ¼, ½, ¾, end) above the lane; `ruler="90"` sizes the clips against a shared 90-second length
+so stacked lanes line up, as in yadlos-wokshop's Merge tracks (`.span` gives the seconds the lane's width stands for).
 
 **Colour grade** (from yadlos-wokshop's Dry Video Color panel):
 `<kernel-colorgrade label="Dry Video Color" saturation="125" exposure="0.3"></kernel-colorgrade>`.
@@ -109,6 +111,9 @@ handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and 
 `viewportchange` with `detail.viewport`. Crop markers describe the region to retain.
 To trim a video clip (from yadlos-wokshop's Merge panel), set `.frames` to an array of thumbnail image URLs:
 the filmstrip replaces the peaks behind the In and Out handles, one frame per ~42px of width.
+With `crop`, `entire` shows an "entire file" checkbox (from yadlos-wokshop's Studio). Ticking it sets `whole`: the range
+locks to `0,1`, the view zooms out to the whole file and the handles are disabled; unticking (or removing `whole`) restores
+the earlier crop and viewport. The checkbox sends `change` with `detail.whole`; `.whole` gets or sets it from the host.
 
 **Shared transport** uses `page` to select the playback and recording targets. Play and Stop target
 the Grid arrangement on `page="grid"` and the selected track elsewhere. Rec records Bass or the selected track.
