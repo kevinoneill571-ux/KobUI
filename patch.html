@@ -163,7 +163,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
-<script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
+<script src="components/kernel-transport.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
 <script>
 {
@@ -393,6 +393,13 @@ const T = {
                read: el => ({ start: el.cropRange[0], end: el.cropRange[1], whole: +el.whole }),
                fromEvent: (el, e) => ({ start: e.detail.range[0], end: e.detail.range[1], whole: +el.whole }),
                write: (el, p, n) => { el.whole = n >= .5; return { start: el.cropRange[0], end: el.cropRange[1], whole: +el.whole }; } },
+  trackpicker: { name: 'Export track picker', g: 'basic', html: '<kernel-track-picker bars="12" style="width:600px"></kernel-track-picker>',
+                 ins: [], outs: ['count'], listen: ['change'],
+                 init: el => { el.tracks = [
+                   { name: 'Drums', source: 'Drum synth', colour: '#f0997b', blocks: [[0, 12]] },
+                   { name: 'Break', source: 'Sampler', colour: '#5dcaa5', blocks: [[0, 1], [4, 2], [8, 1]] },
+                   { name: 'Bass', source: 'Bass synth', colour: '#afa9ec', blocks: [[2, 2], [6, 4]] }]; },
+                 fromEvent: (el, e) => ({ count: e.detail.count }) },
   transport: { name: 'Play / Stop / Rec banner', g: 'basic', html: '<kernel-transport track-label="Track 2 · Jazz chops" style="width:330px"></kernel-transport>',
                ins: ['page', 'playing', 'recording', 'count-in', 'kit', ...decayPorts],
                outs: ['play', 'stop', 'record', 'capture', 'finish', 'setup', 'target'],
@@ -670,6 +677,7 @@ const PRESETS = [
     { id: 'pattern', type: 'steps', name: 'Pattern 1', x: 0, y: 1090, html: '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:12px"></kernel-steps>' },
     { id: 'mainpages', type: 'seg', name: 'Top navigation', x: 0, y: 1520, html: S('Sampler|Dig|Edit|Tracks|Bass|Drums|Sequencer|Patterns|Grid', 2, 'variant="tabs"') },
     { id: 'transport', type: 'transport', name: 'Master Play / Stop / Rec', x: 360, y: 2670, html: T.transport.html.replace('<kernel-transport ', '<kernel-transport master grid-blocks="22" page="drums" ') },
+    { id: 'trackpicker', type: 'trackpicker', name: 'Export track picker', x: 0, y: 2760, html: T.trackpicker.html },
     { id: 'drumwork', type: 'button', name: 'Working pattern · Load', x: 0, y: 2670, html: '<kernel-toggle momentary style="width:320px">Working pattern \u00b7 based on Pattern 3 \u25be</kernel-toggle>' },
     { id: 'drumworkplay', type: 'toggle', name: 'Play working pattern', x: 330, y: 2620, html: '<kernel-toggle>Play</kernel-toggle>' },
     { id: 'history', type: 'history', name: 'Undo / Redo bar', x: 425, y: 1630, html: T.history.html },

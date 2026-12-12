@@ -140,7 +140,7 @@ leds.value  = -gainReduction();</code></pre>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
-<script src="components/kernel-transport.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
+<script src="components/kernel-transport.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-formant.js"></script>
 <script>
 {
@@ -188,6 +188,8 @@ const parts = [
     <div class="g-hats">${hatKnob('openHat')}${hatKnob('closedHat')}</div>
     <ol id="g-drum-saved" aria-label="Captured patterns" aria-live="polite"></ol>
   </div>`},
+ {t:'kernel-track-picker',c:'press',from:'Slice Lab',d:'Tick the arranged tracks to export. Each row shows its blocks over the bars being exported; muted tracks start unticked. Select all / none at the bottom. Fires change with the ticked rows.',
+  h:`<kernel-track-picker id="g-track-picker" bars="12" style="width:100%"></kernel-track-picker>`},
  {t:'kernel-history',c:'press',from:'Slice Lab',d:'Shared edit history bar. The host supplies which actions are available. This demo starts with an edit to undo.',
   h:`<kernel-history id="g-history" can-undo style="width:100%"></kernel-history>`},
  {t:'kernel-quantize',c:'press',from:'Slice Lab',d:'Compare played timing with a note grid from 1/64 to 1/4. Defaults to Quantize On at 1/16.',
@@ -263,6 +265,11 @@ document.querySelector('.filters').addEventListener('click', e => {
   grid.querySelectorAll('.part').forEach(c => c.hidden = b.dataset.f !== 'all' && c.dataset.c !== b.dataset.f);
 });
 
+document.getElementById('g-track-picker').tracks = [
+  { name: 'Drums', source: 'Drum synth', colour: '#f0997b', blocks: [[0, 12]] },
+  { name: 'Break', source: 'Sampler', colour: '#5dcaa5', blocks: [[0, 1], [4, 2], [8, 1]] },
+  { name: 'Bass', source: 'Bass synth', colour: '#afa9ec', blocks: [[2, 2], [6, 4]] },
+  { name: 'Vox chops', source: 'Track 2', colour: '#97c459', blocks: [[8, 4]], muted: true }];
 const transportDemo = document.getElementById('g-transport');
 const transportPage = document.getElementById('g-transport-page');
 const transportSetup = document.getElementById('g-transport-setup');
