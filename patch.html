@@ -259,7 +259,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-leds.js"></script><script src="components/kernel-lattice.js"></script>
-<script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
+<script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="maps/app-maps.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
@@ -500,6 +500,14 @@ const T = {
   bar:    { name: 'Bar', g: 'basic', html: '<kernel-bar label="Progress" data-unit="%" readout="30%" min="0" max="100" value="30" target="80" style="width:180px"></kernel-bar>',
             ins: ['value', 'target'], outs: [],
             write: (el, p, n) => { const v = num(el, 'min', 0) + n * (num(el, 'max', 1) - num(el, 'min', 0)); el.setAttribute(p, v); if (p === 'value' && el.dataset.unit) el.setAttribute('readout', Math.round(v) + el.dataset.unit); } },
+  notebars: { name: 'Note bars', g: 'basic', html: '<kernel-notebars label="Strings" low="33" high="88" style="--width:260px;--height:90px"></kernel-notebars>',
+            ins: ['note', 'level'], outs: [],
+            write: (el, p, n) => {
+              if (p === 'note') el._demoNote = n; else el._demoLevel = n;
+              const c = el.count, at = (el._demoNote ?? .4) * (c - 1), lv = el._demoLevel ?? .8, L = [], A = [];
+              for (let i = 0; i < c; i++) { const d = Math.abs(i - at), k = Math.exp(-d * d / 2); L.push(lv * k); A.push(d < 1.5 ? lv : 0); }
+              el.levels = L; el.active = A;
+            } },
   pager:  { name: 'Bar pager', g: 'basic', html: '<kernel-pager count="16" value="0"></kernel-pager>',
             listen: ['change'], ins: ['page'], outs: ['page'],
             read: el => ({ page: el.value / Math.max(1, el.count - 1) }),
