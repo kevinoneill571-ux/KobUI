@@ -16,8 +16,10 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         guard let url = task.request.url else { return }
         var path = url.path.isEmpty || url.path == "/" ? "/patch.html" : url.path
         path = path.removingPercentEncoding ?? path
-        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-        guard file.path.hasPrefix(root.standardizedFileURL.path),
+        // kobui://app/renders/<job>/<sound>.wav: the real build's renders from Apply to app
+        let base = path.hasPrefix("/renders/") ? ApplyJobs.support : root
+        let file = base.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
+        guard file.path.hasPrefix(base.standardizedFileURL.path),
               let data = try? Data(contentsOf: file) else {
             let res = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil)!
             task.didReceive(res); task.didReceive(Data()); task.didFinish(); return
@@ -28,6 +30,39 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         task.didReceive(res); task.didReceive(data); task.didFinish()
     }
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+/// Apply to app: one folder per experiment in ~/Library/Application Support/KobUI/apply,
+/// worked on by automation/kobui-apply.sh (apply, merge only after the page's "Are you sure?", discard).
+enum ApplyJobs {
+    static let support = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/KobUI", isDirectory: true)
+    static let dir = support.appendingPathComponent("apply", isDirectory: true)
+    static var script: URL {
+        let repo = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Claude Apps/KobUI/automation/kobui-apply.sh")
+        if FileManager.default.isExecutableFile(atPath: repo.path) { return repo }
+        return Bundle.main.resourceURL!.appendingPathComponent("automation/kobui-apply.sh")
+    }
+    static func folder(_ id: String) -> URL? {
+        guard !id.isEmpty, !id.contains("/"), !id.contains("..") else { return nil }
+        let f = dir.appendingPathComponent(id, isDirectory: true)
+        return FileManager.default.fileExists(atPath: f.path) ? f : nil
+    }
+    static func run(_ cmd: String, _ folder: URL) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/bash")
+        p.arguments = [script.path, cmd, folder.path]
+        try? p.run()
+    }
+    static func list() -> [[String: Any]] {
+        let fm = FileManager.default
+        guard let ids = try? fm.contentsOfDirectory(atPath: dir.path) else { return [] }
+        return ids.sorted().compactMap { id in
+            let f = dir.appendingPathComponent(id).appendingPathComponent("status.json")
+            guard let d = try? Data(contentsOf: f), var j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+            j["id"] = id; return j
+        }
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
@@ -85,7 +120,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                 do { try Data(text.utf8).write(to: url); self.toast("Saved \(url.lastPathComponent)") }
                 catch { self.toast("Could not save the file") }
             }
+        case "apply":
+            guard let job = body["job"] as? [String: Any], let slug = job["slug"] as? String else { return }
+            let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
+            let id = "\(stamp)-\(slug.filter { $0.isLetter || $0.isNumber || $0 == "-" }.prefix(40))"
+            let folder = ApplyJobs.dir.appendingPathComponent(id, isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let status: [String: Any] = ["name": job["name"] ?? "", "key": job["key"] ?? "", "mode": job["mode"] ?? "pr",
+                                         "state": "working", "step": 0, "created": Date().timeIntervalSince1970 * 1000,
+                                         "request": job["request"] ?? "", "notes": job["notes"] ?? ""]
+            for (file, obj) in [("job.json", job), ("status.json", status)] {
+                if let d = try? JSONSerialization.data(withJSONObject: obj, options: .prettyPrinted) { try? d.write(to: folder.appendingPathComponent(file)) }
+            }
+            ApplyJobs.run("apply", folder); pushJobs(); watchJobs()
+        case "merge", "discard":
+            // merge is only sent after the person answered "Are you sure?" in the page
+            guard let id = body["id"] as? String, let folder = ApplyJobs.folder(id) else { return }
+            ApplyJobs.run(type, folder); watchJobs()
+        case "jobs": pushJobs(); watchJobs()
+        case "open":
+            guard let id = body["id"] as? String, let folder = ApplyJobs.folder(id),
+                  let job = ApplyJobs.list().first(where: { $0["id"] as? String == id }), let path = job["open"] as? String else { return }
+            let target = URL(fileURLWithPath: path).standardizedFileURL
+            if target.path.hasPrefix(folder.standardizedFileURL.path) { NSWorkspace.shared.open(target) } else { toast("That build is no longer there") }
+        case "log":
+            guard let id = body["id"] as? String, let folder = ApplyJobs.folder(id) else { return }
+            NSWorkspace.shared.open(folder.appendingPathComponent("log.txt"))
         default: break
+        }
+    }
+
+    var jobTimer: Timer?
+    func pushJobs() {
+        guard let json = try? JSONSerialization.data(withJSONObject: ApplyJobs.list()), let s = String(data: json, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.kobuiJobs && window.kobuiJobs(\(s))")
+    }
+    /// while any job is working or merging, send the page fresh status every 2 seconds
+    func watchJobs() {
+        guard jobTimer == nil else { return }
+        jobTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
+            guard let self else { return }
+            self.pushJobs()
+            if !ApplyJobs.list().contains(where: { ["working", "merging"].contains($0["state"] as? String ?? "") }) { t.invalidate(); self.jobTimer = nil }
         }
     }
 

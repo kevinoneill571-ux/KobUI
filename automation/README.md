@@ -37,3 +37,12 @@ Pushes made while signed out are queued in `~/Library/Application Support/KobUI-
 **Turn it off:** `./automation/install.sh --off`
 
 Earlier versions used a global git `pre-push` hook, then a scan of local folders. The hook missed pushes made from Codex's sandbox, and macOS blocks background jobs from reading `~/Documents`, where Codex works, so the watcher now asks GitHub instead.
+
+## Apply to app
+
+`kobui-apply.sh` is the other job in this folder. The KobUI Mac app starts it when you press **Write the code** in a map's Apply to app panel.
+Each experiment gets a folder in `~/Library/Application Support/KobUI/apply/<id>/` (`job.json`, `status.json`, `result.json`, `log.txt`); renders of the test sounds go to `~/Library/Application Support/KobUI/renders/<id>/`.
+
+- `apply`: finds the app's checkout in `~/Claude Apps` by its GitHub remote, makes a separate git worktree on a new `kob/…` branch, and runs a headless Claude there to write, build, test, render and commit. Claude can't push, merge or use `gh`. If the build is OK, the script pushes the branch and opens a pull request (pull request mode) or keeps it local (straight-to-main mode).
+- `merge`: sent only after you answer **Are you sure?** in the page. It merges the pull request, or fast-forwards main to the branch (rebasing first if needed), updates your own checkout if it's clean and on main, runs the app's install command, and removes the worktree.
+- `discard`: removes the worktree and branch, and closes the pull request.

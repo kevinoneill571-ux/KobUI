@@ -149,6 +149,30 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .ls-lab{font-size:13px;color:var(--mute)}
 .ls-file{font-size:13px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ls-sum{margin:0;font-size:14px;color:var(--ink);max-width:980px;line-height:1.45}
+.apply{width:min(520px,100%);grid-template-rows:auto minmax(0,1fr)}
+.ap-body{overflow:auto;padding:14px 16px 20px;display:grid;gap:12px;align-content:start}
+.ap-body h3{font:700 17px "Barlow Condensed",sans-serif;margin:6px 0 0}
+.ap-ch{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4}
+.ap-ch i{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:var(--c)}
+.ap-none{color:var(--mute);font-size:14px;border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px}
+.ap-body textarea{font:500 15px Barlow,sans-serif;color:var(--ink);background:var(--bench);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:76px;resize:vertical;width:100%}
+.ap-opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;font-size:14px;line-height:1.35}
+.ap-opt:has(input:checked){border-color:#7fd4ff;background:color-mix(in srgb,#7fd4ff 8%,transparent)}
+.ap-opt small{color:var(--mute);font-size:13px}
+.ap-err{color:#ff8a7a;font-size:13px;margin:-4px 0 0}
+.ap-job{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bench);display:grid;gap:8px}
+.ap-job.ready{border-color:#52b56e}.ap-job.failed{border-color:#e0574a}
+.ap-job .top{display:flex;gap:8px;align-items:baseline}.ap-job .top b{flex:1;font-size:15px}.ap-job .top small{color:var(--mute);font-size:12px;white-space:nowrap}
+.ap-steps{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.ap-steps .done{color:var(--ink)}.ap-steps .now{color:#7fd4ff}
+.ap-steps span::before{content:"○ ";}.ap-steps .done::before{content:"✓ ";color:#52b56e}.ap-steps .now::before{content:"● "}
+.ap-job p{margin:0;font-size:14px}.ap-job .mute{color:var(--mute);font-size:13px}
+.ap-acts{display:flex;gap:6px;flex-wrap:wrap}
+.ap-acts a{color:#7fd4ff;font-size:14px;align-self:center}
+.confirm{position:fixed;inset:0;z-index:90;background:#000a;display:grid;place-items:center;padding:16px}
+.confirm[hidden]{display:none}
+.cf-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;max-width:440px;display:grid;gap:10px;box-shadow:0 20px 50px #000c}
+.cf-box h2{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0}.cf-box p{margin:0;font-size:15px;line-height:1.45}
 @media(max-width:700px){
   .cur-name{display:none}
   .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38vh) minmax(0,1fr)}
@@ -180,7 +204,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
   </div>
   <section class="mapview" id="mapview" hidden aria-labelledby="mv-name">
     <div class="mv-hd"><h2 id="mv-name"></h2><span class="mv-what" id="mv-what"></span>
-      <div class="acts"><button id="mv-live" class="pri">Open as live patch</button><button id="mv-back">Back to bench</button></div>
+      <div class="acts"><button id="mv-apply">Apply to app</button><button id="mv-live" class="pri">Open as live patch</button><button id="mv-back">Back to bench</button></div>
       <div class="mv-leg"><span><i></i>audio</span><span><i class="c"></i>control or data</span><span><i class="g"></i>not in KobUI yet</span><span id="mv-count"></span><span>Read left to right, in the order you use the app. Hover a part to trace its cables.</span></div>
     </div>
     <div class="mv-body" id="mv-body"><div class="mv-canvas" id="mv-canvas"></div></div>
@@ -195,7 +219,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
       </div>
       <div class="ls-row">
         <span class="ls-lab">Hear it as</span>
-        <kernel-segmented id="ls-ab" options="The app now|Your experiment|Real build (soon)" value="1"></kernel-segmented>
+        <kernel-segmented id="ls-ab" options="The app now|Your experiment|Real build" value="1"></kernel-segmented>
         <kernel-meter id="ls-meter" orientation="horizontal" min="-60" max="6" value="-60" style="--length:180px"></kernel-meter>
         <button id="ls-reset">Reset to the app</button>
       </div>
@@ -206,6 +230,15 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 </div>
 <div class="menu" id="menu" hidden><button id="m-inv" aria-pressed="false">Invert</button><button id="m-del">Remove cable</button></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="scrim" id="ap-scrim" hidden></div>
+<section class="sheet apply" id="ap" role="dialog" aria-modal="true" aria-labelledby="ap-title" hidden>
+  <div class="sh-hd"><h2 id="ap-title">Apply to app</h2><button id="ap-close" aria-label="Close">×</button></div>
+  <div class="ap-body" id="ap-body"></div>
+</section>
+<div class="confirm" id="ap-confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="ap-c-title">
+  <div class="cf-box"><h2 id="ap-c-title">Are you sure?</h2><p id="ap-c-text"></p>
+    <div class="row2"><button class="pri" id="ap-c-yes">Yes, merge into main</button><button id="ap-c-no">Not yet</button></div></div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
   <div class="sh-hd"><h2 id="sh-title">Patches</h2><button id="sh-close" aria-label="Close patches">×</button></div>
@@ -1237,7 +1270,7 @@ $('mv-live').addEventListener('click', () => {
   m.stages.forEach((st, i) => {
     let y = y0, w = 0;
     m.nodes.filter(n => n[0] === i && n[3] && T[n[3]]).forEach(([, id, name, t, html]) => {
-      const mod = addMod({ type: t, name, src: m.name, html: html || T[t].html }, x, y);
+      const mod = addMod({ type: t, name, src: m.name, app: m.key, mid: id, html: html || T[t].html }, x, y);
       ids[id] = mod.id; y += mod.el.offsetHeight + 28; w = Math.max(w, mod.el.offsetWidth);
     });
     if (w) x += w + 90;
@@ -1447,6 +1480,20 @@ function listenStop() {
   const p = $('ls-play'); if (p) p.on = false;
   if ($('ls-meter')) $('ls-meter').value = -60;
 }
+/* Real build: the test sound as rendered through the branch's actual plugin by Apply to app */
+async function realStart(shelfSrc) {
+  try { shelfSrc.disconnect?.(); } catch {}
+  const m = curMap, rb = realBuild(m.key), pick = +$('ls-shelf').value;
+  if (!rb || pick >= SHELF.length) { toast(rb ? 'The real build has renders of the four test sounds only' : 'No real build yet'); $('ls-play').on = false; return; }
+  let buf;
+  try { buf = await AC.decodeAudioData(await (await fetch(`renders/${encodeURIComponent(rb.id)}/${SHELF[pick][0]}.wav`)).arrayBuffer()); }
+  catch { toast('That test sound has no render from the real build'); $('ls-play').on = false; return; }
+  const src = AC.createBufferSource(), an = AC.createAnalyser(), g = AC.createGain(); an.fftSize = 4096;
+  src.buffer = buf; src.loop = $('ls-loop').on; src.connect(g).connect(master); g.connect(an);
+  src.onended = () => { if (L.src === src) listenStop(); };
+  Object.assign(L, { on: true, src, bus: g, a: null, b: null, gA: AC.createGain(), gB: AC.createGain(), anA: an, anB: an, hist: [] });
+  src.start(); $('ls-play').on = true; L.timer = setInterval(listenTick, 120); listenSummary();
+}
 async function listenStart() {
   const m = curMap; if (!m?.audio) return;
   listenStop();
@@ -1468,6 +1515,7 @@ async function listenStart() {
     toast(pick === SHELF.length + 1 ? 'The microphone is not available here' : 'Could not load that test sound');
     $('ls-play').on = false; return;
   }
+  if (L.ab === 2) return realStart(src);
   const bus = AC.createGain(); src.connect(bus);
   const a = buildChain(m.audio.chain, bus), b = buildChain(m.audio.chain, bus);
   a.update(defV()); b.update(liveV);
@@ -1481,8 +1529,9 @@ async function listenStart() {
   L.timer = setInterval(listenTick, 120);
 }
 function listenAB(v) {
-  L.ab = v;
+  const wasReal = L.ab === 2; L.ab = v;
   if (!L.on) return;
+  if (wasReal || v === 2) { listenStart(); return; }   /* the real build plays its own render, so restart */
   const t = AC.currentTime;
   L.gA.gain.setTargetAtTime(v === 0 ? 1 : 0, t, .015); L.gB.gain.setTargetAtTime(v === 1 ? 1 : 0, t, .015);
 }
@@ -1500,6 +1549,8 @@ function listenSummary() {
   const m = curMap; if (!m?.audio) return;
   const ch = changes(), el = $('ls-sum');
   let txt;
+  const rb = L.ab === 2 && realBuild(m.key);
+  if (rb) { el.textContent = `Playing the real build: ${rb.title || 'your change'}. ${rb.summary || ''} This is the actual ${m.name} code from Apply to app, rendered at its default settings${rb.state === 'merged' ? ' (now merged)' : ', not merged yet'}.`; return; }
   if (!ch.length) txt = 'Your experiment matches the app now. Turn something on the map above and switch between the two to hear what it does.';
   else {
     txt = 'You changed: ' + ch.slice(0, 6).join(', ') + (ch.length > 6 ? `, and ${ch.length - 6} more` : '') + '.';
@@ -1515,13 +1566,13 @@ function listenSummary() {
   if (m.audio.skip?.length) txt += ` The preview leaves out ${m.audio.skip.join(', ')}.`;
   el.textContent = txt;
 }
-function listenChanged() { if (L.on) L.b.update(liveV); if (curMap) mapTweaks[curMap.key] = snapVals(curMap); listenSummary(); }
+function listenChanged() { if (L.on && L.b) L.b.update(liveV); if (curMap) mapTweaks[curMap.key] = snapVals(curMap); listenSummary(); }
 ['input', 'change'].forEach(ev => $('mv-canvas').addEventListener(ev, () => curMap && listenChanged()));
 $('mv-canvas').addEventListener('press', e => { pressed.add(e.target); listenChanged(); });
 $('mv-canvas').addEventListener('release', e => { pressed.delete(e.target); listenChanged(); });
 $('ls-play').addEventListener('change', e => { if (e.detail.on) listenStart(); else listenStop(); });
 $('ls-shelf').addEventListener('change', () => { if (+$('ls-shelf').value === SHELF.length && !L.fileBuf) { $('ls-file').click(); return; } if (L.on) listenStart(); });
-$('ls-ab').addEventListener('change', e => { const v = +$('ls-ab').value; if (v === 2) { $('ls-ab').value = L.ab; toast('Real build comes with Apply to app: once Claude has built your change, you will hear the real plugin here'); return; } listenAB(v); });
+$('ls-ab').addEventListener('change', e => { const v = +$('ls-ab').value; if (v === 2 && !realBuild(curMap?.key)) { $('ls-ab').value = L.ab; toast('No real build yet. Use Apply to app: once Claude has built your change, you can hear the real plugin here'); return; } listenAB(v); });
 $('ls-loop').addEventListener('change', e => { if (L.src && 'loop' in L.src) L.src.loop = e.detail.on; });
 $('ls-reset').addEventListener('click', () => { if (!curMap) return; applyVals(mapDefaults[curMap.key]); delete mapTweaks[curMap.key]; listenChanged(); toast('Back to the app now'); });
 $('ls-file').addEventListener('change', async e => {
@@ -1539,6 +1590,116 @@ function listenOpen(m) {
   $('ls-ab').value = L.ab = 1;
   listenSummary();
 }
+/* ================= apply to app: the experiment becomes real code (Mac app only) =================
+   The page collects what changed and the person's notes; the Mac app hands them to automation/kobui-apply.sh,
+   where a headless Claude writes, builds and tests it on a new branch. Nothing reaches main until the person
+   answers "Are you sure?" here. */
+const NATIVE = window.webkit?.messageHandlers?.kobui;
+let JOBS = [];
+const STEPS = { apply: ['Finding the app on this Mac', 'Claude is reading the app and your changes', 'Writing the code on a new branch', 'Building and testing it', 'Sending it to GitHub'],
+                merge: ['Merging into main', 'Updating your copy on this Mac', 'Rebuilding and installing'] };
+/* what's different from the app: settings on the map, plus parts and cables changed in its live patch on the bench */
+function experiment(m) {
+  const out = changes().map(t => ({ c: '#e5c049', t: 'Setting: ' + t }));
+  const mine = [...mods.values()].filter(x => x.item.app === m.key);
+  if (mine.length) {
+    const have = new Set(mine.map(x => x.item.mid)), byId = new Map(mine.map(x => [x.id, x]));
+    const nameOf = id => { const x = mods.get(id); return x ? (x.item.app === m.key ? x.item.name : `${x.item.name} (new)`) : '?'; };
+    m.nodes.filter(n => n[3] && n[3] !== 'io' && T[n[3]] && !have.has(n[1])).forEach(n => out.push({ c: '#e0574a', t: `Removed: ${n[2]}` }));
+    const added = new Set();
+    cables.forEach(c => {
+      const a = mods.get(c.from), b = mods.get(c.to); if (!a || !b) return;
+      const ia = a.item.app === m.key, ib = b.item.app === m.key;
+      if (!ia && !ib) return;
+      [a, b].forEach(x => { if (x.item.app !== m.key && !added.has(x.id)) { added.add(x.id); out.push({ c: '#52b56e', t: `Added: ${x.item.name}${x.item.src ? ` (from ${x.item.src})` : ''}` }); } });
+      const known = ia && ib && m.links.some(([p, q]) => p === a.item.mid && q === b.item.mid);
+      if (!known) out.push({ c: '#7fd4ff', t: `New ${c.kind === 'audio' ? 'audio' : 'control'} cable: ${nameOf(c.from)} ${c.fp} → ${nameOf(c.to)} ${c.tp}` });
+    });
+  }
+  return out;
+}
+const slugOf = t => (t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'experiment');
+function apOpen() { if (!curMap) return; renderApply(); $('ap-scrim').hidden = false; $('ap').hidden = false; NATIVE?.postMessage({ type: 'jobs' }); }
+function apClose() { $('ap-scrim').hidden = true; $('ap').hidden = true; }
+function jobCard(j) {
+  const mode = j.state === 'merging' || j.state === 'merged' ? 'merge' : 'apply', steps = STEPS[mode], at = j.state === 'merged' ? 9 : j.state === 'ready' && mode === 'apply' ? 9 : +j.step || 0;
+  const when = new Date(j.created || Date.now()).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const label = { working: 'Working', ready: 'Ready to try', failed: 'Stopped', merging: 'Merging', merged: 'Merged', discarded: 'Thrown away' }[j.state] || j.state;
+  const live = ['working', 'merging'].includes(j.state);
+  return `<div class="ap-job ${j.state}" data-id="${esc(j.id)}">
+    <div class="top"><b>${esc(j.title || (j.request || '').split('\n')[0].replace(/^- /, '') || 'Experiment')}</b><small>${label} · ${when}</small></div>
+    ${live || j.state === 'ready' || j.state === 'merged' ? `<div class="ap-steps">${steps.map((t, i) => `<span class="${i < at ? 'done' : i === at && live ? 'now' : ''}">${t}${i === 2 && mode === 'apply' && j.branch ? ` (${esc(j.branch)})` : ''}</span>`).join('')}</div>` : ''}
+    ${j.summary ? `<p>${esc(j.summary)}</p>` : ''}
+    ${j.state === 'failed' ? `<p class="mute">${esc(j.error || 'It stopped.')}</p>` : ''}
+    ${j.notes && j.state !== 'failed' ? `<p class="mute">${esc(j.notes)}</p>` : ''}
+    ${j.tests ? `<p class="mute">Tests: ${esc(j.tests)}</p>` : ''}
+    ${j.merge_note ? `<p class="mute">${esc(j.merge_note)}</p>` : ''}
+    <div class="ap-acts">
+      ${j.renders?.length && ['ready', 'merged'].includes(j.state) ? `<button data-act="hear">Hear the real build</button>` : ''}
+      ${j.open && j.state === 'ready' ? `<button data-act="open">Open the built app</button>` : ''}
+      ${j.state === 'ready' ? `<button class="pri" data-act="merge">Merge into main…</button><button data-act="discard">Throw it away</button>` : ''}
+      ${j.state === 'failed' ? `<button data-act="discard">Clear</button>` : ''}
+      ${j.pr ? `<a href="${esc(j.pr)}" target="_blank" rel="noopener">See the pull request</a>` : ''}
+      <button data-act="log">Show log</button>
+    </div></div>`;
+}
+function renderApply() {
+  const m = curMap; if (!m || $('ap').hidden && !$('ap-body').childElementCount && false) return;
+  $('ap-title').textContent = `Apply to ${m.name}`;
+  const ch = experiment(m), jobs = JOBS.filter(j => j.key === m.key && j.state !== 'discarded').reverse();
+  $('ap-body').innerHTML = `
+    <h3>What you changed</h3>
+    ${ch.length ? ch.map(x => `<div class="ap-ch" style="--c:${x.c}"><i></i><span>${esc(x.t)}</span></div>`).join('') : `<p class="ap-none">No changes on the map or its live patch yet. You can still describe a change below.</p>`}
+    <label for="ap-notes" class="ls-lab">Anything else, in your own words</label>
+    <textarea id="ap-notes" placeholder="Make the drive warmer, like tape, and put it after the formant"></textarea>
+    <p class="ap-err" id="ap-err" hidden></p>
+    <label class="ap-opt"><input type="radio" name="ap-mode" value="pr" checked><span><b>New branch and pull request</b><br><small>Recommended. You can read the code on GitHub, try the build, then merge.</small></span></label>
+    <label class="ap-opt"><input type="radio" name="ap-mode" value="main"><span><b>Straight to main when you say so</b><br><small>No pull request. The change waits on a branch on this Mac until you merge it.</small></span></label>
+    ${NATIVE ? `<button class="pri" id="ap-go">Write the code</button>
+      <p class="mute ls-lab">Claude writes the code on a new branch, builds it and runs its tests. Nothing reaches main until you merge it and answer "Are you sure?". This can take a few minutes to an hour.</p>`
+      : `<p class="ap-none">Apply to app works in the KobUI Mac app, which can run Claude and git on your Mac. Open KobUI from Applications to send this change.</p>`}
+    ${jobs.length ? `<h3>Your changes to ${esc(m.name)}</h3>${jobs.map(jobCard).join('')}` : ''}`;
+  const notes = $('ap-notes'); notes.value = apNotes[m.key] || ''; notes.addEventListener('input', () => { apNotes[m.key] = notes.value; $('ap-err').hidden = true; });
+  $('ap-go')?.addEventListener('click', () => {
+    const txt = notes.value.trim();
+    if (!ch.length && !txt) { $('ap-err').textContent = 'Change something on the map, or describe the change, first.'; $('ap-err').hidden = false; return; }
+    const mode = $('ap-body').querySelector('input[name=ap-mode]:checked').value;
+    const request = ch.map(x => '- ' + x.t).join('\n') || '- (no map changes; see their words)';
+    NATIVE.postMessage({ type: 'apply', job: { name: m.name, key: m.key, repo: m.repo, mode, request, notes: txt || '(none)', slug: slugOf((ch[0]?.t.replace(/^\w+: /, '') || txt).slice(0, 60)) } });
+    apNotes[m.key] = ''; toast(`Claude is on it: ${m.name} on a new branch`);
+  });
+}
+const apNotes = {};
+let pendingMerge = null;
+$('ap-body').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.closest('.ap-job').dataset.id, j = JOBS.find(x => x.id === id); if (!j) return;
+  const act = b.dataset.act;
+  if (act === 'merge') {
+    pendingMerge = j;
+    $('ap-c-text').textContent = `This merges “${j.title || 'your change'}” into ${j.name}'s main branch on GitHub${j.pr ? ' (it closes the pull request as merged)' : ''}, then rebuilds and reinstalls ${j.name} on this Mac, so the next time you open it the change is in. It is not easy to undo.`;
+    $('ap-confirm').hidden = false; $('ap-c-no').focus();
+  } else if (act === 'discard') { NATIVE?.postMessage({ type: 'discard', id }); toast('Thrown away'); }
+  else if (act === 'hear') { apClose(); $('ls-ab').value = 2; listenAB(2); if (!L.on) listenStart(); }
+  else NATIVE?.postMessage({ type: act, id });
+});
+$('ap-c-no').addEventListener('click', () => { pendingMerge = null; $('ap-confirm').hidden = true; });
+$('ap-c-yes').addEventListener('click', () => {
+  if (pendingMerge) { NATIVE?.postMessage({ type: 'merge', id: pendingMerge.id }); toast(`Merging into ${pendingMerge.name}'s main`); }
+  pendingMerge = null; $('ap-confirm').hidden = true;
+});
+$('ap-confirm').addEventListener('keydown', e => { if (e.key === 'Escape') $('ap-c-no').click(); });
+$('mv-apply').addEventListener('click', apOpen);
+$('ap-close').addEventListener('click', apClose); $('ap-scrim').addEventListener('click', apClose);
+window.kobuiJobs = list => {
+  const before = JSON.stringify(JOBS); JOBS = Array.isArray(list) ? list : [];
+  if (before === JSON.stringify(JOBS)) return;
+  if (curMap && !$('ap').hidden) { const keep = $('ap-notes')?.value; renderApply(); if (keep !== undefined) $('ap-notes').value = keep; }
+  if (curMap) listenSummary();
+};
+NATIVE?.postMessage({ type: 'jobs' });
+/* the newest finished build of this map that has renders of the test sounds */
+const realBuild = key => [...JOBS].reverse().find(j => j.key === key && ['ready', 'merged'].includes(j.state) && j.renders?.length);
 function select(id) {
   selMod = id;
   document.querySelectorAll('.mod').forEach(m => m.classList.toggle('sel', +m.dataset.id === id));
@@ -1575,7 +1736,7 @@ document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contai
 
 /* ================= save, undo ================= */
 const serial = () => JSON.stringify({
-  mods: [...mods.values()].map(m => ({ id: m.id, type: m.item.type, name: m.item.name, src: m.item.src || '', html: m.item.html, x: m.el.offsetLeft, y: m.el.offsetTop, vals: getVals(m) })),
+  mods: [...mods.values()].map(m => ({ id: m.id, type: m.item.type, name: m.item.name, src: m.item.src || '', ...(m.item.app ? { app: m.item.app, mid: m.item.mid } : {}), html: m.item.html, x: m.el.offsetLeft, y: m.el.offsetTop, vals: getVals(m) })),
   cables: cables.map(({ from, fp, to, tp, inv, kind }) => ({ from, fp, to, tp, inv, kind }))
 });
 function load(json) {
@@ -1583,7 +1744,7 @@ function load(json) {
   cables = []; selMod = null;
   let d; try { d = JSON.parse(json); } catch { d = null; }
   if (d && Array.isArray(d.mods)) {
-    d.mods.forEach(r => { if (T[r.type] && typeof r.html === 'string') addMod({ type: r.type, name: String(r.name || T[r.type].name), src: String(r.src || ''), html: r.html }, +r.x || 0, +r.y || 0, { id: +r.id, vals: r.vals }); });
+    d.mods.forEach(r => { if (T[r.type] && typeof r.html === 'string') addMod({ type: r.type, name: String(r.name || T[r.type].name), src: String(r.src || ''), ...(r.app ? { app: String(r.app), mid: String(r.mid || '') } : {}), html: r.html }, +r.x || 0, +r.y || 0, { id: +r.id, vals: r.vals }); });
     cables = (d.cables || []).filter(c => mods.has(c.from) && mods.has(c.to)).map(c => ({ from: c.from, fp: String(c.fp), to: c.to, tp: String(c.tp), inv: !!c.inv, ...(c.kind === 'audio' ? { kind: 'audio' } : {}) }));
     route();
   }
