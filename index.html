@@ -134,14 +134,14 @@ leds.value  = -gainReduction();</code></pre>
   </ul>
 </div></section>
 </main>
-<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane and ruler, video trim filmstrip, entire-file trim, timecode In/Out fields, Auto-Cut shot list) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
+<footer class="band"><div class="wrap">Sources: Slice Lab (data field, dial, segmented, mode tabs, pills, sample box, pads, waveform, part chip, step strip, bar pager) · SSL channel strip (knobs, fader, LED ladder, I/O meter, attenuation bar) · CrystalShift (stepped selector knob, kagome lattice) · Drum practice tracker (tempo track) · TTSU-Dashboard (map hotspots) · handoff-desk (searchable list) · yadlos-wokshop (clip lane and ruler, video trim filmstrip, entire-file trim, timecode In/Out fields, Auto-Cut shot list) · openflowfm/widgets, MIT (XY pad, momentary button, shared gestures). Sample values on this page are demo data.</div></footer>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-shotlist.js"></script>
+<script src="components/kernel-chip.js"></script><script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-shotlist.js"></script><script src="components/kernel-lattice.js"></script>
 <script>
 {
 const padKeys = 'AWSEDFTGYHUJKOLP';
@@ -232,6 +232,8 @@ const parts = [
   h:`<kernel-meter class="anim" label="L"></kernel-meter><kernel-meter class="anim" label="R"></kernel-meter><kernel-meter class="anim" orientation="horizontal" label="Mono" style="--length:150px"></kernel-meter>`},
  {t:'kernel-leds',c:'show',from:'SSL strip · Clarion',d:'LED ladder with any steps and colours: gain reduction, a level bar, or with direction="dot" a balance stack where only the nearest LED lights (Clarion\'s 822 Hi Contour − 0 +).',
   h:`<kernel-leds class="anim-gr" label="Comp" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds><kernel-leds class="anim-gr" label="Gate" steps="-4,-10,-20,-30,-40" colors="#52b56e"></kernel-leds><kernel-leds class="anim-dot" label="Hi contour" direction="dot" steps="1,0,-1" colors="#45c46a,#e8a33a,#e0453c"></kernel-leds>`},
+ {t:'kernel-lattice',c:'show',from:'CrystalShift',d:'A quantum spin liquid you can watch, from CrystalShift\'s Herbertsmithite crystal: twelve copper sites on a kagome lattice, tiled like the real crystal. Neighbours pair into singlets (green) that keep re-pairing. Set energy above gap and pairs break into spinons that hop around; carrying one round a vison (shaded hexagon) flips it magenta. Click a site to break its pair. Sends input when the pairing changes and change on each braid.',
+  h:`<kernel-lattice class="anim-lattice" running label="Herbertsmithite" style="--width:100%;--height:170px"></kernel-lattice>`},
  {t:'kernel-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
   h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
  {t:'kernel-steps',c:'show',from:'Slice Lab',d:'A strip of steps showing which ones have a hit, grouped in fours, with an optional playhead. Slice Lab\'s Patterns page shows each pattern this way. With movable, drag a lit step onto another to move its notes (the second strip).',
@@ -403,6 +405,7 @@ function idle() {
   tt += still ? .004 : .02;
   document.querySelectorAll('.anim').forEach((m, i) => m.value = -18 + 14 * Math.sin(tt * 2 + i) * Math.abs(Math.sin(tt * 5.3 + i * 2)));
   document.querySelectorAll('.anim-gr').forEach((m, i) => m.value = -Math.abs(Math.sin(tt * 1.3 + i)) * (i ? 36 : 18));
+  document.querySelectorAll('.anim-lattice').forEach(l => l.energy = 0.5 + 0.5 * Math.sin(tt * 0.35)); // energy swells over and under the gap
   document.querySelectorAll('.anim-dot').forEach(m => m.value = Math.sin(tt * 0.9) * 1.4);
   document.querySelectorAll('.anim-att').forEach(m => m.value = 20 + 18 * Math.sin(tt * 1.7));
   document.querySelectorAll('.anim-steps').forEach(m => { const p = Math.floor(tt * 4) % 16; if (m.position !== p) m.position = p; });

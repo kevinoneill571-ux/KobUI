@@ -1,6 +1,6 @@
 # Kernels
 
-Twenty-seven standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Thirty standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -34,6 +34,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
 | kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO) | input, change |
+| kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair (display + click; CrystalShift's Herbertsmithite spin liquid) | input, change |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step | input, change (movable) |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
