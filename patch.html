@@ -736,18 +736,23 @@ const PRESETS = [
     { id: 'padbank', type: 'padbank', name: 'Edit / Tracks typing pads', x: 0, y: 2680, html: T.padbank.html },
     { id: 'drumkit', type: 'seg', name: 'Drum kit', x: 360, y: 2510, html: S(drumKits.join('|')) },
     { id: 'drumsteps', type: 'steps', name: 'Programmed drum steps', x: 0, y: 3000, html: `<kernel-steps steps="${drumPatternSteps}" style="--cell:12px"></kernel-steps>` },
-    // Bass page LFO (Synth and FX views share it)
-    { id: 'lfoscreen', type: 'lfoscope', name: 'Bass LFO screen', x: 0, y: 3400, html: '<kernel-lfo running rate="2" label="LFO" style="--width:240px;--height:80px"></kernel-lfo>' },
-    { id: 'lfomap', type: 'toggle', name: 'LFO Map', x: 280, y: 3400, html: '<kernel-toggle>Map</kernel-toggle>' },
-    { id: 'lfosync', type: 'toggle', name: 'LFO Sync', x: 380, y: 3400, html: '<kernel-toggle on>Sync</kernel-toggle>' },
-    { id: 'lforetrig', type: 'toggle', name: 'LFO Retrig', x: 480, y: 3400, html: '<kernel-toggle>Retrig</kernel-toggle>' },
-    { id: 'lfoshape', type: 'stepknob', name: 'LFO Shape', x: 0, y: 3540, html: K('Shape', 0, 6, 0, 'options="Sine|Triangle|Saw up|Saw down|Square|Random|Wander"', '#38d6e0') },
-    { id: 'lforate', type: 'stepknob', name: 'LFO Rate (synced)', x: 120, y: 3540, html: K('Rate', 0, 16, 11, 'options="8 bars|4 bars|2 bars|1 bar|1/2D|1/2|1/2T|1/4D|1/4|1/4T|1/8D|1/8|1/8T|1/16D|1/16|1/16T|1/32"', '#38d6e0') },
-    { id: 'lfodepth', type: 'knob', name: 'LFO Depth', x: 240, y: 3540, html: K('Depth', 0, 100, 100, 'step="1" unit="%"', '#38d6e0') },
-    { id: 'lfophase', type: 'knob', name: 'LFO Phase', x: 360, y: 3540, html: K('Phase', 0, 360, 0, 'step="1" unit="°"', '#38d6e0') },
-    { id: 'lfofade', type: 'knob', name: 'LFO Fade in', x: 480, y: 3540, html: K('Fade in', 0, 4000, 0, 'step="1" unit=" ms"', '#38d6e0') },
-    { id: 'lfoamount', type: 'knob', name: 'LFO amount (LP cutoff)', x: 600, y: 3540, html: K('LP cutoff', -100, 100, 50, 'home="0" step="1" unit="%"', '#38d6e0') },
-    { id: 'lfocutoff', type: 'modknob', name: 'LP cutoff (moved by the LFO)', x: 720, y: 3540, html: K('LP cutoff', 20, 20000, 1200, 'step="1" unit=" Hz" mod="0.25"') },
+    // Bass page LFOs: LFO 1 above LFO 2, beside both the Synth and FX views
+    ...[0, 1].flatMap(n => {
+      const y = 3400 + n * 300, pre = n ? 'lfo2' : 'lfo', name = `LFO ${n + 1}`, col = n ? '#b48cff' : '#38d6e0';
+      return [
+        { id: pre + 'screen', type: 'lfoscope', name: `Bass ${name} screen`, x: 0, y, html: `<kernel-lfo running rate="${n ? 0.5 : 2}" label="${name}" style="--width:240px;--height:80px;--kernel-lfo:${col}"></kernel-lfo>` },
+        { id: pre + 'sync', type: 'toggle', name: `${name} Sync`, x: 280, y, html: '<kernel-toggle on>Sync</kernel-toggle>' },
+        { id: pre + 'retrig', type: 'toggle', name: `${name} Retrig`, x: 380, y, html: '<kernel-toggle>Retrig</kernel-toggle>' },
+        { id: pre + 'map', type: 'toggle', name: `${name} Map`, x: 480, y, html: '<kernel-toggle>Map</kernel-toggle>' },
+        { id: pre + 'rate', type: 'stepknob', name: `${name} Rate (synced)`, x: 0, y: y + 140, html: K('Rate', 0, 16, n ? 3 : 11, 'options="8 bars|4 bars|2 bars|1 bar|1/2D|1/2|1/2T|1/4D|1/4|1/4T|1/8D|1/8|1/8T|1/16D|1/16|1/16T|1/32"', col) },
+        { id: pre + 'depth', type: 'knob', name: `${name} Depth`, x: 120, y: y + 140, html: K('Depth', 0, 100, 100, 'step="1" unit="%"', col) },
+        { id: pre + 'phase', type: 'knob', name: `${name} Phase`, x: 240, y: y + 140, html: K('Phase', 0, 360, 0, 'step="1" unit="°"', col) },
+        { id: pre + 'fade', type: 'knob', name: `${name} Fade`, x: 360, y: y + 140, html: K('Fade', 0, 4000, 0, 'step="1" unit=" ms"', col) },
+        { id: pre + 'amount', type: 'knob', name: `${name} amount (${n ? 'Reso' : 'LP cutoff'})`, x: 480, y: y + 140, html: K(n ? 'Reso' : 'LP cutoff', -100, 100, 50, 'home="0" step="1" unit="%"', col) },
+      ];
+    }),
+    { id: 'lfocutoff', type: 'modknob', name: 'LP cutoff (moved by LFO 1)', x: 620, y: 3540, html: K('LP cutoff', 20, 20000, 1200, 'step="1" unit=" Hz" mod="0.25"') },
+    { id: 'lforeso', type: 'modknob', name: 'Reso (moved by LFO 2)', x: 620, y: 3840, html: K('Reso', 0, 100, 20, 'step="1" unit="%" mod="0.25" style="--kernel-mod:#b48cff"') },
     ...decayPorts.map((port, i) => {
       const kit = drumKits[Math.floor(i / 2)], hat = i % 2 ? 'Closed Hat' : 'Open Hat';
       return { id: port, type: 'knob', name: `${kit} ${hat}`, x: 320 + (i % 2) * 220, y: 2990 + Math.floor(i / 2) * 170,
@@ -757,7 +762,8 @@ const PRESETS = [
     ['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value'],
     ['mainpages', 'pick', 'transport', 'page'], ['drumkit', 'pick', 'transport', 'kit'],
     ...decayPorts.map(port => [port, 'value', 'transport', port]),
-    ['lfoscreen', 'wave', 'lfocutoff', 'mod'], ['lfodepth', 'value', 'lfoscreen', 'depth']
+    ['lfoscreen', 'wave', 'lfocutoff', 'mod'], ['lfodepth', 'value', 'lfoscreen', 'depth'],
+    ['lfo2screen', 'wave', 'lforeso', 'mod'], ['lfo2depth', 'value', 'lfo2screen', 'depth']
   ] },
 
   { key: 'ssl', name: 'SSL channel strip', short: 'SSL', note: 'GritStrip console channel', parts: [

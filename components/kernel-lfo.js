@@ -1,7 +1,7 @@
 /* <kernel-lfo> — LFO screen: one cycle of the shape, with a dot that runs along it. Standalone: no imports, no globals.
    Attributes: shape (sine|triangle|saw-up|saw-down|square|random|wander) rate (Hz, default 1) depth (0..1, default 1)
                phase (degrees, start offset) running (it moves; without it the dot holds still) label
-     Click the screen to pick a shape from a menu.
+     Click the screen to pick a shape from a menu, or scroll on it to step through the shapes.
    Events:   input {value, phase} every frame while running (value -1..1 after depth) · change {shape} when a shape is picked
    Methods:  restart() puts the cycle back to its start (a retriggered note)
    Styling:  --kernel-lfo (curve) --kernel-screen --kernel-outline --kernel-dim --kernel-text --kernel-menu --kernel-highlight, --width --height
@@ -50,6 +50,12 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}`;
       const box = this.$('.box');
       box.addEventListener('click', () => this._menu(this.$('ul').hidden));
       box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this._menu(true); } if (e.key === 'Escape') this._menu(false); });
+      box.addEventListener('wheel', e => {
+        e.preventDefault();
+        const n = SHAPES.length, next = (this._shapeIndex + (e.deltaY > 0 ? 1 : -1) + n) % n;
+        this.shape = SHAPES[next];
+        this.dispatchEvent(new CustomEvent('change', { detail: { shape: this.shape }, bubbles: true, composed: true }));
+      }, { passive: false });
       box.addEventListener('blur', () => setTimeout(() => { if (!s.activeElement) this._menu(false); }, 120));
       this.$('ul').addEventListener('pointerdown', e => {
         const li = e.target.closest('li'); if (!li) return;
