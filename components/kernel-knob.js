@@ -7,9 +7,12 @@
      editable = click the readout to type a value; Enter sets it, Esc cancels. A k suffix means ×1000
                ("1.2k", "1.2 kHz"). From Red-Shift's typed pitch and cutoff readouts.
      ticks    = "16" draws a scale of 17 marks round the dial, every 4th longer, home's mark brightest (Red-Shift).
+     mod      = how far a modulator (an LFO) moves it, as a share of the range each way (0..1): draws a thin
+               ring outside the dial over that reach. mod-pos (-1..1) puts a dot where the modulator has it now.
+               The knob's own value doesn't change (Slice Lab Bass LFO).
    Events:   input  {value[, option]} while turning · change {value[, option]} on release
    Gestures: drag up/down (Shift = fine) · wheel · arrow keys · double-click = default
-   Styling:  --kernel-accent --kernel-track --kernel-face --kernel-outline --kernel-pointer --kernel-text --kernel-dim, --size */
+   Styling:  --kernel-mod (modulation ring) --kernel-accent --kernel-track --kernel-face --kernel-outline --kernel-pointer --kernel-text --kernel-dim, --size */
 (() => {
   const TAG = 'kernel-knob';
   if (customElements.get(TAG)) return;
@@ -21,7 +24,7 @@ svg:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e8a33d)}
 .track{stroke:var(--kernel-track,#2a2e35)}.fill{stroke:var(--kernel-accent,#e8a33d)}
 .face{fill:var(--kernel-face,#23272d);stroke:var(--kernel-outline,#444a53)}
 svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
-.ptr{stroke:var(--kernel-pointer,#fff)}.tick{stroke:var(--kernel-dim,#8e959e)}
+.ptr{stroke:var(--kernel-pointer,#fff)}.mod{stroke:var(--kernel-mod,#38d6e0);opacity:.6}.modpos{fill:var(--kernel-mod,#38d6e0)}.tick{stroke:var(--kernel-dim,#8e959e)}
 .steps circle{fill:var(--kernel-dim,#8e959e);opacity:.55}.steps circle.on{opacity:1;fill:var(--kernel-accent,#e8a33d)}
 .lab{color:var(--kernel-dim,#8e959e);font-size:11px;text-transform:uppercase}
 .val{font-variant-numeric:tabular-nums}
@@ -38,14 +41,14 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
   };
 
   class KernelKnob extends HTMLElement {
-    static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'options', 'ticks'];
+    static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'options', 'ticks', 'mod', 'mod-pos'];
     constructor() {
       super();
       this._v = 0; this.format = null;
       const s = this.attachShadow({ mode: 'open' });
       s.innerHTML = `<style>${css}</style><svg viewBox="0 0 100 100" tabindex="0" role="slider" part="dial">
 <path class="track" fill="none" stroke-width="7" stroke-linecap="round"/><path class="fill" fill="none" stroke-width="7" stroke-linecap="round"/>
-<g class="scale"></g><line class="tick" stroke-width="2.5" x1="50" y1="0" x2="50" y2="7" visibility="hidden"/><g class="steps"></g>
+<path class="mod" fill="none" stroke-width="3" stroke-linecap="round"/><circle class="modpos" r="4" visibility="hidden"/><g class="scale"></g><line class="tick" stroke-width="2.5" x1="50" y1="0" x2="50" y2="7" visibility="hidden"/><g class="steps"></g>
 <circle class="face" cx="50" cy="50" r="33" stroke-width="1.5"/><line class="ptr" x1="50" y1="50" stroke-width="5" stroke-linecap="round"/></svg>
 <span class="lab" part="label"></span><span class="val" part="value"></span><input class="ed" part="editor" hidden>`;
       this.$ = sel => s.querySelector(sel);
@@ -184,6 +187,13 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
           return l;
         }));
       }
+      const reach = Math.min(1, Math.max(0, this._n('mod', 0))), mp = this.$('.modpos');
+      if (reach > 0) {
+        const p = this._pos(this._v), at = q => Math.min(1, Math.max(0, q)) * 2 * SWEEP - SWEEP;
+        this.$('.mod').setAttribute('d', arc(at(p - reach), at(p + reach), 53));
+        const [mx, my] = pt(at(p + reach * Math.min(1, Math.max(-1, this._n('mod-pos', 0)))), 53);
+        mp.setAttribute('cx', mx); mp.setAttribute('cy', my); mp.setAttribute('visibility', 'visible');
+      } else { this.$('.mod').setAttribute('d', ''); mp.setAttribute('visibility', 'hidden'); }
       const [x, y] = pt(a, 26);
       this.$('.ptr').setAttribute('x2', x); this.$('.ptr').setAttribute('y2', y);
       const lab = this.getAttribute('label') || '';

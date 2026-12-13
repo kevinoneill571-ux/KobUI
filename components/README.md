@@ -13,7 +13,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 | Kernel | Does one thing | Events |
 |---|---|---|
-| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift) | input, change |
+| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift); `mod` / `mod-pos` draw a modulator's reach and position as a ring (Slice Lab Bass LFO) | input, change |
 | kernel-fader | linear value, vertical/horizontal | input, change |
 | kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices`; `wheel-needs-click` makes the wheel work only after a click (Slice Lab Number of Slices); `timecode` makes a click-to-type H:MM:SS time entry with compact digits, Enter to apply and Esc to discard (from yadlos-wokshop Studio In/Out) | input, change |
 | kernel-xypad | two values 0..1 on a plane | input, change |
@@ -32,6 +32,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
+| kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO) | input, change |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
 | kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step | input, change (movable) |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |

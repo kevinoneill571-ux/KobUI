@@ -161,7 +161,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
-<script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-leds.js"></script>
+<script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
@@ -262,6 +262,15 @@ const T = {
             listen: ['input', 'change'], ins: ['x', 'y'], outs: ['x', 'y'],
             read: el => ({ x: el.x, y: el.y }), fromEvent: (el, e) => ({ x: e.detail.x, y: e.detail.y }),
             write: (el, p, n) => { el[p] = n; return { [p]: el[p] }; } },
+  // Slice Lab's Bass LFO: a screen that runs on its own and sends its wave; a knob that shows what an LFO does to it
+  lfoscope: { name: 'LFO screen', g: 'basic', html: '<kernel-lfo running rate="1" style="--width:200px;--height:70px"></kernel-lfo>',
+            listen: ['input', 'change'], ins: ['rate', 'depth'], outs: ['wave'],
+            read: el => ({ wave: .5 + .5 * el.value }), fromEvent: el => ({ wave: .5 + .5 * el.value }),
+            write: (el, p, n) => { if (p === 'rate') el.rate = (.05 + n * 8).toFixed(3); else el.depth = n.toFixed(3); return { wave: .5 + .5 * el.value }; } },
+  modknob: { name: 'Modulated knob', g: 'basic', html: '<kernel-knob label="LP cutoff" min="20" max="20000" value="1200" step="1" unit=" Hz" mod="0.25"></kernel-knob>',
+            listen: ['input', 'change'], ins: ['value', 'mod'], outs: ['value'],
+            read: el => ({ value: norm(el) }), fromEvent: el => ({ value: norm(el) }),
+            write: (el, p, n) => { if (p === 'mod') el.setAttribute('mod-pos', (n * 2 - 1).toFixed(3)); else el.value = el.min + n * (el.max - el.min); return { value: norm(el) }; } },
   toggle: { name: 'Toggle', g: 'basic', html: '<kernel-toggle>Toggle</kernel-toggle>',
             listen: ['change'], ins: ['on'], outs: ['on'],
             read: el => ({ on: el.on ? 1 : 0 }), fromEvent: el => ({ on: el.on ? 1 : 0 }),
@@ -727,6 +736,18 @@ const PRESETS = [
     { id: 'padbank', type: 'padbank', name: 'Edit / Tracks typing pads', x: 0, y: 2680, html: T.padbank.html },
     { id: 'drumkit', type: 'seg', name: 'Drum kit', x: 360, y: 2510, html: S(drumKits.join('|')) },
     { id: 'drumsteps', type: 'steps', name: 'Programmed drum steps', x: 0, y: 3000, html: `<kernel-steps steps="${drumPatternSteps}" style="--cell:12px"></kernel-steps>` },
+    // Bass page LFO (Synth and FX views share it)
+    { id: 'lfoscreen', type: 'lfoscope', name: 'Bass LFO screen', x: 0, y: 3400, html: '<kernel-lfo running rate="2" label="LFO" style="--width:240px;--height:80px"></kernel-lfo>' },
+    { id: 'lfomap', type: 'toggle', name: 'LFO Map', x: 280, y: 3400, html: '<kernel-toggle>Map</kernel-toggle>' },
+    { id: 'lfosync', type: 'toggle', name: 'LFO Sync', x: 380, y: 3400, html: '<kernel-toggle on>Sync</kernel-toggle>' },
+    { id: 'lforetrig', type: 'toggle', name: 'LFO Retrig', x: 480, y: 3400, html: '<kernel-toggle>Retrig</kernel-toggle>' },
+    { id: 'lfoshape', type: 'stepknob', name: 'LFO Shape', x: 0, y: 3540, html: K('Shape', 0, 6, 0, 'options="Sine|Triangle|Saw up|Saw down|Square|Random|Wander"', '#38d6e0') },
+    { id: 'lforate', type: 'stepknob', name: 'LFO Rate (synced)', x: 120, y: 3540, html: K('Rate', 0, 16, 11, 'options="8 bars|4 bars|2 bars|1 bar|1/2D|1/2|1/2T|1/4D|1/4|1/4T|1/8D|1/8|1/8T|1/16D|1/16|1/16T|1/32"', '#38d6e0') },
+    { id: 'lfodepth', type: 'knob', name: 'LFO Depth', x: 240, y: 3540, html: K('Depth', 0, 100, 100, 'step="1" unit="%"', '#38d6e0') },
+    { id: 'lfophase', type: 'knob', name: 'LFO Phase', x: 360, y: 3540, html: K('Phase', 0, 360, 0, 'step="1" unit="°"', '#38d6e0') },
+    { id: 'lfofade', type: 'knob', name: 'LFO Fade in', x: 480, y: 3540, html: K('Fade in', 0, 4000, 0, 'step="1" unit=" ms"', '#38d6e0') },
+    { id: 'lfoamount', type: 'knob', name: 'LFO amount (LP cutoff)', x: 600, y: 3540, html: K('LP cutoff', -100, 100, 50, 'home="0" step="1" unit="%"', '#38d6e0') },
+    { id: 'lfocutoff', type: 'modknob', name: 'LP cutoff (moved by the LFO)', x: 720, y: 3540, html: K('LP cutoff', 20, 20000, 1200, 'step="1" unit=" Hz" mod="0.25"') },
     ...decayPorts.map((port, i) => {
       const kit = drumKits[Math.floor(i / 2)], hat = i % 2 ? 'Closed Hat' : 'Open Hat';
       return { id: port, type: 'knob', name: `${kit} ${hat}`, x: 320 + (i % 2) * 220, y: 2990 + Math.floor(i / 2) * 170,
@@ -735,7 +756,8 @@ const PRESETS = [
   ], cables: [
     ['start', 'value', 'wave', 'position'], ['tempo', 'value', 'bpm', 'value'],
     ['mainpages', 'pick', 'transport', 'page'], ['drumkit', 'pick', 'transport', 'kit'],
-    ...decayPorts.map(port => [port, 'value', 'transport', port])
+    ...decayPorts.map(port => [port, 'value', 'transport', port]),
+    ['lfoscreen', 'wave', 'lfocutoff', 'mod'], ['lfodepth', 'value', 'lfoscreen', 'depth']
   ] },
 
   { key: 'ssl', name: 'SSL channel strip', short: 'SSL', note: 'GritStrip console channel', parts: [
