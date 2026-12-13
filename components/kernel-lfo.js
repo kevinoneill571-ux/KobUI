@@ -3,6 +3,10 @@
                phase (degrees, start offset) running (it moves; without it the dot holds still) label
      Click the screen to pick a shape from a menu, or scroll on it to step through the shapes.
    Events:   input {value, phase} every frame while running (value -1..1 after depth) · change {shape} when a shape is picked
+   Map:      add map for a MAP button under the screen (from CrystalShift's LFOs). Press it and every element on the page
+             matching map-targets (default "[data-map]") lights up; click one to make it the target, or press Esc / click
+             anywhere else to cancel. × clears the target. target holds the picked element's data-map (or label / id).
+             Sends change {target} when the target is picked or cleared.
    Methods:  restart() puts the cycle back to its start (a retriggered note)
    Styling:  --kernel-lfo (curve) --kernel-screen --kernel-outline --kernel-dim --kernel-text --kernel-menu --kernel-highlight, --width --height
    From Slice Lab's Bass page LFO. */
@@ -22,7 +26,19 @@ svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)
 .lab{position:absolute;top:4px;left:8px;color:var(--kernel-dim,#8e959e);text-transform:uppercase}
 ul{position:absolute;z-index:10;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;border-radius:4px;background:var(--kernel-menu,#24272c);border:1px solid var(--kernel-outline,#444a53);box-shadow:0 8px 20px #0009;min-width:120px}
 li{padding:6px 8px;border-radius:3px;font-size:13px;cursor:pointer}
-li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}`;
+li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
+.map{display:none;align-items:center;gap:6px;margin-top:6px}
+:host([map]) .map{display:flex}
+.map button{font:600 11px/1 inherit;font-family:inherit;border-radius:4px;cursor:pointer;border:1px solid var(--kernel-outline,#33373e);background:var(--kernel-screen,#1c1e22);color:var(--kernel-lfo,#38d6e0)}
+.mapbtn{padding:6px 12px;letter-spacing:.06em}.mapbtn[aria-pressed=true]{background:var(--kernel-lfo,#38d6e0);color:#000}
+.tname{flex:1;color:var(--kernel-dim,#8e959e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clear{padding:3px 6px;color:var(--kernel-dim,#8e959e)!important}
+.veil{position:fixed;inset:0;z-index:2147483000;cursor:default}
+.veil i{position:fixed;border:1px solid var(--kernel-lfo,#38d6e0);border-radius:5px;background:transparent;cursor:pointer;box-shadow:0 0 0 9999px transparent}
+.veil i:hover{border-width:2px;background:color-mix(in srgb,var(--kernel-lfo,#38d6e0) 18%,transparent)}
+.veil i.on{border-style:dashed}
+.veil .dim{position:fixed;inset:0;background:#000a;pointer-events:none}
+.veil b{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:#111317f2;border:1px solid var(--kernel-lfo,#38d6e0);color:var(--kernel-lfo,#38d6e0);font:600 12px/1 var(--kernel-font,system-ui,sans-serif);pointer-events:none}`;
 
   const shapeAt = (i, t) => {
     t -= Math.floor(t);
@@ -38,14 +54,15 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}`;
   };
 
   class KernelLfo extends HTMLElement {
-    static observedAttributes = ['shape', 'rate', 'depth', 'phase', 'running', 'label'];
+    static observedAttributes = ['shape', 'rate', 'depth', 'phase', 'running', 'label', 'target'];
     constructor() {
       super();
       this._cycle = 0; this._ph = 0; this._v = 0; this._from = 0; this._to = Math.random() * 2 - 1; this._last = 0; this._raf = 0;
       const s = this.attachShadow({ mode: 'open' });
       s.innerHTML = `<style>${css}</style><div class="box" tabindex="0" role="button" part="screen"><span class="lab" part="label"></span><span class="name" part="shape"></span>
 <svg viewBox="0 0 100 100" preserveAspectRatio="none"><line class="axis" x1="0" y1="50" x2="100" y2="50" vector-effect="non-scaling-stroke"/><path class="curve"/></svg>
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="dotlayer"><ellipse class="dot" rx="2.2" ry="5"/></svg></div><ul role="listbox" hidden></ul>`;
+<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="dotlayer"><ellipse class="dot" rx="2.2" ry="5"/></svg></div><ul role="listbox" hidden></ul>
+<div class="map" part="map"><button class="mapbtn" aria-pressed="false" title="Press, then click the control to modulate">MAP</button><span class="tname"></span><button class="clear" title="Clear the target" aria-label="Clear target">×</button></div>`;
       this.$ = sel => s.querySelector(sel);
       const box = this.$('.box');
       box.addEventListener('click', () => this._menu(this.$('ul').hidden));
@@ -57,6 +74,8 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}`;
         this.dispatchEvent(new CustomEvent('change', { detail: { shape: this.shape }, bubbles: true, composed: true }));
       }, { passive: false });
       box.addEventListener('blur', () => setTimeout(() => { if (!s.activeElement) this._menu(false); }, 120));
+      this.$('.mapbtn').addEventListener('click', () => this._veil ? this._unmap() : this._arm());
+      this.$('.clear').addEventListener('click', () => this._pick(''));
       this.$('ul').addEventListener('pointerdown', e => {
         const li = e.target.closest('li'); if (!li) return;
         e.preventDefault(); this.shape = SHAPES[+li.dataset.i]; this._menu(false); box.focus();
@@ -74,11 +93,46 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}`;
     get value() { return this._v; }
     get position() { return this._ph; }
     restart() { this._cycle = 0; this._last = 1; this._step(0); }
+    get target() { return this.getAttribute('target') || ''; }
+    set target(v) { v ? this.setAttribute('target', v) : this.removeAttribute('target'); }
+    // Map mode: a veil over the page with a lit box over every mappable element.
+    _arm() {
+      const sel = this.getAttribute('map-targets') || '[data-map]';
+      const els = [...document.querySelectorAll(sel)].filter(el => el !== this && el.getClientRects().length);
+      const v = document.createElement('div'); v.className = 'veil'; v.setAttribute('part', 'veil');
+      v.innerHTML = '<div class="dim"></div>';
+      els.forEach(el => {
+        const r = el.getBoundingClientRect(), name = el.dataset.map || el.getAttribute('label') || el.id || el.tagName.toLowerCase();
+        const box = document.createElement('i'); box.title = name;
+        Object.assign(box.style, { left: r.left - 3 + 'px', top: r.top - 3 + 'px', width: r.width + 6 + 'px', height: r.height + 6 + 'px' });
+        box.classList.toggle('on', name === this.target);
+        box.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); this._pick(name); });
+        v.append(box);
+      });
+      // cut holes in the dim layer over each target
+      v.querySelector('.dim').style.clipPath = `path(evenodd, '${['M0 0H' + innerWidth + 'V' + innerHeight + 'H0Z', ...els.map(el => { const r = el.getBoundingClientRect(); return `M${r.left - 3} ${r.top - 3}h${r.width + 6}v${r.height + 6}h${-r.width - 6}Z`; })].join(' ')}')`;
+      const b = document.createElement('b'); b.textContent = `${this.getAttribute('label') || 'LFO'}: click a control to modulate (Esc cancels)`; v.append(b);
+      v.addEventListener('pointerdown', () => this._unmap());
+      this._esc = e => { if (e.key === 'Escape') this._unmap(); };
+      document.addEventListener('keydown', this._esc);
+      this.shadowRoot.append(v); this._veil = v;
+      this.$('.mapbtn').setAttribute('aria-pressed', 'true'); this.$('.mapbtn').textContent = 'MAPPING';
+    }
+    _unmap() {
+      if (!this._veil) return;
+      this._veil.remove(); this._veil = null;
+      document.removeEventListener('keydown', this._esc);
+      this.$('.mapbtn').setAttribute('aria-pressed', 'false'); this.$('.mapbtn').textContent = 'MAP';
+    }
+    _pick(name) {
+      this._unmap(); this.target = name;
+      this.dispatchEvent(new CustomEvent('change', { detail: { target: name }, bubbles: true, composed: true }));
+    }
     connectedCallback() { this._draw(); this._step(0); this._run(); }
-    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; }
+    disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; this._unmap(); }
     attributeChangedCallback(name) {
       if (name === 'running') this._run();
-      if (name === 'shape' || name === 'label') this._draw();
+      if (name === 'shape' || name === 'label' || name === 'target') this._draw();
       if (name !== 'running') this._step(0);
     }
     _run() {
@@ -110,6 +164,8 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}`;
       this.$('.curve').setAttribute('d', d);
       this.$('.name').textContent = NAMES[i] + ' ▾';
       this.$('.lab').textContent = this.getAttribute('label') || '';
+      this.$('.tname').textContent = this.target || 'OFF';
+      this.$('.clear').hidden = !this.target;
       this.$('.box').setAttribute('aria-label', (this.getAttribute('label') || 'LFO') + ': ' + NAMES[i]);
     }
     _menu(open) {
