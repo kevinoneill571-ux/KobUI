@@ -28,6 +28,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
 | kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
+| kernel-shotlist | cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance) | change |
 | kernel-scrubber | media player bar: Play/Pause, scrub slider and `mm:ss / mm:ss` readout; the host plays the media and keeps `position` in step (yadlos-wokshop's Studio, merged-clip and result previews) | input, change, play, pause |
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
@@ -105,6 +106,11 @@ Each slider is an attribute: `saturation` 0..200 (100 = as shot), `contrast`, `t
 -2..2 EV and `hue` -180..180°, all 0 when neutral. `.value` gets or sets all six as an object, `.neutral` is true when nothing
 is changed and `reset()` puts them back. Moving a slider sends `input` (and `change` on release) with `detail.name`,
 `detail.value` and `detail.values`; Reset color sends `change` with `detail.name` = `reset`. The kernel draws no picture.
+
+**Shot list** (from yadlos-wokshop's Auto-Cut Performance):
+`<kernel-shotlist angles="A|B|C" length="30" shots="0:A|4.8:B|10.25:C"></kernel-shotlist>`. Each shot is
+`start:angle`, and it runs to the next shot's start (the last one to `length`). Picking another camera sends `change`
+with `detail.index`, `detail.angle` and `detail.shots` (`[{start, angle}]`); set `.shots` to load a new cut.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.

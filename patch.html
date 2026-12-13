@@ -164,7 +164,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-leds.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -326,6 +326,16 @@ const T = {
             read: el => cgNorm(el.value),
             fromEvent: (el, e) => { const all = cgNorm(el.value), p = Object.keys(CG).find(k => CG[k][0] === e.detail.name); return p ? { [p]: all[p] } : all; },
             write: (el, p, n) => { const [k, lo, hi] = CG[p]; el.setAttribute(k, Math.round((lo + n * (hi - lo)) * 10) / 10); return { [p]: n }; } },
+  // yadlos-wokshop's Auto-Cut Performance: a camera pick for each shot of a rough cut
+  shotlist: { name: 'Shot list', g: 'basic', html: '<kernel-shotlist angles="A|B|C" length="20" shots="0:A|5:B|10.4:C|15:A" style="--width:220px"></kernel-shotlist>',
+            listen: ['change'], ins: ['angle'], outs: ['angle'],
+            // angle 0 = first camera, up to 1 = last; out follows the shot just changed, in sets the first shot
+            read: el => ({ angle: Math.max(0, el.angles.indexOf(el.shots[0]?.angle)) / Math.max(1, el.angles.length - 1) }),
+            fromEvent: (el, e) => ({ angle: Math.max(0, el.angles.indexOf(e.detail.angle)) / Math.max(1, el.angles.length - 1) }),
+            write: (el, p, n) => {
+              const k = el.angles.length - 1, list = el.shots; if (!list.length) return {};
+              list[0].angle = el.angles[Math.round(n * k)]; el.shots = list; return { angle: Math.round(n * k) / Math.max(1, k) };
+            } },
   scrubber: { name: 'Player bar', g: 'basic', html: '<kernel-scrubber label="preview" duration="30" position="0" style="--width:280px"></kernel-scrubber>',
             listen: ['input', 'change', 'play', 'pause'], ins: ['pos', 'play'], outs: ['pos', 'playing'],
             // pos 0..1 across the duration; play gate >= 0.5 plays. The bench stands in for the media:
