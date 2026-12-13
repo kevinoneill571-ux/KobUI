@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KobUI Patch Bench</title>
-<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. App maps in the sidebar show each of the apps and plugins as a diagram of its kernels in the order they are used, with the cables between them. Like a modular synth patch bay or a node editor.">
+<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. App maps in the sidebar show each of the apps and plugins as a diagram of its kernels in the order they are used, with the cables between them, and a Listen panel plays test sounds through each plugin map to compare the app as it is with your changes. Like a modular synth patch bay or a node editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -115,7 +115,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .appbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;text-align:left;background:none;border-color:transparent;font-weight:600}
 .appbtn small{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px}
 .appbtn.on{background:var(--bench);border-color:var(--red)}
-.mapview{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--bench)}
+.mapview{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:var(--bench)}
 .mapview[hidden],.stage[hidden]{display:none}
 .mv-hd{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 .mv-hd h2{font:700 24px/1 "Barlow Condensed",sans-serif;margin:0}
@@ -142,6 +142,13 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .mv-canvas.hov .mv-link{opacity:.18}.mv-canvas.hov .mv-link.hl{opacity:1}
 .mv-link{transition:opacity .15s}
 .mv-lab{font:500 11px Barlow,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bench);stroke-width:5px;stroke-linejoin:round}
+.listen{border-top:1px solid var(--line);background:var(--panel);padding:10px 16px 12px;display:grid;gap:8px}
+.listen[hidden]{display:none}
+.ls-row{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.ls-hd{font:700 20px/1 "Barlow Condensed",sans-serif;margin-right:4px}
+.ls-lab{font-size:13px;color:var(--mute)}
+.ls-file{font-size:13px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-sum{margin:0;font-size:14px;color:var(--ink);max-width:980px;line-height:1.45}
 @media(max-width:700px){
   .cur-name{display:none}
   .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38vh) minmax(0,1fr)}
@@ -177,6 +184,24 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
       <div class="mv-leg"><span><i></i>audio</span><span><i class="c"></i>control or data</span><span><i class="g"></i>not in KobUI yet</span><span id="mv-count"></span><span>Read left to right, in the order you use the app. Hover a part to trace its cables.</span></div>
     </div>
     <div class="mv-body" id="mv-body"><div class="mv-canvas" id="mv-canvas"></div></div>
+    <section class="listen" id="listen" hidden aria-label="Listen">
+      <div class="ls-row">
+        <b class="ls-hd">Listen</b>
+        <kernel-toggle id="ls-play" tone="solid" style="--kernel-accent:#52b56e">▶ Play</kernel-toggle>
+        <kernel-toggle id="ls-loop" tone="outline" on style="--kernel-accent:#7fd4ff">Loop</kernel-toggle>
+        <span class="ls-lab">Test sound</span>
+        <kernel-segmented id="ls-shelf" options="Drum and bass loop|Sustained chord|Spoken voice|Full mix|Your own file…|Mic or interface" value="0"></kernel-segmented>
+        <span class="ls-file" id="ls-filename"></span>
+      </div>
+      <div class="ls-row">
+        <span class="ls-lab">Hear it as</span>
+        <kernel-segmented id="ls-ab" options="The app now|Your experiment|Real build (soon)" value="1"></kernel-segmented>
+        <kernel-meter id="ls-meter" orientation="horizontal" min="-60" max="6" value="-60" style="--length:180px"></kernel-meter>
+        <button id="ls-reset">Reset to the app</button>
+      </div>
+      <p class="ls-sum" id="ls-sum" aria-live="polite"></p>
+      <input type="file" id="ls-file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac" hidden>
+    </section>
   </section>
 </div>
 <div class="menu" id="menu" hidden><button id="m-inv" aria-pressed="false">Invert</button><button id="m-del">Remove cable</button></div>
@@ -220,6 +245,9 @@ document.addEventListener('pointerdown', () => { if (AC.state === 'suspended') A
 document.addEventListener('keydown', () => { if (AC.state === 'suspended') AC.resume(); }, true);
 const noiseBuf = (() => { const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
 const dbGain = db => Math.pow(10, db / 20);
+/* the test sounds in samples/ (made by samples/make-samples.py), shared by the Listen panel and the Test sound module */
+const SHELF = [['beat', 'Drum and bass loop'], ['chord', 'Sustained chord'], ['voice', 'Spoken voice'], ['mix', 'Full mix']];
+const shelfBufs = {};
 function levelOf(an) { an.getFloatTimeDomainData(scratch); let pk = 0; for (let i = 0; i < an.fftSize; i++) pk = Math.max(pk, Math.abs(scratch[i])); return clamp01((20 * Math.log10(pk || 1e-6) + 48) / 48); }
 const sink = AC.createGain(); sink.gain.value = 0; sink.connect(AC.destination);   /* keeps level taps running silently */
 function tap(m) { m.an = AC.createAnalyser(); m.an.fftSize = 512; m.an.connect(sink); }
@@ -625,6 +653,31 @@ const T = {
               m.apply();
             },
             tick: m => send(m, { level: levelOf(m.an) }) },
+  // the Listen panel's test sounds as a bench source: pick one (or drop your own), Play; wire its square socket into effects
+  testsound:{ name: 'Test sound', g: 'sound', composite: true, aouts: ['audio'], ins: ['play'], outs: ['level'],
+            html: '<kernel-segmented class="pick" options="Beat|Chord|Voice|Mix|Your file" value="0"></kernel-segmented><kernel-dropzone class="file" placeholder="Or drop your own sound" style="width:100%"></kernel-dropzone><kernel-toggle class="play" tone="solid" style="--kernel-accent:#52b56e">▶ Play</kernel-toggle><kernel-toggle class="loop" tone="outline" on style="--kernel-accent:#7fd4ff">Loop</kernel-toggle>',
+            setup: m => {
+              voiceOut(m); m.part.parentElement.style.width = '330px';
+              const pick = q(m, '.pick'), play = q(m, '.play');
+              m.go = async () => {
+                try { m.src?.stop(); } catch {} m.src = null;
+                if (!play.on) return;
+                if (AC.state === 'suspended') await AC.resume();
+                const i = +pick.value, buf = i === 4 ? m.file : await shelfBuf(SHELF[i][0]).catch(() => null);
+                if (!buf || !play.on) { if (!buf) { play.on = false; toast(i === 4 ? 'Drop a sound file on the module first' : 'Could not load that test sound'); } return; }
+                const s = AC.createBufferSource(); s.buffer = buf; s.loop = q(m, '.loop').on; s.connect(m.g); s.start();
+                s.onended = () => { if (m.src === s) { m.src = null; play.on = false; } };
+                m.src = s;
+              };
+              play.addEventListener('change', m.go); pick.addEventListener('change', () => play.on && m.go());
+              q(m, '.loop').addEventListener('change', e => { if (m.src) m.src.loop = e.detail.on; });
+              q(m, '.file').addEventListener('file', async e => {
+                try { m.file = await AC.decodeAudioData(await e.detail.file.arrayBuffer()); pick.value = 4; play.on = true; m.go(); }
+                catch { q(m, '.file').setAttribute('name', 'Could not read that file'); }
+              });
+            },
+            write: (el, p, n, m) => { if (p === 'play') { const on = n > .5; if (on !== q(m, '.play').on) { q(m, '.play').on = on; m.go(); } } },
+            tick: m => send(m, { level: levelOf(m.an) }) },
   sampler:{ name: 'Sampler', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'start', 'rate'], outs: ['position', 'level'],
             html: '<kernel-dropzone class="file" placeholder="Built-in drum loop · drop your own" style="width:100%"></kernel-dropzone><kernel-waveform class="wave" position="0" style="width:100%;--height:64px"></kernel-waveform><kernel-knob class="rate" label="Rate" min="25" max="200" home="100" value="100" step="1" unit="%" style="--kernel-accent:#63e463"></kernel-knob><kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
             setup: m => {
@@ -911,7 +964,7 @@ $('tray').innerHTML =
   `<details><summary>Basic kernels</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
 
 /* ================= modules ================= */
-const PORT_COL = { value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
+const PORT_COL = { play: '#63e463', value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
 const AUD_COL = '#7fd4ff';
 const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
 const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;
@@ -1131,9 +1184,11 @@ function openMap(key) {
     }).join('')}</div>`).join('') + '<svg aria-hidden="true"></svg>';
   $('stage').hidden = true; $('mapview').hidden = false;
   $('mv-body').scrollTo(0, 0);
+  listenOpen(m);
   requestAnimationFrame(() => requestAnimationFrame(drawMap)); setTimeout(drawMap, 120);  /* again once the kernels have settled their size */
 }
 function closeMap() {
+  listenStop();
   curMap = null; $('mapview').hidden = true; $('stage').hidden = false;
   document.querySelectorAll('.appbtn.on').forEach(b => b.classList.remove('on'));
   requestAnimationFrame(draw);
@@ -1201,6 +1256,289 @@ $('mv-live').addEventListener('click', () => {
   save();
   toast(`${m.name} is on the bench: ${Object.keys(ids).length} kernels, ${wired} cables`);
 });
+/* ================= listen: hear an app map as you change it =================
+   Two copies of the app's sound chain run side by side from the same test sound:
+   A = the app now (the map's own settings), B = your experiment (the map as you've set it).
+   Both are approximations built from Web Audio parts; each map lists what the preview leaves out. */
+async function shelfBuf(key) {
+  if (!shelfBufs[key]) shelfBufs[key] = fetch(`samples/${key}.wav`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b));
+  return shelfBufs[key];
+}
+const SPN = (fn, ch = 1) => { const n = AC.createScriptProcessor(2048, ch, 1); n.channelCountMode = 'explicit'; n.channelInterpretation = 'speakers'; n.onaudioprocess = e => fn(e.inputBuffer.getChannelData(0), e.outputBuffer.getChannelData(0)); return n; };
+const curveOf = (kind, k) => {
+  const n = 2048, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1) * 2 - 1, d = x * k;
+    c[i] = kind === 'tube' ? Math.tanh(d + .25) - Math.tanh(.25)
+      : kind === 'iron' ? Math.tanh(d) * .8 + Math.tanh(d * 3) * .2
+      : kind === 'fet' ? d / (1 + Math.abs(d))
+      : kind === 'diode' ? Math.max(-1, Math.min(1, d * (1 - .15 * Math.abs(d))))
+      : Math.tanh(d);
+  }
+  return c;
+};
+/* each block: { input, output, set(p) }. p.on === false makes a block pass sound through untouched. */
+const BLOCKS = {
+  gain: () => { const g = AC.createGain(); return { input: g, output: g, set: p => g.gain.setTargetAtTime(dbGain(p.db ?? 0), AC.currentTime, .02) }; },
+  pan: () => { const g = AC.createStereoPanner(); return { input: g, output: g, set: p => g.pan.setTargetAtTime(p.pan ?? 0, AC.currentTime, .02) }; },
+  ...Object.fromEntries(['hp', 'lp', 'peak', 'lowshelf', 'highshelf', 'bp'].map(kind => [kind, () => {
+    const f = AC.createBiquadFilter();
+    f.type = { hp: 'highpass', lp: 'lowpass', peak: 'peaking', lowshelf: 'lowshelf', highshelf: 'highshelf', bp: 'peaking' }[kind];
+    return { input: f, output: f, set: p => {
+      const on = p.on !== false, t = AC.currentTime;
+      const fr = kind === 'hp' ? (on ? p.freq : 5) : kind === 'lp' ? (on ? p.freq : 22000) : p.freq;
+      f.frequency.setTargetAtTime(Math.max(5, Math.min(22000, fr || 1000)), t, .02);
+      f.gain.setTargetAtTime(on ? p.gain ?? 0 : 0, t, .02);
+      f.Q.setTargetAtTime(p.q ?? (kind === 'hp' || kind === 'lp' ? .707 : 1), t, .02);
+    } };
+  }])),
+  tilt: () => {
+    const lo = AC.createBiquadFilter(), hi = AC.createBiquadFilter(); lo.type = 'lowshelf'; hi.type = 'highshelf'; lo.frequency.value = 500; hi.frequency.value = 1800; lo.connect(hi);
+    return { input: lo, output: hi, set: p => { const a = p.on === false ? 0 : p.amount ?? 0; lo.gain.setTargetAtTime(-6 * a, AC.currentTime, .02); hi.gain.setTargetAtTime(6 * a, AC.currentTime, .02); } };
+  },
+  shaper: () => {
+    const pre = AC.createGain(), ws = AC.createWaveShaper(), post = AC.createGain(); ws.oversample = '4x'; pre.connect(ws).connect(post); let key = '';
+    return { input: pre, output: post, set: p => {
+      const on = p.on !== false && (p.drive ?? 0) > 0.001, k = 1 + (p.drive ?? 0) * 14, nk = `${on}|${p.curve}|${k.toFixed(2)}`;
+      if (nk !== key) { key = nk; ws.curve = on ? curveOf(p.curve, k) : null; }
+      post.gain.setTargetAtTime(on ? dbGain(p.makeup ?? -(p.drive ?? 0) * 9) : 1, AC.currentTime, .02);
+    } };
+  },
+  comp: () => {
+    const c = AC.createDynamicsCompressor(), mk = AC.createGain(), dry = AC.createGain(), out = AC.createGain(), inp = AC.createGain();
+    inp.connect(c).connect(mk).connect(out); inp.connect(dry).connect(out);
+    return { input: inp, output: out, set: p => {
+      const on = p.on !== false, t = AC.currentTime;
+      c.threshold.setTargetAtTime(p.thresh ?? -18, t, .02); c.ratio.setTargetAtTime(Math.min(20, p.ratio ?? 4), t, .02);
+      c.attack.setTargetAtTime(p.attack ?? .01, t, .02); c.release.setTargetAtTime(p.release ?? .2, t, .02); c.knee.value = p.knee ?? 6;
+      mk.gain.setTargetAtTime(on ? dbGain(p.makeup ?? 0) : 0, t, .02); dry.gain.setTargetAtTime(on ? 0 : 1, t, .02);
+    } };
+  },
+  /* pitch: two read heads sweeping a short delay line, crossfaded (a classic delay-line shifter) */
+  pitch: () => {
+    const W = 2048, N = 8192, buf = new Float32Array(N); let w = 0, ph = 0, r = 1;
+    const rd = d => { const x = w - d, i = Math.floor(x), f = x - i, a = buf[i & (N - 1)], b = buf[(i + 1) & (N - 1)]; return a + (b - a) * f; };
+    const n = SPN((inp, out) => {
+      for (let i = 0; i < inp.length; i++) {
+        buf[w & (N - 1)] = inp[i];
+        if (r === 1) out[i] = inp[i];
+        else {
+          ph += (1 - r) / W; ph -= Math.floor(ph); const p2 = (ph + .5) % 1;
+          const s1 = Math.sin(Math.PI * ph), s2 = Math.sin(Math.PI * p2);
+          out[i] = rd(ph * W + 1) * s1 * s1 + rd(p2 * W + 1) * s2 * s2;
+        }
+        w++;
+      }
+    });
+    return { input: n, output: n, set: p => { r = p.on === false ? 1 : Math.pow(2, (p.st ?? 0) / 12); } };
+  },
+  /* frequency shift: a Hilbert pair makes the signal one-sided, then it is turned by hz */
+  fshift: () => {
+    const L = 127, C = 63, h = new Float32Array(L), N = 256, hist = new Float32Array(N); let w = 0, th = 0, hz = 0;
+    for (let i = 0; i < L; i++) { const k = i - C; h[i] = k % 2 ? 2 / (Math.PI * k) * (.42 - .5 * Math.cos(2 * Math.PI * i / (L - 1)) + .08 * Math.cos(4 * Math.PI * i / (L - 1))) : 0; }
+    const n = SPN((inp, out) => {
+      const dth = 2 * Math.PI * hz / AC.sampleRate;
+      for (let i = 0; i < inp.length; i++) {
+        hist[w & (N - 1)] = inp[i];
+        if (!hz) { out[i] = hist[(w - C) & (N - 1)]; w++; continue; }
+        let im = 0; for (let j = 1; j < L; j += 2) im += h[j] * hist[(w - j) & (N - 1)];
+        const re = hist[(w - C) & (N - 1)];
+        th += dth; if (th > Math.PI) th -= 2 * Math.PI; else if (th < -Math.PI) th += 2 * Math.PI;
+        out[i] = re * Math.cos(th) - im * Math.sin(th); w++;
+      }
+    });
+    return { input: n, output: n, set: p => { hz = p.on === false ? 0 : p.hz ?? 0; } };
+  },
+  /* tape stop: everything goes through a tape loop; pulling it slows the read head to a halt */
+  tapestop: () => {
+    const N = 1 << 20, buf = new Float32Array(N); let w = 0, r = 0, state = 'live', t = 0, latched = false, wasDown = false, P = {};
+    const rd = x => { const i = Math.floor(x), f = x - i, a = buf[i & (N - 1)], b = buf[(i + 1) & (N - 1)]; return a + (b - a) * f; };
+    const shape = q => Math.pow(q, Math.pow(2, -(P.curve ?? 0) * 1.5));
+    const n = SPN((inp, out) => {
+      const sr = AC.sampleRate;
+      for (let i = 0; i < inp.length; i++) {
+        buf[w & (N - 1)] = inp[i];
+        let y = inp[i];
+        if (state === 'stop') { t += 1 / sr; const q = Math.min(1, t / (P.stop || .5)), s = 1 - shape(q); r += s; y = rd(r) * Math.min(1, (1 - q) * 30); }
+        else if (state === 'up') { t += 1 / sr; const q = Math.min(1, t / (P.up || .5)), s = shape(q); r += s; y = rd(r) * Math.min(1, q * 30); if (q >= 1) state = 'live'; }
+        out[i] = y; w++;
+      }
+    });
+    return { input: n, output: n, set: p => {
+      P = p; const down = !!p.press;
+      if (p.hold) latched = down; else if (down && !wasDown) latched = !latched;
+      wasDown = down;
+      if (latched && state !== 'stop') { state = 'stop'; t = 0; r = w; }
+      else if (!latched && state === 'stop') { if (p.spin) { state = 'up'; t = 0; } else state = 'live'; }
+    } };
+  },
+  /* mix: blend the chain's own input (dry) back in */
+  mix: (dry) => {
+    const wet = AC.createGain(), d = AC.createGain(), out = AC.createGain(); wet.connect(out); dry.connect(d).connect(out);
+    return { input: wet, output: out, set: p => { const m = p.on === false ? 1 : p.wet ?? 1; wet.gain.setTargetAtTime(m, AC.currentTime, .02); d.gain.setTargetAtTime(1 - m, AC.currentTime, .02); } };
+  },
+  /* addlow: add a clean low-passed copy of the dry sound (a sub layer) */
+  addlow: (dry) => {
+    const pass = AC.createGain(), lp = AC.createBiquadFilter(), g = AC.createGain(), out = AC.createGain(); lp.type = 'lowpass'; pass.connect(out); dry.connect(lp).connect(g).connect(out);
+    return { input: pass, output: out, set: p => { lp.frequency.value = p.freq ?? 110; g.gain.setTargetAtTime(p.on === false ? 0 : p.amount ?? 0, AC.currentTime, .02); } };
+  },
+};
+function buildChain(spec, src) {
+  const inp = AC.createGain(); src.connect(inp);
+  let last = inp; const blocks = [];
+  for (const [kind, fn] of spec) { const b = BLOCKS[kind](inp); last.connect(b.input); last = b.output; blocks.push([b, fn]); }
+  return { inp, out: last, blocks, update: V => blocks.forEach(([b, fn]) => { try { b.set(fn(V) || {}); } catch {} }) };
+}
+/* V reads a map part's kernels: V(id, i) its i-th value, V.on(id, i) on/off (momentary buttons: held down), V.pick = index */
+const pressed = new WeakSet();
+function reader(get) {
+  const V = (id, i = 0) => +get(id, i) || 0;
+  V.on = (id, i = 0) => !!get(id, i, true);
+  V.pick = V;
+  return V;
+}
+const mapEls = id => [...($('mv-canvas').querySelector(`.node[data-n="${id}"] .nb`)?.children || [])].filter(e => e.tagName.startsWith('KERNEL-'));
+const elVal = (e, asOn) => e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? pressed.has(e) : e.on) : asOn ? +e.value > 0 : e.value;
+const liveV = reader((id, i, asOn) => { const e = mapEls(id)[i]; return e ? elVal(e, asOn) : 0; });
+const mapDefaults = {}, mapTweaks = {};
+/* only settings count: knobs, faders, fields, toggles, choices (not running screens like an LFO) */
+const SETTING = new Set(['KERNEL-KNOB', 'KERNEL-FADER', 'KERNEL-FIELD', 'KERNEL-TOGGLE', 'KERNEL-SEGMENTED']);
+const snapVals = m => Object.fromEntries(m.nodes.map(n => [n[1], mapEls(n[1]).map(e => !SETTING.has(e.tagName) ? null : e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? false : e.on) : e.value)]));
+const defV = () => reader((id, i, asOn) => { const v = mapDefaults[curMap.key]?.[id]?.[i]; return asOn && typeof v !== 'boolean' ? +v > 0 : v; });
+function applyVals(vals) {
+  for (const [id, arr] of Object.entries(vals || {})) mapEls(id).forEach((e, i) => {
+    const v = arr[i]; if (v === undefined || v === null || !SETTING.has(e.tagName)) return;
+    if (e.tagName === 'KERNEL-TOGGLE') { if (!e.hasAttribute('momentary')) e.on = !!v; } else e.value = v;
+  });
+}
+/* plain words for a changed control */
+function describe(e, v, part) {
+  const lab = e.getAttribute('label') || e.textContent.trim() || e.tagName.slice(7).toLowerCase();
+  if (e.tagName === 'KERNEL-TOGGLE') return [lab, v ? 'on' : 'off'];
+  if (e.tagName === 'KERNEL-SEGMENTED') return [part, (e.getAttribute('options') || '').split('|')[+v] ?? v];
+  const opts = e.getAttribute('options'); if (opts) return [lab, opts.split('|')[+v] ?? v];
+  const d = +(e.getAttribute('decimals') ?? (String(e.getAttribute('step') || '1').split('.')[1]?.length || 0));
+  return [lab, (+v).toFixed(Math.min(3, d)) + (e.getAttribute('unit') || '')];
+}
+function changes() {
+  const m = curMap, out = [];
+  for (const n of m.nodes) mapEls(n[1]).forEach((e, i) => {
+    if (!SETTING.has(e.tagName) || (e.tagName === 'KERNEL-TOGGLE' && e.hasAttribute('momentary'))) return;
+    const a = mapDefaults[m.key]?.[n[1]]?.[i], b = e.tagName === 'KERNEL-TOGGLE' ? e.on : e.value;
+    if (a === undefined || String(a) === String(b)) return;
+    const [lab, from] = describe(e, a, n[2]), [, to] = describe(e, b, n[2]);
+    out.push(`${lab} ${from} → ${to}`);
+  });
+  return out;
+}
+const L = { on: false, ab: 1, src: null, a: null, b: null, anA: null, anB: null, bus: null, sum: null };
+const aWeight = f => { const f2 = f * f, ra = 12194 ** 2 * f2 * f2 / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)); return ra * ra * 1.585; };
+function bands(an) {
+  const f = new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(f);
+  const hz = AC.sampleRate / 2 / f.length, e = [0, 0, 0, 0];
+  /* the overall level is A-weighted, so it follows how loud it sounds rather than how much bass energy there is */
+  f.forEach((db, i) => { const p = Math.pow(10, db / 10), fr = i * hz; e[fr < 250 ? 0 : fr < 4000 ? 1 : 2] += p; if (fr > 10) e[3] += p * aWeight(fr); });
+  return e.map(x => 10 * Math.log10(x + 1e-12));
+}
+function listenStop() {
+  try { L.src?.stop?.(); } catch {} try { L.src?.disconnect(); } catch {}
+  try { L.bus?.disconnect(); } catch {}
+  L.on = false; L.src = null; clearInterval(L.timer);
+  const p = $('ls-play'); if (p) p.on = false;
+  if ($('ls-meter')) $('ls-meter').value = -60;
+}
+async function listenStart() {
+  const m = curMap; if (!m?.audio) return;
+  listenStop();
+  if (AC.state === 'suspended') await AC.resume();
+  const pick = $('ls-shelf').value;
+  let src;
+  try {
+    if (pick === SHELF.length + 1) {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('mic');
+      L.stream ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      src = AC.createMediaStreamSource(L.stream);
+    } else {
+      const buf = pick === SHELF.length ? L.fileBuf : await shelfBuf(SHELF[pick][0]);
+      if (!buf) { $('ls-file').click(); return; }
+      src = AC.createBufferSource(); src.buffer = buf; src.loop = $('ls-loop').on;
+      src.onended = () => { if (L.src === src) listenStop(); };
+    }
+  } catch (err) {
+    toast(pick === SHELF.length + 1 ? 'The microphone is not available here' : 'Could not load that test sound');
+    $('ls-play').on = false; return;
+  }
+  const bus = AC.createGain(); src.connect(bus);
+  const a = buildChain(m.audio.chain, bus), b = buildChain(m.audio.chain, bus);
+  a.update(defV()); b.update(liveV);
+  const gA = AC.createGain(), gB = AC.createGain(), anA = AC.createAnalyser(), anB = AC.createAnalyser();
+  [anA, anB].forEach(x => { x.fftSize = 4096; x.smoothingTimeConstant = .85; });
+  a.out.connect(anA); b.out.connect(anB); a.out.connect(gA).connect(master); b.out.connect(gB).connect(master);
+  gA.gain.value = L.ab === 0 ? 1 : 0; gB.gain.value = L.ab === 1 ? 1 : 0;
+  Object.assign(L, { on: true, src, bus, a, b, gA, gB, anA, anB, hist: [] });
+  src.start?.();
+  $('ls-play').on = true;
+  L.timer = setInterval(listenTick, 120);
+}
+function listenAB(v) {
+  L.ab = v;
+  if (!L.on) return;
+  const t = AC.currentTime;
+  L.gA.gain.setTargetAtTime(v === 0 ? 1 : 0, t, .015); L.gB.gain.setTargetAtTime(v === 1 ? 1 : 0, t, .015);
+}
+function listenTick() {
+  if (!L.on) return;
+  const an = L.ab === 0 ? L.anA : L.anB, buf = new Float32Array(an.fftSize); an.getFloatTimeDomainData(buf);
+  let pk = 0; for (const x of buf) pk = Math.max(pk, Math.abs(x));
+  $('ls-meter').value = Math.max(-60, 20 * Math.log10(pk || 1e-6));
+  const A = bands(L.anA), B = bands(L.anB);
+  if (A[3] > -90) { L.hist.push(B.map((x, i) => x - A[i])); if (L.hist.length > 25) L.hist.shift(); }
+  if (++L.n % 4 === 0 || !L.n) listenSummary();
+}
+L.n = 0;
+function listenSummary() {
+  const m = curMap; if (!m?.audio) return;
+  const ch = changes(), el = $('ls-sum');
+  let txt;
+  if (!ch.length) txt = 'Your experiment matches the app now. Turn something on the map above and switch between the two to hear what it does.';
+  else {
+    txt = 'You changed: ' + ch.slice(0, 6).join(', ') + (ch.length > 6 ? `, and ${ch.length - 6} more` : '') + '.';
+    if (L.on && L.hist.length > 3) {
+      const avg = [0, 1, 2, 3].map(i => L.hist.reduce((s, h) => s + h[i], 0) / L.hist.length), lv = avg[3], words = [];
+      words.push(Math.abs(lv) < 1 ? 'about the same level' : `about ${Math.abs(lv).toFixed(0)} dB ${lv > 0 ? 'louder' : 'quieter'}`);
+      const lo = avg[0] - lv, hi = avg[2] - lv;
+      if (lo > 1.5) words.push('more low end'); else if (lo < -1.5) words.push('less low end');
+      if (hi > 1.5) words.push('brighter'); else if (hi < -1.5) words.push('darker');
+      txt += ` Compared with the app now, your experiment sounds ${words.join(', ')}.`;
+    } else if (!L.on) txt += ' Press Play to hear it.';
+  }
+  if (m.audio.skip?.length) txt += ` The preview leaves out ${m.audio.skip.join(', ')}.`;
+  el.textContent = txt;
+}
+function listenChanged() { if (L.on) L.b.update(liveV); if (curMap) mapTweaks[curMap.key] = snapVals(curMap); listenSummary(); }
+['input', 'change'].forEach(ev => $('mv-canvas').addEventListener(ev, () => curMap && listenChanged()));
+$('mv-canvas').addEventListener('press', e => { pressed.add(e.target); listenChanged(); });
+$('mv-canvas').addEventListener('release', e => { pressed.delete(e.target); listenChanged(); });
+$('ls-play').addEventListener('change', e => { if (e.detail.on) listenStart(); else listenStop(); });
+$('ls-shelf').addEventListener('change', () => { if (+$('ls-shelf').value === SHELF.length && !L.fileBuf) { $('ls-file').click(); return; } if (L.on) listenStart(); });
+$('ls-ab').addEventListener('change', e => { const v = +$('ls-ab').value; if (v === 2) { $('ls-ab').value = L.ab; toast('Real build comes with Apply to app: once Claude has built your change, you will hear the real plugin here'); return; } listenAB(v); });
+$('ls-loop').addEventListener('change', e => { if (L.src && 'loop' in L.src) L.src.loop = e.detail.on; });
+$('ls-reset').addEventListener('click', () => { if (!curMap) return; applyVals(mapDefaults[curMap.key]); delete mapTweaks[curMap.key]; listenChanged(); toast('Back to the app now'); });
+$('ls-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { L.fileBuf = await AC.decodeAudioData(await f.arrayBuffer()); $('ls-shelf').value = SHELF.length; $('ls-filename').textContent = f.name; listenStart(); }
+  catch { toast('Could not read that file'); }
+});
+/* called by openMap once the map's kernels are on screen */
+function listenOpen(m) {
+  listenStop();
+  $('listen').hidden = !m.audio;
+  if (!m.audio) return;
+  mapDefaults[m.key] ??= snapVals(m);
+  applyVals(mapTweaks[m.key]);
+  $('ls-ab').value = L.ab = 1;
+  listenSummary();
+}
 function select(id) {
   selMod = id;
   document.querySelectorAll('.mod').forEach(m => m.classList.toggle('sel', +m.dataset.id === id));

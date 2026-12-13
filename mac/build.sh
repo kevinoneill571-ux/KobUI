@@ -17,6 +17,7 @@ echo "Copying the web app…"
 cp "$ROOT/patch.html" "$ROOT/index.html" "$APP/Contents/Resources/web/"
 cp -R "$ROOT/components" "$APP/Contents/Resources/web/components"
 cp -R "$ROOT/maps" "$APP/Contents/Resources/web/maps"
+mkdir -p "$APP/Contents/Resources/web/samples" && cp "$ROOT"/samples/*.wav "$APP/Contents/Resources/web/samples/"
 
 echo "Drawing the icon…"
 ICONSET="$ROOT/build/tmp/KobUI.iconset"
@@ -43,6 +44,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>The Listen panel can play your mic or audio interface through an app map, so you can hear your changes on a live sound.</string>
   <key>NSHumanReadableCopyright</key><string>KobUI: a box of independent UI parts and a patch bench.</string>
 </dict></plist>
 PLIST

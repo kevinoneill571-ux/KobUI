@@ -9,6 +9,10 @@
          that module's own kernel. 'io' marks where sound or data comes in or goes out (no kernel).
          null marks a part of the app that has no kernel in KobUI yet: html is then a short description.
    kind  'a' audio · 'c' control or data
+   audio (plugins) the Listen panel's preview: chain = [[block, V => params]] in signal order, built from
+         Web Audio parts in patch.html (gain pan hp lp peak lowshelf highshelf tilt shaper comp pitch fshift
+         tapestop mix addlow). V(id, i) reads the i-th kernel of a part, V.on(id) on/off, V.pick(id) a choice.
+         skip lists what the preview leaves out, in plain words.
    Keep this file in step with the apps: when an app gains, loses or reorders a control, update its map. */
 (() => {
 const k = (label, min, max, value, extra = '', col = '') => `<kernel-knob label="${label}" min="${min}" max="${max}" value="${value}" ${extra}${col ? ` style="--kernel-accent:${col}"` : ''}></kernel-knob>`;
@@ -25,6 +29,11 @@ const IN = [0, 'in', 'Audio in', 'io'];
 window.KOB_MAPS = [
 /* ---------------- plugins ---------------- */
 { key: 'redshift', name: 'Red-Shift', group: 'Plugins', repo: 'Red-Shift', what: 'Pitch-shift effect for Live',
+  audio: { chain: [
+    ['pitch', V => ({ st: V('pitch') })],
+    ['hp', V => ({ on: V.on('lon'), freq: V('lc') })],
+    ['lp', V => ({ on: V.on('hon'), freq: V('hc') * 1000 })]],
+    skip: ['formant keeping'] },
   stages: ['Input', 'Pitch', 'Formant', 'Filters', 'Output'],
   nodes: [IN,
     [1, 'pitch', 'Pitch', 'typedknob', k('Pitch', -24, 24, 0, 'home="0" step="1" unit=" st" editable ticks="16"', '#ff5a6e')],
@@ -40,6 +49,19 @@ window.KOB_MAPS = [
     ['fon', 'fmt', 'c', 'turns formant keeping on'], ['pitch', 'graph', 'c'], ['fmt', 'graph', 'c'], ['lon', 'lc', 'c'], ['hon', 'hc', 'c']] },
 
 { key: 'gritstrip', name: 'SSL channel strip', group: 'Plugins', repo: 'GritStrip', what: 'GritStrip console channel strip',
+  audio: { chain: [
+    ['gain', V => ({ db: V('trim') })],
+    ['shaper', V => ({ on: V.pick('console') > 0, drive: V('drive') / 24, curve: V.pick('console') === 1 ? 'iron' : 'tube' })],
+    ['hp', V => ({ freq: V('hpf') })],
+    ['lp', V => ({ freq: V('lpf') * 1000 })],
+    ['highshelf', V => ({ freq: V('hf', 1) * 1000, gain: V('hf', 0) })],
+    ['peak', V => ({ freq: V('hmf', 1) * 1000, gain: V('hmf', 0), q: 1 })],
+    ['peak', V => ({ freq: V('lmf', 1) * 1000, gain: V('lmf', 0), q: 1 })],
+    ['lowshelf', V => ({ freq: V('lf', 1), gain: V('lf', 0) })],
+    ['comp', V => ({ on: V('comp', 1) < 0, ratio: V('comp', 0), thresh: V('comp', 1), attack: .01, release: .3 })],
+    ['pan', V => ({ pan: V('pan') })],
+    ['gain', V => ({ db: V('fader') })]],
+    skip: ['the drum gate', 'the gate'] },
   stages: ['Input', 'Console grit', 'Drum gate', 'Filters', 'EQ', 'Dynamics', 'Output'],
   nodes: [IN,
     [0, 'trim', 'Input trim', 'knob', k('Input', -20, 20, 0, 'home="0" step="0.5" unit="dB" decimals="1"')],
@@ -66,6 +88,16 @@ window.KOB_MAPS = [
     ['comp', 'compled', 'c'], ['comp', 'gate', 'a'], ['gate', 'gateled', 'c'], ['gate', 'pan', 'a'], ['pan', 'fader', 'a'], ['fader', 'meter', 'c'], ['fader', 'out', 'a']] },
 
 { key: 'lumen', name: 'Lumen EQ', group: 'Plugins', repo: 'LumenEQ', what: 'Vintage program EQ plus a 12-band graphic EQ',
+  audio: { chain: [
+    ['shaper', V => ({ on: V.on('fortify'), drive: [.06, .14, .28][V.pick('character')], curve: 'tube', makeup: 0 })],
+    ['lowshelf', V => ({ freq: [20, 30, 60, 100, 200, 400, 800][V.pick('lowfreq')], gain: V('low', 0) * 1.35 })],
+    ['lowshelf', V => ({ freq: [20, 30, 60, 100, 200, 400, 800][V.pick('lowfreq')] * 1.6, gain: -V('low', 1) * 1.75 })],
+    ['peak', V => ({ freq: [3, 4, 5, 8, 10, 12, 16][V.pick('highfreq')] * 1000, gain: V('high', 0) * 1.6, q: 2.6 - V('high', 1) * .22 })],
+    ['highshelf', V => ({ freq: [5, 10, 20][V.pick('atten', 0)] * 1000, gain: -V('atten', 1) * 2 })],
+    ['shaper', V => ({ on: V.on('amp'), drive: .03, curve: 'tube', makeup: 0 })],
+    ['peak', V => ({ freq: V('bandk', 0), gain: V('bandk', 1), q: 1 })],
+    ['gain', V => ({ db: V('outk') })]],
+    skip: ['band shapes other than Bell', 'Dynamics', 'Mid / Side placement'] },
   stages: ['Input', 'Character', 'Vintage unit', 'Graphic EQ', 'Output'],
   nodes: [IN,
     [1, 'fortify', 'Fortify', 'toggle', tg('Fortify', false, '#e8a33d')],
@@ -88,6 +120,16 @@ window.KOB_MAPS = [
     ['bandk', 'curve', 'c'], ['bandk', 'outk', 'a'], ['outk', 'out', 'a']] },
 
 { key: 'crystalshift', name: 'CrystalShift', group: 'Plugins', repo: 'CrystalShift', what: 'SSB crystal-filter frequency shifter',
+  audio: { chain: [
+    ['hp', V => ({ freq: Math.max(20, (V('bw') <= 3000 ? 300 : 30) + V('if')) })],
+    ['lp', V => ({ freq: Math.max(20, (V('bw') <= 3000 ? 300 : 30) + V('if')) + V('bw') })],
+    ['fshift', V => ({ hz: V('detune') * (V.pick('side') ? -1 : 1) })],
+    ['shaper', V => ({ drive: V('drive') / 24, curve: 'diode' })],
+    ['comp', V => ({ on: V('comp', 0) > 0, thresh: -V('comp', 0) * .3, ratio: [2, 4, 8][V.pick('comp', 1)], makeup: V('comp', 0) * .06 })],
+    ['shaper', V => ({ on: V.on('nuke'), drive: .8, curve: 'diode' })],
+    ['mix', V => ({ wet: V('mix', 0) / 100 })],
+    ['gain', V => ({ db: V('mix', 1) })]],
+    skip: ['the spin liquid', 'Colour', 'Wah', 'Feedback', 'Spread', 'the LFOs', 'the cut filters'] },
   stages: ['Input', 'Modulation', 'Crystal filter', 'Mixer', 'Spin liquid', 'Colour', 'Output'],
   nodes: [IN,
     [0, 'fb', 'Feedback', 'knob', k('Feedback', 0, 100, 0, 'step="1" unit="%"', '#c792ea')],
@@ -116,6 +158,10 @@ window.KOB_MAPS = [
     ['mix', 'cuts', 'a'], ['cuts', 'out', 'a'], ['lfo1', 'target', 'c', 'modulates'], ['lfo2', 'target', 'c'], ['target', 'detune', 'c']] },
 
 { key: 'clarion', name: 'Clarion', group: 'Plugins', repo: 'Clarion', what: '822 / 462 harmonic phase realigner',
+  audio: { chain: [
+    ['lowshelf', V => ({ on: V.on('inA'), freq: 120, gain: (V('loA') - 5) * 2.4 })],
+    ['highshelf', V => ({ on: V.on('inA'), freq: 3500, gain: (V('defA') - 5) * 2.4 })]],
+    skip: ['channel B (the preview is mono, so it follows A)', 'the phase alignment', 'the 462 detector'] },
   stages: ['Input', 'Model', 'Channel A', 'Channel B', 'Meters', 'Output'],
   nodes: [IN,
     [1, 'model', 'Model', 'seg', sg('822|462')],
@@ -134,6 +180,16 @@ window.KOB_MAPS = [
     ['inA', 'contour', 'c'], ['inA', 'outleds', 'c'], ['inA', 'out', 'a'], ['inB', 'out', 'a']] },
 
 { key: 'gutshot', name: 'GUTSHOT', group: 'Plugins', repo: 'gutshot', what: 'Analog saturator with five circuits',
+  audio: { chain: [
+    ['tilt', V => ({ amount: V('tone') / 100 })],
+    ['peak', V => ({ on: V.on('finger'), freq: 1600, gain: 5, q: 1.2 })],
+    ['shaper', V => ({ drive: V('drive') / 100, curve: ['tape', 'tube', 'iron', 'fet', 'diode'][V.pick('style')], ...(V.on('auto') ? {} : { makeup: 0 }) })],
+    ['hp', V => ({ freq: V('cuts', 0) })],
+    ['lp', V => ({ freq: V('cuts', 1) * 1000 })],
+    ['addlow', V => ({ amount: V('thump') / 100 * 1.5, freq: 110 })],
+    ['mix', V => ({ wet: V('mix', 0) / 100 })],
+    ['gain', V => ({ db: V('mix', 1) })]],
+    skip: ['the circuit EQ and roll-off'] },
   stages: ['Input', 'Tone', 'Bite', 'Saturation', 'Cut filters', 'Output'],
   nodes: [IN,
     [1, 'tone', 'Tone', 'knob', k('Tone', -100, 100, 0, 'home="0" step="1" unit="%"', '#e8a33d')],
@@ -151,6 +207,15 @@ window.KOB_MAPS = [
     ['cuts', 'mix', 'a'], ['thump', 'mix', 'a'], ['mix', 'out', 'a']] },
 
 { key: 'subforge', name: 'SubForge', group: 'Plugins', repo: 'subforge', what: 'Low-end multiband dynamics',
+  audio: { chain: [
+    ['gain', V => ({ db: V('inG') })],
+    ['comp', V => ({ thresh: V('sub', 0), ratio: 1 + 3 * V('global', 0) / 100, attack: .01 * V('global', 1) / 100 + .002, release: .15 * V('global', 1) / 100 + .03 })],
+    ['shaper', V => ({ drive: V('harm') / 100 * .5, curve: 'tube', makeup: 0 })],
+    ['comp', V => ({ on: V.on('fet'), thresh: -24, ratio: [4, 8, 12, 20, 20][V.pick('ratio')], attack: .0008 * (8 - V('fetk', 0)), release: .06 * (8 - V('fetk', 1)), makeup: 6 })],
+    ['shaper', V => ({ on: V.on('fet') && V.pick('ratio') === 4, drive: .3, curve: 'fet' })],
+    ['mix', V => ({ wet: V('mix', 0) / 100 })],
+    ['gain', V => ({ db: V('mix', 1) })]],
+    skip: ['the band split (the preview compresses the whole sound)', 'upward compression', 'Mono'] },
   stages: ['Input', 'Crossover', 'Band dynamics', 'Harmonics and mono', 'FET compressor', 'Output'],
   nodes: [IN,
     [0, 'inG', 'Input', 'knob', k('Input', -24, 24, 0, 'home="0" step="0.5" decimals="1" unit="dB"')],
@@ -174,6 +239,12 @@ window.KOB_MAPS = [
     ['mono', 'fetk', 'a'], ['fet', 'fetk', 'c'], ['ratio', 'fetk', 'c'], ['fettarget', 'fetk', 'c'], ['fetk', 'mix', 'a'], ['mix', 'out', 'a']] },
 
 { key: 'ripcord', name: 'RipCord', group: 'Plugins', repo: 'RipCord', what: 'Tape-stop Max for Live effect',
+  audio: { chain: [
+    ['tapestop', V => ({ press: V.on('pull'), hold: V.on('hold'), spin: V.on('spin'), curve: V('curve') / 100,
+      stop: [4, 2, 1, .5, .25, .125, .0625][V.pick('stop')], up: [4, 2, 1, .5, .25, .125, .0625][V.pick('uprate')] })],
+    ['shaper', V => ({ drive: V('drive') / 100 * .6, curve: 'tape' })],
+    ['mix', V => ({ wet: V('mix') / 100 })]],
+    skip: ['the darkening as the tape slows'] },
   stages: ['Input', 'Pull', 'Stop shape', 'Tape colour', 'Output'],
   nodes: [IN,
     [1, 'pull', 'PULL', 'button', btn('PULL', '#e0574a')],
@@ -189,6 +260,10 @@ window.KOB_MAPS = [
     ['curve', 'stop', 'c'], ['curve', 'uprate', 'c'], ['stop', 'drive', 'a'], ['uprate', 'drive', 'a'], ['drive', 'mix', 'a'], ['in', 'mix', 'a', 'dry'], ['mix', 'out', 'a']] },
 
 { key: 'slicelab', name: 'Slice Lab', group: 'Plugins', repo: 'SliceLab', what: 'MPC-style sample chopper instrument',
+  audio: { chain: [
+    ['pitch', V => ({ st: V('pitch', 0) })],
+    ['lp', V => ({ freq: V('cut') })]],
+    skip: ['the chopping and pads (the preview plays the test sound as one sample)'] },
   stages: ['Sample', 'Edit', 'Chop', 'Pads', 'Sequence', 'Bass page', 'Out'],
   nodes: [
     [0, 'drop', 'Sample', 'drop', '<kernel-dropzone style="width:200px"></kernel-dropzone>'],
