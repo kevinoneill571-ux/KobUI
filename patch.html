@@ -408,6 +408,14 @@ const T = {
             ins: ['position'], outs: ['moved'],
             setup: m => m.part.addEventListener('change', e => { if (e.detail && e.detail.from !== undefined) pulse(m, 'moved', 1); }),
             write: (el, p, n) => { const k = el.steps.length; el.position = n <= 0 ? -1 : Math.min(k - 1, Math.floor(n * k)); } },
+  notesteps: { name: 'Note steps', g: 'basic', html: '<kernel-steps editable notes="36:2,,,36,48,,39*,,41:3,,,,43,,46," selected="4"></kernel-steps>',
+            listen: ['change'], ins: ['position', 'pitch'], outs: ['pitch'],
+            read: el => { const n = (el.noteList[el.selected] || {}).note; return { pitch: n === undefined ? 0 : n / 127 }; },
+            fromEvent: el => { const n = (el.noteList[el.selected] || {}).note; return { pitch: n === undefined ? 0 : n / 127 }; },
+            write: (el, p, n) => {
+              if (p === 'pitch') { el.setPitch(Math.round(n * 127)); return; }
+              const k = el.steps.length; el.position = n <= 0 ? -1 : Math.min(k - 1, Math.floor(n * k));
+            } },
   wave:   { name: 'Waveform', g: 'basic', html: '<kernel-waveform position="0" style="width:240px;--height:80px"></kernel-waveform>',
             listen: ['seek'], ins: ['position'], outs: ['position'],
             init: el => { el.peaks = peaksOf(LOOP); el.markers = [0, .25, .5, .75]; },
@@ -769,6 +777,10 @@ const PRESETS = [
     }),
     { id: 'lfocutoff', type: 'modknob', name: 'LP cutoff (moved by LFO 1)', x: 620, y: 3540, html: K('LP cutoff', 20, 20000, 1200, 'step="1" unit=" Hz" mod="0.25"') },
     { id: 'lforeso', type: 'modknob', name: 'Reso (moved by LFO 2)', x: 620, y: 3840, html: K('Reso', 0, 100, 20, 'step="1" unit="%" mod="0.25" style="--kernel-mod:#b48cff"') },
+    // Bass page step row: notes drawn on steps under both views (a key played sets the selected note's pitch)
+    { id: 'basssteps', type: 'notesteps', name: 'Bass steps', x: 0, y: 4040, html: '<kernel-steps editable label="Steps \u00b7 Pattern 1" notes="36:2,,,36,48,,39*,,41:3,,,,43,,46," selected="4"></kernel-steps>' },
+    { id: 'bassstepmode', type: 'seg', name: 'Bass step mode', x: 0, y: 4140, html: S('Notes|Length|Prob', 0) },
+    { id: 'bassstepclear', type: 'button', name: 'Clear bass steps', x: 300, y: 4140, html: '<kernel-toggle momentary>Clear</kernel-toggle>' },
     ...decayPorts.map((port, i) => {
       const kit = drumKits[Math.floor(i / 2)], hat = i % 2 ? 'Closed Hat' : 'Open Hat';
       return { id: port, type: 'knob', name: `${kit} ${hat}`, x: 320 + (i % 2) * 220, y: 2990 + Math.floor(i / 2) * 170,

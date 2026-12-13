@@ -36,7 +36,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs) | input, change |
 | kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair (display + click; CrystalShift's Herbertsmithite spin liquid) | input, change |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
-| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step | input, change (movable) |
+| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page) | input, change |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | transport-action |
 | kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | change |
@@ -124,6 +124,14 @@ sends `change` with `detail.removed` and `detail.label`; the chip stays put unti
 Add `movable` to drag a lit step onto another: `input` fires with `{from, to}` while dragging and `change`
 with `{from, to, steps}` on drop (Slice Lab moves that step's notes there).
 One cell per character of `steps`, lit for `1`, grouped in fours; `position` outlines the step playing.
+
+**Note steps** (from Slice Lab's Bass page): `<kernel-steps editable notes="36:2,,,48,,39*" selected="3"></kernel-steps>`.
+One comma-separated token per step: empty for none, `36` for a MIDI note (36 = C1, as Live names it), `36:2` held
+for 2 steps, a trailing `*` for a note recorded with its played timing (a dot). With `editable`, a click adds a note
+at the pitch before it, the first click on a note selects it and a second removes it, and dragging a note up or
+down (or scrolling on it) changes its pitch; `mode="length"` makes a click cycle the length 1, 2, 4, 8, 16.
+`setPitch(note)` sets the selected note's pitch, as a key played would. Editing a recorded note drops its `*`.
+`change` carries `{steps, notes, selected}`; `input` carries `{notes, selected}` while dragging a pitch.
 
 **Waveform editing** uses `editable` for numbered handles, or `crop="0.1,0.9"` for gold In and Out
 handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and set

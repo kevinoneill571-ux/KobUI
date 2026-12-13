@@ -238,8 +238,8 @@ const parts = [
   h:`<kernel-lattice class="anim-lattice" running label="Herbertsmithite" style="--width:100%;--height:170px"></kernel-lattice>`},
  {t:'kernel-bar',c:'show',from:'Practice tracker · SSL strip',d:'Thin bar with an optional target marker. Fills from either end.',
   h:`<div style="display:grid;gap:22px;width:100%"><kernel-bar label="Paradiddle" readout="112 / 140 BPM" min="60" max="140" value="112" target="140" style="--kernel-accent:#e5203a"></kernel-bar><kernel-bar class="anim-att" label="Drum gate" origin="end" min="0" max="40"></kernel-bar></div>`},
- {t:'kernel-steps',c:'show',from:'Slice Lab',d:'A strip of steps showing which ones have a hit, grouped in fours, with an optional playhead. Slice Lab\'s Patterns page shows each pattern this way. With movable, drag a lit step onto another to move its notes (the second strip).',
-  h:`<div style="display:grid;gap:16px"><kernel-steps class="anim-steps" label="Pattern 1" steps="1000100010001010"></kernel-steps><kernel-steps movable label="Pattern 2 · drag a note" steps="1000100110001000" style="--cell:14px"></kernel-steps><kernel-steps label="Pattern 4 · 32 steps" steps="10101010101010101011101100110110" style="--kernel-accent:#f0a020"></kernel-steps></div>`},
+ {t:'kernel-steps',c:'show',from:'Slice Lab',d:'A strip of steps showing which ones have a hit, grouped in fours, with an optional playhead. Slice Lab\'s Patterns page shows each pattern this way. With movable, drag a lit step onto another to move its notes (the second strip). With notes, each step holds a pitch and a length, as on Slice Lab\'s Bass page: add editable to draw them (click a step to add a note, click a note to select it and again to remove it, drag it up or down to change its pitch). setPitch() is what a key played does to the selected note; a dot marks a recorded note (the last strip; type a letter A–G to try it).',
+  h:`<div style="display:grid;gap:16px"><kernel-steps class="anim-steps" label="Pattern 1" steps="1000100010001010"></kernel-steps><kernel-steps movable label="Pattern 2 · drag a note" steps="1000100110001000" style="--cell:14px"></kernel-steps><kernel-steps label="Pattern 4 · 32 steps" steps="10101010101010101011101100110110" style="--kernel-accent:#f0a020"></kernel-steps><kernel-steps id="bass-steps" editable label="Bass steps · click, drag or type A–G" notes="36:2,,,36,48,,39*,41" selected="4" style="--note-w:30px;--note-h:36px"></kernel-steps></div>`},
  {t:'kernel-lfo',c:'show',from:'Slice Lab',d:'An LFO you can watch: one cycle of the shape with a dot running along it, sending its value (-1 to 1) every frame. Click the screen to pick Sine, Triangle, Saw up, Saw down, Square, Random or Wander, or scroll on it to step through them. Slice Lab\'s Bass page has two, stacked. Give a knob mod and it shows the LFO\'s reach as a thin ring, with mod-pos for the dot, while the knob itself stays put, as on Slice Lab\'s Bass page. Add map for CrystalShift\'s MAP button: press it, then click any control marked data-map to make it the target; × clears it.',
   h:`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><kernel-lfo class="lfo-screen" running map target="LP cutoff" rate="0.8" label="LFO"></kernel-lfo><kernel-knob class="lfo-target" data-map="LP cutoff" label="LP cutoff" min="20" max="20000" value="1200" step="1" unit=" Hz" mod="0.25" style="--size:76px;--kernel-accent:#e5203a"></kernel-knob><kernel-knob data-map="Resonance" label="Resonance" min="0" max="100" value="30" unit=" %" style="--size:76px"></kernel-knob></div>`},
  {t:'kernel-formant',c:'show',from:'Red-Shift',d:'Where a voice\'s formant peaks land after a shift: dashed is the original, solid is the result. Set shift in semitones as often as you like. Red-Shift pairs it with a bipolar Formant knob and an on/off toggle.',
@@ -414,6 +414,13 @@ function idle() {
   requestAnimationFrame(idle);
 }
 idle();
+
+// Bass steps demo: a letter A-G (outside text fields) plays as a key and re-pitches the selected note
+document.addEventListener('keydown', e => {
+  const strip = document.getElementById('bass-steps'), k = 'cdefgab'.indexOf(e.key.toLowerCase());
+  if (!strip || k < 0 || e.metaKey || e.ctrlKey || e.altKey || e.repeat || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  strip.setPitch(36 + [0, 2, 4, 5, 7, 9, 11][k]);
+});
 
 /* ---------- the assembled device: only events between parts ---------- */
 const $ = id => document.getElementById(id);
