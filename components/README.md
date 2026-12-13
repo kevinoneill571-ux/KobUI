@@ -21,7 +21,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | change |
 | kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |
 | kernel-dropzone | click/drop a file | file |
-| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages) | input, change |
+| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop) | input, change |
@@ -119,6 +119,10 @@ sends `change` with `detail.removed` and `detail.label`; the chip stays put unti
 
 **Bar pager** (from Slice Lab's Drums and Sequencer pages): `<kernel-pager count="16" value="4"></kernel-pager>`.
 `value` counts from 0; `format` sets the label (`{n}` from 1, `{count}`), default `Bar {n} of {count}`.
+
+**Skin picker** (from Slice Lab's toolbar): `<kernel-pager labels="Studio Dark|Ivory Hardware|Phosphor" wrap></kernel-pager>`.
+`labels` gives each page a name (`{label}` in `format`, the default when labels are set) and sets the count;
+`wrap` makes ▶ on the last page go to the first and ◀ on the first go to the last.
 
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
 Add `movable` to drag a lit step onto another: `input` fires with `{from, to}` while dragging and `change`
