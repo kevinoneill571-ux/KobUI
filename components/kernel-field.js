@@ -1,5 +1,7 @@
 /* <kernel-field> — MPC-style data field: small label over a big value. Standalone: no imports, no globals.
-   Attributes: value min max step default label unit decimals choices("A|B|C") timecode disabled
+   Attributes: value min max step default label unit decimals choices("A|B|C") timecode disabled wheel-needs-click
+     With wheel-needs-click, the wheel only changes the value after the field has been clicked (focused);
+       before that, scrolling passes through to the page.
      With choices, value is the index and a click opens the menu.
      With timecode, value is seconds shown as MM:SS (H:MM:SS when max >= 3600; decimals adds fractions).
        A click opens typing with the whole time selected; compact digits work (13340 = 1:33:40, 0230 = 02:30).
@@ -53,7 +55,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
         if (moved) this._emit('change'); else if (this._choices) this._menu(true); else if (this._tc) this._edit();
       });
       box.addEventListener('dblclick', () => { if (!this._choices) this._edit(); });
-      box.addEventListener('wheel', e => { e.preventDefault(); this._bump(e.deltaY < 0 ? 1 : -1, e.shiftKey); this._emit('change'); }, { passive: false });
+      box.addEventListener('wheel', e => { if (this.hasAttribute('wheel-needs-click') && s.activeElement !== box) return; e.preventDefault(); this._bump(e.deltaY < 0 ? 1 : -1, e.shiftKey); this._emit('change'); }, { passive: false });
       box.addEventListener('keydown', e => {
         if (this._editing) return;
         const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];

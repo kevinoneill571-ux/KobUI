@@ -255,6 +255,8 @@ const T = {
   fader:  { name: 'Fader', g: 'basic', html: '<kernel-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></kernel-fader>', ...ranged },
   field:  { name: 'Data field', g: 'basic', html: '<kernel-field label="Steps" min="1" max="16" value="8"></kernel-field>', ...ranged },
   // yadlos-wokshop's Studio In/Out: click to type a timecode, Enter applies, Esc discards
+  // Slice Lab's Number of Slices: click it first, then the wheel changes it
+  clickwheelfield: { name: 'Click-then-scroll field', g: 'basic', html: '<kernel-field label="Number of Slices" min="2" max="128" value="16" wheel-needs-click style="--width:150px"></kernel-field>', ...ranged },
   timefield: { name: 'Timecode field', g: 'basic', html: '<kernel-field label="In" timecode min="0" max="9000" value="8004" style="--width:120px"></kernel-field>', ...ranged },
   xy:     { name: 'XY pad', g: 'basic', html: '<kernel-xypad label="XY" style="--width:140px;--height:140px"></kernel-xypad>',
             listen: ['input', 'change'], ins: ['x', 'y'], outs: ['x', 'y'],
@@ -670,6 +672,7 @@ const PRESETS = [
     { id: 'tabs', type: 'seg', name: 'Mode tabs', x: 380, y: 0, html: S('Trim|Process|Chop|Pad', 2, 'variant="tabs" style="width:300px"') },
     { id: 'wave', type: 'wave', name: 'Waveform', x: 0, y: 130, html: '<kernel-waveform position="0" style="width:300px;--height:90px"></kernel-waveform>' },
     { id: 'mode', type: 'seg', name: 'Chop mode', x: 420, y: 140, html: S('Regions|Manual|Threshold|BPM', 0) },
+    { id: 'slices', type: 'field', name: 'Number of Slices', x: 420, y: 230, html: F('Number of Slices', 2, 128, 16, 'wheel-needs-click style="--width:150px"') },
     { id: 'start', type: 'field', name: 'Start', x: 0, y: 320, html: F('Start', 0, 96000, 0, 'step="1"') },
     { id: 'end', type: 'field', name: 'End', x: 200, y: 320, html: F('End', 0, 96000, 96000, 'step="1"') },
     { id: 'cue', type: 'field', name: 'Cue', x: 400, y: 320, html: F('Cue', 0, 96000, 0, 'step="1"') },
