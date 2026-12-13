@@ -16,6 +16,7 @@ swiftc -O -swift-version 5 -framework AppKit -framework WebKit -framework Unifor
 echo "Copying the web app…"
 cp "$ROOT/patch.html" "$ROOT/index.html" "$APP/Contents/Resources/web/"
 cp -R "$ROOT/components" "$APP/Contents/Resources/web/components"
+cp -R "$ROOT/maps" "$APP/Contents/Resources/web/maps"
 
 echo "Drawing the icon…"
 ICONSET="$ROOT/build/tmp/KobUI.iconset"

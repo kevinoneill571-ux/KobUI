@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KobUI Patch Bench</title>
-<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. Like a modular synth patch bay or a node editor.">
+<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. App maps in the sidebar show each of the apps and plugins as a diagram of its kernels in the order they are used, with the cables between them. Like a modular synth patch bay or a node editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -11,7 +11,7 @@
    PICTURE: the empty bench, ready, with the parts drawers open on the left.
    COLOUR and TYPE: chassis black bench (a hardware mood, same in both themes), Slice Lab red for actions, cable colours per socket; Barlow Condensed + Barlow.
    LAYOUT: slim top bar, parts tray on the left (stacked on top on phones), bench fills the rest. */
-:root{color-scheme:dark;--bg:#0e0f11;--bench:#121417;--panel:#181a1e;--line:#2a2e35;--ink:#e6eaee;--mute:#8e959e;--red:#e5203a;--kernel-font:Barlow,system-ui,sans-serif}
+:root{color-scheme:dark;--aud:#7fd4ff;--bg:#0e0f11;--bench:#121417;--panel:#181a1e;--line:#2a2e35;--ink:#e6eaee;--mute:#8e959e;--red:#e5203a;--kernel-font:Barlow,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
@@ -110,6 +110,38 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .sh-ft input[type=file]{display:none}
 .tray-hd{margin:14px 10px 2px;font:700 12px/1 Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .tray-hd:first-child{margin-top:8px}
+/* App maps: each app's kernels in the order you use them, one column per stage */
+.apps{display:grid;gap:4px;padding:4px 0 6px}
+.appbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;text-align:left;background:none;border-color:transparent;font-weight:600}
+.appbtn small{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px}
+.appbtn.on{background:var(--bench);border-color:var(--red)}
+.mapview{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--bench)}
+.mapview[hidden],.stage[hidden]{display:none}
+.mv-hd{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mv-hd h2{font:700 24px/1 "Barlow Condensed",sans-serif;margin:0}
+.mv-what{color:var(--mute);font-size:14px}
+.mv-hd .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.mv-leg{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute);width:100%}
+.mv-leg i{display:inline-block;width:26px;height:0;border-top:4px solid var(--aud);vertical-align:middle;margin-right:5px}
+.mv-leg i.c{border-top:2px dashed #c792ea}.mv-leg i.g{width:14px;height:12px;border:1.5px dashed var(--mute);border-radius:3px}
+.mv-body{position:relative;overflow:auto}
+.mv-canvas{position:relative;padding:18px 24px 40px;display:flex;gap:84px;align-items:flex-start;width:max-content;min-height:100%}
+.mv-canvas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.mv-col{display:grid;gap:16px;width:max-content;min-width:228px;max-width:380px;position:relative;z-index:1}
+.mv-st{font:700 12px/1 Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:0 2px 2px;border-bottom:1px solid var(--line)}
+.mv-st b{color:var(--ink);font-weight:700;margin-right:6px}
+.node{background:#1a1d21;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px -12px #000c}
+.node .nh{display:flex;gap:6px;align-items:baseline;padding:5px 10px;border-bottom:1px solid var(--line);font:600 13px Barlow,sans-serif}
+.node .nh small{margin-left:auto;color:var(--mute);font:500 11px ui-monospace,Menlo,monospace;white-space:nowrap}
+.node .nb{padding:10px 8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;zoom:.82;overflow:hidden}
+.node.io{border-style:dashed;background:var(--panel);text-align:center;padding:10px;font-weight:600;font-size:14px;color:var(--mute)}
+.node.gap{border:1.5px dashed #6b7079;background:transparent}
+.node.gap .nb{zoom:1;color:var(--mute);font-size:13px;padding:10px 12px;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:2px}
+.node.gap .nb b{color:#e5c049;font-size:12px;font-weight:600}
+.node.hl{border-color:var(--ink)}
+.mv-canvas.hov .mv-link{opacity:.18}.mv-canvas.hov .mv-link.hl{opacity:1}
+.mv-link{transition:opacity .15s}
+.mv-lab{font:500 11px Barlow,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bench);stroke-width:5px;stroke-linejoin:round}
 @media(max-width:700px){
   .cur-name{display:none}
   .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38vh) minmax(0,1fr)}
@@ -139,6 +171,13 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
         <p>To hear something: add a Clock, a Step sequencer and a Drum voice, then wire Clock gate → Sequencer clock → Drum trigger, and press Run.</p><p>Then add effects: drag the Drum voice's square audio socket into a Delay or Reverb. Any audio out left unwired plays straight to the speakers.</p><button id="restore" hidden></button></div>
     </div>
   </div>
+  <section class="mapview" id="mapview" hidden aria-labelledby="mv-name">
+    <div class="mv-hd"><h2 id="mv-name"></h2><span class="mv-what" id="mv-what"></span>
+      <div class="acts"><button id="mv-live" class="pri">Open as live patch</button><button id="mv-back">Back to bench</button></div>
+      <div class="mv-leg"><span><i></i>audio</span><span><i class="c"></i>control or data</span><span><i class="g"></i>not in KobUI yet</span><span id="mv-count"></span><span>Read left to right, in the order you use the app. Hover a part to trace its cables.</span></div>
+    </div>
+    <div class="mv-body" id="mv-body"><div class="mv-canvas" id="mv-canvas"></div></div>
+  </section>
 </div>
 <div class="menu" id="menu" hidden><button id="m-inv" aria-pressed="false">Invert</button><button id="m-del">Remove cable</button></div>
 <div class="toast" id="toast" role="status"></div>
@@ -164,6 +203,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-leds.js"></script><script src="components/kernel-lattice.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
+<script src="maps/app-maps.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
 <script>
 {
@@ -854,7 +894,13 @@ const ports = t => { return `${(T[t].ains?.length || 0) + T[t].ins.length} in ·
 Object.entries(T).forEach(([k, t]) => ITEMS['t:' + k] = { type: k, name: t.name, html: t.html });
 PRESETS.forEach(p => p.parts.forEach((it, i) => ITEMS[`p:${p.key}:${i}`] = { type: it.type, name: it.name, html: it.html, src: p.short }));
 const chip = (key, label, sub, cls = '') => `<div class="chip ${cls}" tabindex="0" role="button" data-key="${key}">${label}<small>${sub}</small></div>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const MAPS = window.KOB_MAPS || [];
+const kernelCount = m => m.nodes.filter(n => n[3] && n[3] !== 'io').length;
 $('tray').innerHTML =
+  `<p class="tray-hd">App maps</p>` +
+  ['Plugins', 'Apps'].map(g => `<details open><summary>${g}<small>${MAPS.filter(m => m.group === g).length} apps</small></summary><div class="apps">${
+    MAPS.filter(m => m.group === g).map(m => `<button class="appbtn" data-map="${m.key}">${esc(m.name)}<small>${kernelCount(m)}</small></button>`).join('')}</div></details>`).join('') +
   `<p class="tray-hd">Kobs</p>` +
   PRESETS.map(p => `<details><summary>${p.name}<small>${p.parts.length} kernels</small></summary><p class="note">${p.note}. Drag the whole Kob, or single kernels.</p><div class="list">
     ${chip('pa:' + p.key, 'Whole Kob', p.parts.length + " kernels", 'all')}
@@ -871,7 +917,6 @@ const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
 const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;
 const undoStack = [];
 const KEY = 'kernel-patch-bench-v2';
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const VAL_TAGS = 'kernel-knob,kernel-fader,kernel-field,kernel-toggle,kernel-segmented,kernel-xypad,kernel-quantize,kernel-waveform[editable],kernel-waveform[crop]';
 const getVals = m => qa(m, VAL_TAGS).map(e => e.tagName === 'KERNEL-XYPAD' ? [e.x, e.y] : e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? 0 : +e.on) : e.value);
 const setVals = (m, vals) => qa(m, VAL_TAGS).forEach((e, i) => {
@@ -1064,6 +1109,97 @@ addEventListener('pointerup', e => {
       }
     }
   }
+});
+/* ================= app maps ================= */
+let curMap = null;
+const NODE_TAG = t => { const m = /<(kernel-[a-z-]+)/.exec(T[t]?.html || ''); return m ? m[1] : ''; };
+function openMap(key) {
+  const m = MAPS.find(x => x.key === key); if (!m) return;
+  curMap = m;
+  document.querySelectorAll('.appbtn').forEach(b => b.classList.toggle('on', b.dataset.map === key));
+  $('mv-name').textContent = m.name;
+  $('mv-what').textContent = m.what;
+  const gaps = m.nodes.filter(n => n[3] === null).length;
+  $('mv-count').textContent = `${kernelCount(m)} kernels` + (gaps ? ` · ${gaps} part${gaps > 1 ? 's' : ''} not in KobUI yet` : '');
+  const cv = $('mv-canvas');
+  cv.innerHTML = m.stages.map((st, i) => `<div class="mv-col"><div class="mv-st"><b>${i + 1}</b>${esc(st)}</div>${
+    m.nodes.filter(n => n[0] === i).map(([, id, name, t, html]) => {
+      if (t === 'io') return `<div class="node io" data-n="${id}">${esc(name)}</div>`;
+      if (t === null) return `<div class="node gap" data-n="${id}"><div class="nh">${esc(name)}</div><div class="nb"><b>Not in KobUI yet</b>${esc(html || '')}</div></div>`;
+      const tags = [...new Set([...(html || T[t]?.html || '').matchAll(/<(kernel-[a-z-]+)/g)].map(x => x[1]))].join(' + ');
+      return `<div class="node" data-n="${id}"><div class="nh">${esc(name)}<small>${tags}</small></div><div class="nb">${html || T[t]?.html || ''}</div></div>`;
+    }).join('')}</div>`).join('') + '<svg aria-hidden="true"></svg>';
+  $('stage').hidden = true; $('mapview').hidden = false;
+  $('mv-body').scrollTo(0, 0);
+  requestAnimationFrame(() => requestAnimationFrame(drawMap)); setTimeout(drawMap, 120);  /* again once the kernels have settled their size */
+}
+function closeMap() {
+  curMap = null; $('mapview').hidden = true; $('stage').hidden = false;
+  document.querySelectorAll('.appbtn.on').forEach(b => b.classList.remove('on'));
+  requestAnimationFrame(draw);
+}
+function drawMap() {
+  const m = curMap; if (!m) return;
+  const cv = $('mv-canvas'), svg = cv.querySelector('svg'), c = cv.getBoundingClientRect();
+  const box = id => { const el = cv.querySelector(`.node[data-n="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top, y: r.top - c.top + r.height / 2 }; };
+  const col = id => m.nodes.find(n => n[1] === id)?.[0];
+  const cols = [...cv.querySelectorAll('.mv-col')].map(el => el.getBoundingClientRect().bottom - c.top);
+  let lanes = 0;
+  svg.innerHTML = m.links.map(([a, b, kind, label]) => {
+    const A = box(a), B = box(b); if (!A || !B) return '';
+    let d, lx, ly;
+    if (col(b) > col(a) + 1) {
+      /* skips a stage: run along a lane under the stages in between instead of behind their parts */
+      const y = Math.max(...cols.slice(col(a) + 1, col(b))) + 26 + 12 * lanes++, x1 = A.r, x2 = B.l;
+      d = `M${x1} ${A.y}C${x1 + 36} ${A.y},${x1 + 36} ${y},${x1 + 62} ${y}L${x2 - 62} ${y}C${x2 - 36} ${y},${x2 - 36} ${B.y},${x2} ${B.y}`; lx = (x1 + x2) / 2; ly = y - 5;
+    } else if (col(b) > col(a)) { const x1 = A.r, x2 = B.l, dx = Math.max(40, (x2 - x1) / 2); d = `M${x1} ${A.y}C${x1 + dx} ${A.y},${x2 - dx} ${B.y},${x2} ${B.y}`; lx = (x1 + x2) / 2; ly = (A.y + B.y) / 2 - 6; }
+    else if (col(b) === col(a)) { const x = Math.max(A.r, B.r), y1 = A.y, y2 = B.y; d = `M${A.r} ${y1}C${x + 34} ${y1},${x + 34} ${y2},${B.r} ${y2}`; lx = x + 26; ly = (y1 + y2) / 2; }
+    else { const y = Math.max(A.b, B.b, ...cols.slice(col(b), col(a) + 1)) + 26 + 12 * lanes++; d = `M${(A.l + A.r) / 2} ${A.b}C${(A.l + A.r) / 2} ${y},${(B.l + B.r) / 2} ${y},${(B.l + B.r) / 2} ${B.b}`; lx = (A.l + A.r + B.l + B.r) / 4; ly = y + 2; }
+    const aud = kind === 'a', colr = aud ? 'var(--aud)' : '#c792ea';
+    return `<g class="mv-link" data-a="${a}" data-b="${b}"><path d="${d}" fill="none" stroke="${colr}" stroke-width="${aud ? 4 : 2}" stroke-linecap="round"${aud ? '' : ' stroke-dasharray="6 5"'}/>` +
+      (label ? `<text class="mv-lab" x="${lx}" y="${ly}" text-anchor="middle">${esc(label)}</text>` : '') + '</g>';
+  }).join('');
+}
+$('tray').addEventListener('click', e => { const b = e.target.closest('.appbtn'); if (b) openMap(b.dataset.map); });
+$('mv-back').addEventListener('click', closeMap);
+new ResizeObserver(() => curMap && drawMap()).observe($('mv-canvas'));
+$('mv-canvas').addEventListener('pointerover', e => {
+  const n = e.target.closest('.node'), cv = $('mv-canvas');
+  cv.querySelectorAll('.hl').forEach(x => x.classList.remove('hl'));
+  cv.classList.toggle('hov', !!n); if (!n) return;
+  cv.querySelectorAll(`.mv-link[data-a="${n.dataset.n}"],.mv-link[data-b="${n.dataset.n}"]`).forEach(l => {
+    l.classList.add('hl'); [l.dataset.a, l.dataset.b].forEach(id => cv.querySelector(`.node[data-n="${id}"]`)?.classList.add('hl'));
+  });
+});
+$('mv-canvas').addEventListener('pointerleave', () => { const cv = $('mv-canvas'); cv.classList.remove('hov'); cv.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); });
+/* the same map as working kernels on the bench: one column per stage, control cables wired where both ends have sockets */
+$('mv-live').addEventListener('click', () => {
+  const m = curMap; if (!m) return;
+  closeMap(); snapshot();
+  const right = Math.max(0, ...[...mods.values()].map(x => x.el.offsetLeft + x.el.offsetWidth));
+  const x0 = mods.size ? right + 120 : 40, y0 = 60, ids = {};
+  let x = x0;
+  m.stages.forEach((st, i) => {
+    let y = y0, w = 0;
+    m.nodes.filter(n => n[0] === i && n[3] && T[n[3]]).forEach(([, id, name, t, html]) => {
+      const mod = addMod({ type: t, name, src: m.name, html: html || T[t].html }, x, y);
+      ids[id] = mod.id; y += mod.el.offsetHeight + 28; w = Math.max(w, mod.el.offsetWidth);
+    });
+    if (w) x += w + 90;
+  });
+  let wired = 0;
+  m.links.forEach(([a, b, kind]) => {
+    if (kind !== 'c' || !ids[a] || !ids[b]) return;
+    const ta = T[mods.get(ids[a]).item.type], tb = T[mods.get(ids[b]).item.type];
+    /* same-named sockets, or a value into the target's first input; an on/off or a pick into a knob would only jam it */
+    const fp = ta.outs?.[0], tp = tb.ins?.includes(fp) ? fp : fp === 'value' ? tb.ins?.[0] : null;
+    if (!fp || !tp) return;
+    cables.push({ from: ids[a], fp, to: ids[b], tp, inv: false }); wired++;
+  });
+  requestAnimationFrame(() => { draw(); for (const id of Object.values(ids)) { const s = mods.get(id); if (s && Object.keys(s.out).length) send(s, { ...s.out }); } });
+  stage.scrollTo({ left: Math.max(0, x0 - 40), top: 0 });
+  save();
+  toast(`${m.name} is on the bench: ${Object.keys(ids).length} kernels, ${wired} cables`);
 });
 function select(id) {
   selMod = id;

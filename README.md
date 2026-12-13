@@ -4,6 +4,7 @@ A box of independent UI parts, called **kernels**, for audio apps and plugins, a
 
 - **Kernels** ([`components/`](components/)): twenty-seven single-file Web Components with no imports or shared state. Each runs independently with Shadow DOM styles. See [components/README.md](components/README.md).
 - **Patch Bench** ([`patch.html`](patch.html)): drag kernels, or whole **Kobs** (sets of kernels from each app: Slice Lab, SSL channel strip, Drum tracker), onto a blank bench and wire them together.
+- **App maps** (in the Patch Bench sidebar): every app and plugin laid out as a diagram of its kernels, left to right in the order you use it, with audio and control cables showing what feeds what. Parts with no kernel yet show as dashed boxes. **Open as live patch** drops the app's kernels onto the bench, working and wired, to experiment with.
   - Round sockets carry control values; square sockets carry audio.
   - Sound modules: clock, step sequencer, drum voice, synth voice, sampler, output.
   - Effects: filter, drive, delay, reverb, compressor, VCA, 4-channel mixer.
@@ -45,6 +46,7 @@ Then open http://localhost:8765/patch.html (bench) or http://localhost:8765/ (ca
 | `components/` | The kernels: one `.js` file each |
 | `patch.html` | Patch Bench app (all sound and wiring code lives here, not in the kernels) |
 | `index.html` | Kernel catalogue |
+| `maps/app-maps.js` | The app maps: each app's stages, kernels and cables (format in the file's header) |
 | `mac/main.swift` | Native window (WebKit) that serves the bundled web app from `kobui://app/` |
 | `mac/make-icon.swift` | Draws the app icon |
 | `mac/build.sh` | Builds `build/KobUI.app` |
