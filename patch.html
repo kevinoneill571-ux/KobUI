@@ -735,6 +735,8 @@ const PRESETS = [
     { id: 'quantizegrid', type: 'quantize', name: 'Quantize grid (top bar)', x: 630, y: 1960, html: '<kernel-quantize grid-only></kernel-quantize>' },
     { id: 'ownbpm', type: 'field', name: 'Tempo (top bar)', x: 830, y: 1960, html: F('Tempo', 20, 300, 120, 'step="0.1" decimals="1"') },
     { id: 'quantizepattern', type: 'quantizeapply', name: 'Quantize pattern (Patterns page)', x: 630, y: 1880, html: T.quantizeapply.html },
+    { id: 'patswing', type: 'knob', name: 'Pattern swing (Patterns page)', x: 1000, y: 1790, html: K('Swing', 50, 75, 50, 'step="1" unit="%"', '#f0a020') },
+    { id: 'patswingdiv', type: 'seg', name: 'Swing 1/8 or 1/16', x: 1000, y: 1920, html: S('1/8|1/16', 1) },
     { id: 'target', type: 'seg', name: 'Process target', x: 0, y: 2050, html: S('Range|Slice|Whole', 1) },
     { id: 'normalize', type: 'button', name: 'Normalize whole sample', x: 260, y: 2050, html: momentary('Normalize') },
     { id: 'trimsample', type: 'button', name: 'Trim sample (Trim tab)', x: 260, y: 2130, html: momentary('Trim sample') },
