@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KobUI Patch Bench</title>
-<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. App maps in the sidebar show each of the apps and plugins as a diagram of its kernels in the order they are used, with the cables between them, and a Listen panel plays test sounds through each plugin map to compare the app as it is with your changes. Like a modular synth patch bay or a node editor.">
+<meta name="claude:search" content="A patching canvas for audio UI parts (kernels) with audio cables and effects. Start from an empty bench and drag knobs, faders, pads, toggles, meters and more onto it, either one by one or as whole Kobs (app panels) from Slice Lab, an SSL-style channel strip and a drum practice tracker. Wire output sockets to input sockets, and add sound modules (clock, step sequencer, drum voice, synth voice, sampler, output) plus effects (filter, drive, delay, reverb, compressor, VCA, mixer) wired with audio cables to hear the result. App maps in the sidebar show each of the apps and plugins as a diagram of its kernels in the order they are used, with the cables between them, and a Listen panel plays test sounds through each plugin map to compare the app as it is with your changes. A code viewer opens any part's own source beside the bench, explains how the file is laid out, lets you change its attributes live and shows the events it sends. Like a modular synth patch bay or a node editor.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a workbench tool, quiet and hands-on: the parts are the stars, the chrome stays out of the way.
    IDEA: a modular synth patch bay: parts bolted to a dotted bench, coloured cables between sockets, Kobs as drawers of parts.
@@ -173,6 +173,86 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .confirm[hidden]{display:none}
 .cf-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;max-width:440px;display:grid;gap:10px;box-shadow:0 20px 50px #000c}
 .cf-box h2{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0}.cf-box p{margin:0;font-size:15px;line-height:1.45}
+/* Code viewer: open any kernel's own file beside the bench or an app map, to learn how each part is built */
+:root{--p-doc:#8e959e;--p-setup:#b48cff;--p-look:#ff8fb1;--p-build:#ffc857;--p-input:#7fd4ff;--p-logic:#5f8bd6;--p-draw:#63e463;--p-out:#ff6b4a;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.main.ci-open{grid-template-columns:236px minmax(0,1fr) var(--ci-w,min(600px,46vw))}
+body.ci-sizing,body.ci-sizing *{user-select:none!important;-webkit-user-select:none!important}
+.hd .cbtn,.nh .cbtn{width:auto;min-height:22px;padding:0 6px;font:600 11px var(--mono);color:var(--mute);background:none;border:1px solid transparent;border-radius:5px}
+.hd .cbtn:hover,.nh .cbtn:hover,.cbtn.on{color:var(--ink);border-color:var(--line)}
+.nh .cbtn{margin-left:4px;align-self:center}
+.ci-hov{outline:2px dashed var(--p-input);outline-offset:3px;border-radius:4px}
+.ci-picked{outline:2px solid var(--red);outline-offset:3px;border-radius:4px}
+.ci-tip{position:fixed;z-index:95;pointer-events:none;font:600 12px var(--mono);background:#000d;border:1px solid var(--line);color:var(--ink);padding:3px 7px;border-radius:5px}
+.ci-tip[hidden]{display:none}
+.ci{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;border-left:1px solid var(--line);background:var(--panel);min-height:0}
+.ci[hidden]{display:none}
+.ci-hd{padding:10px 12px 8px 14px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;align-items:center}
+.ci-hd h2{margin:0;font:600 17px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-hd p{margin:0;grid-column:1/-1;color:var(--mute);font-size:13px}
+.ci-hd label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);cursor:pointer;white-space:nowrap}
+.ci-hd .ci-x{width:34px;min-height:34px;padding:0;font-size:18px}
+.ci-tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line)}
+.ci-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);min-height:38px}
+.ci-tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.ci-panes{min-height:0;display:grid}
+.ci-pane{overflow:auto;min-height:0}
+.ci-pane[hidden]{display:none}
+.ci-guide,.ci-try{padding:14px 16px 24px;display:grid;gap:16px;align-content:start}
+.ci-try{gap:10px}
+.ci-guide h4{margin:0 0 6px;font:700 12px Barlow;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.ci-lead{font-size:16px;margin:0}
+.ci-parts{display:grid;gap:6px}
+.ci-pbtn{display:grid;grid-template-columns:12px 1fr auto;gap:2px 10px;align-items:start;text-align:left;padding:8px 10px;min-height:0;font-weight:400;line-height:1.4}
+.ci-pbtn i{width:12px;height:12px;border-radius:3px;margin-top:4px}
+.ci-pbtn b{font-weight:600}
+.ci-pbtn span{grid-column:2/4;color:var(--mute);font-size:14px}
+.ci-pbtn small{color:var(--mute);font-size:12px;white-space:nowrap;margin-top:2px}
+.ci-api{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.ci-api dt{font:600 13px var(--mono);color:var(--p-build)}
+.ci-api dd{margin:0;white-space:pre-wrap}
+.ci-used{margin:0;padding-left:18px;font-size:14px}
+.ci-used li{margin:2px 0}
+.ci-mute{margin:0;color:var(--mute);font-size:14px}
+.ci-codebar{position:sticky;top:0;z-index:2;display:flex;gap:4px;flex-wrap:wrap;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+.ci-codebar button{min-height:28px;padding:0 9px;font-size:13px;display:flex;align-items:center;gap:6px}
+.ci-codebar button i{width:9px;height:9px;border-radius:2px}
+.ci-codebar button[aria-pressed=true]{border-color:var(--ink);background:#262a30}
+.ci-why{flex-basis:100%;font-size:13px;color:var(--mute);margin:4px 2px 0}
+pre.ci-code{margin:0;font:12.5px/1.6 var(--mono);counter-reset:ln;padding:6px 0 30px;tab-size:2}
+.ci-ln{display:block;padding:0 12px 0 0;white-space:pre;border-left:3px solid transparent}
+.ci-ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:42px;padding-right:12px;text-align:right;color:#4b5159;user-select:none}
+.ci-ln.doc{border-left-color:var(--p-doc)}.ci-ln.setup{border-left-color:var(--p-setup)}.ci-ln.look{border-left-color:var(--p-look)}.ci-ln.build{border-left-color:var(--p-build)}
+.ci-ln.input{border-left-color:var(--p-input)}.ci-ln.logic{border-left-color:var(--p-logic)}.ci-ln.draw{border-left-color:var(--p-draw)}.ci-ln.out{border-left-color:var(--p-out)}
+pre.ci-code.focus .ci-ln{opacity:.28}
+pre.ci-code.focus .ci-ln.on{opacity:1;background:#ffffff08}
+.ci-ln.flash{animation:ci-flash .9s ease-out}
+@keyframes ci-flash{0%{background:#ff6b4a55}100%{background:transparent}}
+.t-c{color:#6f7782;font-style:italic}.t-s{color:#b5e07f}.t-k{color:#c792ea}.t-n{color:#ffb86b}
+.ci-attr{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
+.ci-attr label{font:600 13px var(--mono);color:var(--p-build)}
+.ci-attr input{font:13px var(--mono);color:var(--ink);background:var(--bench);border:1px solid var(--line);border-radius:5px;padding:6px 8px;min-height:32px}
+.ci-attr input:focus{outline:2px solid var(--p-build);outline-offset:0}
+.ci-attr input::placeholder{color:#4b5159}
+.ci-snip{font:12.5px/1.5 var(--mono);background:var(--bench);border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;margin:0}
+.ci-logwrap{position:relative}
+.ci-log{border-top:1px solid var(--line);height:var(--ci-log-h,140px);overflow:auto;font:12px/1.55 var(--mono);padding:6px 12px 8px;background:var(--bench)}
+.ci-log h5{margin:0 0 4px;font:700 12px Barlow;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ci-log h5 span{font-weight:500;letter-spacing:0;text-transform:none}
+.ci-log div{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-log div b{color:var(--p-out);font-weight:600}
+.ci-log div a{color:var(--ink);cursor:pointer;text-decoration:underline dotted}
+.ci-log .ci-none{font-family:Barlow;font-size:13px}
+.ci-grip{position:absolute;z-index:5;touch-action:none}
+.ci-grip::after{content:"";position:absolute;border-radius:2px;opacity:0;background:var(--red);transition:opacity .15s}
+.ci-grip:hover::after,.ci-grip.on::after,.ci-grip:focus-visible::after{opacity:.9}
+.ci-grip:focus-visible{outline:none}
+.ci-grip.w{left:-5px;top:0;bottom:0;width:10px;cursor:col-resize}.ci-grip.w::after{left:4px;top:0;bottom:0;width:2px}
+.ci-grip.h{left:0;right:0;top:-5px;height:10px;cursor:row-resize}.ci-grip.h::after{top:4px;left:0;right:0;height:2px}
+@media(max-width:700px){
+  .main.ci-open{grid-template-columns:minmax(0,1fr)}
+  .ci{position:fixed;left:0;right:0;bottom:0;top:30vh;z-index:70;border-left:0;border-top:1px solid var(--line);box-shadow:0 -20px 40px #000a}
+  .ci-grip.w{display:none}
+}
 @media(max-width:700px){
   .cur-name{display:none}
   .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38vh) minmax(0,1fr)}
@@ -184,7 +264,7 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 <header class="bar">
   <h1>Patch bench</h1>
   <span class="cur-name" id="cur-name" title="Current patch"><b id="cur-label">Untitled patch</b><i id="cur-dirty" hidden title="Unsaved changes">● unsaved</i></span>
-  <span class="hint">Drag kernels or whole Kobs onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it.</span>
+  <span class="hint">Drag kernels or whole Kobs onto the bench. Wire outs (right edge) to ins (left edge): round sockets carry control, square sockets carry audio. Click a cable to change or remove it. Click &lt;/&gt; or Option-click any control to read its code.</span>
   <div class="acts">
     <button id="patches-btn" aria-haspopup="dialog" aria-controls="sheet">Patches</button>
     <button id="undo" disabled>Undo</button>
@@ -227,7 +307,20 @@ input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:1px}
       <input type="file" id="ls-file" accept="audio/*,.wav,.aif,.aiff,.mp3,.m4a,.flac" hidden>
     </section>
   </section>
+  <aside class="ci" id="ci" hidden aria-label="Kernel code">
+    <div class="ci-grip w" id="ci-grip-w" role="separator" aria-orientation="vertical" aria-label="Resize code panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
+    <div class="ci-hd"><h2 id="ci-tag"></h2><label title="Open whatever control you touch next"><input type="checkbox" id="ci-follow"> Follow what I touch</label><button class="ci-x" id="ci-close" aria-label="Close code">×</button><p id="ci-sub"></p></div>
+    <div class="ci-tabs" role="tablist"><button role="tab" data-t="guide" aria-selected="true">Guide</button><button role="tab" data-t="code" aria-selected="false">Code</button><button role="tab" data-t="try" aria-selected="false">Try it</button></div>
+    <div class="ci-panes">
+      <div class="ci-pane ci-guide" data-p="guide" id="ci-guide"></div>
+      <div class="ci-pane" data-p="code" hidden><div class="ci-codebar" id="ci-codebar"></div><pre class="ci-code" id="ci-code"></pre></div>
+      <div class="ci-pane ci-try" data-p="try" id="ci-try" hidden></div>
+    </div>
+    <div class="ci-logwrap"><div class="ci-grip h" id="ci-grip-h" role="separator" aria-orientation="horizontal" aria-label="Resize live events" tabindex="0" title="Drag to resize · double-click to reset"></div>
+      <div class="ci-log" id="ci-log" aria-live="polite"><h5>Live events <span>· what this kernel sends to the app</span></h5></div></div>
+  </aside>
 </div>
+<div class="ci-tip" id="ci-tip" hidden></div>
 <div class="menu" id="menu" hidden><button id="m-inv" aria-pressed="false">Invert</button><button id="m-del">Remove cable</button></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="scrim" id="ap-scrim" hidden></div>
@@ -1027,7 +1120,7 @@ function addMod(item, x, y, { id = nextId++, vals } = {}) {
   const el = document.createElement('div');
   el.className = 'mod' + (t.g === 'sound' ? ' snd' : t.g === 'fx' ? ' fx' : ''); el.dataset.id = id;
   el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = ++zTop;
-  el.innerHTML = `<div class="hd"><span>${esc(item.name)}${item.src ? `<small>${esc(item.src)}</small>` : ''}</span><button aria-label="Remove ${esc(item.name)}">×</button></div>
+  el.innerHTML = `<div class="hd"><span>${esc(item.name)}${item.src ? `<small>${esc(item.src)}</small>` : ''}</span><button class="cbtn" title="Show the code (or Option-click a control)" aria-label="Show the code of ${esc(item.name)}">&lt;/&gt;</button><button aria-label="Remove ${esc(item.name)}">×</button></div>
 <div class="bd"><div class="ins">${portsHTML(id, t.ains, 'in', true)}${portsHTML(id, t.ins, 'in')}</div><div class="part">${item.html}</div><div class="outs">${portsHTML(id, t.aouts, 'out', true)}${portsHTML(id, t.outs, 'out')}</div></div>`;
   canvas.append(el);
   const root = el.querySelector('.part'), part = root.firstElementChild;
@@ -1156,7 +1249,7 @@ canvas.addEventListener('pointerdown', e => {
     tmp.setAttribute('class', 'wire'); tmp.setAttribute('stroke', PORT_COL[port.dataset.port] || '#aaa'); tmp.style.setProperty('--n', 1);
     wires.append(tmp); drag = { kind: 'wire', port, tmp }; return;
   }
-  if (e.target.closest('.hd button')) { snapshot(); removeMod(+e.target.closest('.mod').dataset.id); save(); return; }
+  if (e.target.closest('.hd button:not(.cbtn)')) { snapshot(); removeMod(+e.target.closest('.mod').dataset.id); save(); return; }
   const hd = e.target.closest('.hd');
   if (hd) {
     const mod = hd.parentElement; select(+mod.dataset.id);
@@ -1222,7 +1315,7 @@ function openMap(key) {
       if (t === 'io') return `<div class="node io" data-n="${id}">${esc(name)}</div>`;
       if (t === null) return `<div class="node gap" data-n="${id}"><div class="nh">${esc(name)}</div><div class="nb"><b>Not in KobUI yet</b>${esc(html || '')}</div></div>`;
       const tags = [...new Set([...(html || T[t]?.html || '').matchAll(/<(kernel-[a-z-]+)/g)].map(x => x[1]))].join(' + ');
-      return `<div class="node" data-n="${id}"><div class="nh">${esc(name)}<small>${tags}</small></div><div class="nb">${html || T[t]?.html || ''}</div></div>`;
+      return `<div class="node" data-n="${id}"><div class="nh">${esc(name)}<small>${tags}</small><button class="cbtn" title="Show the code (or Option-click a control)" aria-label="Show the code of ${esc(name)}">&lt;/&gt;</button></div><div class="nb">${html || T[t]?.html || ''}</div></div>`;
     }).join('')}</div>`).join('') + '<svg aria-hidden="true"></svg>';
   $('stage').hidden = true; $('mapview').hidden = false;
   $('mv-body').scrollTo(0, 0);
@@ -1957,6 +2050,258 @@ try {
   }
 } catch {}
 addEventListener('resize', draw);
+
+/* ================= code viewer: read any kernel's own file, beside the bench or an app map =================
+   Open it with a module's </> button or Option-click on any control (hold Option to see which kernel is under the pointer).
+   Guide explains the file in eight parts, Code shows it coloured by part, Try it edits the live part's attributes,
+   and Live events lists what the part sends, flashing the line that sent it. */
+{
+const ci = $('ci'), ciCode = $('ci-code'), ciLog = $('ci-log'), main = document.querySelector('.main');
+const PARTS = {
+  doc:   ['Manual', 'The comment at the top. It lists the attributes the kernel accepts, the events it sends, its gestures and its --kernel-* colours. Read this first.'],
+  setup: ['Setup',  'Names the tag (customElements.define) and lists the attributes it watches. When one of them changes, attributeChangedCallback runs.'],
+  look:  ['Look',   'Its CSS. It lives inside Shadow DOM, so the app\'s styles can\'t leak in. Every colour is a --kernel-* variable with a fallback, and that is how an app themes it.'],
+  build: ['Build',  'The HTML inside its shadow root: the shapes and labels you actually see.'],
+  input: ['Input',  'Listens to the pointer, wheel and keys, and turns what your hand does into a new value.'],
+  logic: ['Logic',  'The maths in between: keeping the value in range, snapping to steps, converting between value and position. No drawing and no events, just numbers.'],
+  draw:  ['Draw',   'Takes the current value and updates the picture (moves the pointer, fills the arc, sets the text).'],
+  out:   ['Output', 'Tells the outside world. It sends input/change CustomEvents that bubble out of the shadow root. Your app listens for these.'],
+};
+const ORDER = ['doc', 'setup', 'look', 'build', 'input', 'logic', 'draw', 'out'];
+const HINT = 'Pick a part to light up its lines. The coloured edge on each line shows which part it belongs to.';
+
+/* Tag each line of a kernel file with its part. Pattern rules, but every kernel follows the same shape. */
+function classify(src) {
+  const L = src.split('\n'), tag = new Array(L.length).fill('');
+  const block = (i, kind) => {            // from line i until its brackets close again
+    let d = 0, j = i;
+    for (; j < L.length; j++) {
+      for (const ch of L[j].replace(/(['"`]).*?\1/g, '')) { if ('({['.includes(ch)) d++; else if (')}]'.includes(ch)) d--; }
+      if (!tag[j] || kind === 'out') tag[j] = kind;
+      if (d <= 0) break;
+    }
+    return j;
+  };
+  let i = 0;
+  if (L[0].trim().startsWith('/*')) for (; i < L.length; i++) { tag[i] = 'doc'; if (L[i].includes('*/')) { i++; break; } }
+  for (let j = i; j < L.length; j++) {
+    const s = L[j];
+    const kind = /\bconst css\s*=\s*`/.test(s) ? 'look' : /innerHTML\s*=\s*`|attachShadow/.test(s) ? 'build' : '';
+    if (!kind) continue;
+    tag[j] = kind;
+    if ((s.match(/`/g) || []).length % 2) { let k = j; while (++k < L.length) { tag[k] = kind; if (L[k].includes('`')) break; } j = k; }
+  }
+  for (let j = i; j < L.length; j++) {
+    const s = L[j];
+    if (/addEventListener\(/.test(s) && !tag[j]) { j = block(j, 'input'); continue; }
+    if (/^\s+_?(emit|fire|send)\w*\s*\([^)]*\)\s*\{/.test(s)) { j = block(j, 'out'); continue; }
+    if (/^\s+_?(render|draw|paint)\s*\([^)]*\)\s*\{/.test(s)) { j = block(j, 'draw'); continue; }
+  }
+  L.forEach((s, j) => {
+    if (/dispatchEvent|new CustomEvent/.test(s)) tag[j] = 'out';
+    else if (!tag[j] && /customElements\.(define|get)|observedAttributes|attributeChangedCallback|const TAG\b|connectedCallback/.test(s)) tag[j] = 'setup';
+    else if (!tag[j] && !/^[\s(){};]*$/.test(s)) tag[j] = 'logic';
+  });
+  return tag;
+}
+
+/* Small JS highlighter; tokens are split per line so each line stays its own element. */
+function highlight(src) {
+  const re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|(`(?:\\[\s\S]|[^`\\])*`|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b(const|let|var|class|extends|static|return|if|else|for|of|new|this|super|function|try|catch|get|set|true|false|null|undefined|typeof|delete|in|do|while|break|continue)\b|(\b\d+(?:\.\d+)?\b)/g;
+  const lines = [[]]; let last = 0, m;
+  const push = (text, cls) => text.split('\n').forEach((part, k) => { if (k) lines.push([]); if (part) lines[lines.length - 1].push(cls ? `<span class="${cls}">${esc(part)}</span>` : esc(part)); });
+  while ((m = re.exec(src))) { push(src.slice(last, m.index)); push(m[0], m[1] ? 't-c' : m[2] ? 't-s' : m[3] ? 't-k' : 't-n'); last = re.lastIndex; }
+  push(src.slice(last));
+  return lines.map(l => l.join(''));
+}
+
+/* The manual comment, as named sections (Attributes, Events, Gestures, Styling ...). */
+function manual(src) {
+  const m = src.match(/^\/\*([\s\S]*?)\*\//); if (!m) return { lead: '', fields: [] };
+  const lines = m[1].split('\n');
+  const lead = lines.shift().replace(/^\s*<[^>]+>\s*[—-]\s*/, '').replace(/Standalone:.*$/, '').trim();
+  const fields = []; let cur = null;
+  for (const raw of lines) {
+    const f = raw.match(/^\s*([A-Z][\w ]+):\s*(.*)$/);
+    if (f) fields.push(cur = [f[1], f[2]]);
+    else if (cur && raw.trim()) cur[1] += '\n' + raw.trim();
+  }
+  return { lead: lead && lead[0].toUpperCase() + lead.slice(1), fields };
+}
+
+const isKernel = el => el?.tagName?.startsWith('KERNEL-');
+const kernelFrom = e => e.composedPath().find(isKernel);
+const inArea = el => el && (canvas.contains(el) || $('mv-canvas').contains(el));
+const files = {};
+const load = tag => files[tag] ||= fetch(`components/${tag}.js`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).catch(e => { delete files[tag]; throw e; });
+let cur = null, curTag = '', lineTags = [], focus = '';
+
+const relayout = () => { requestAnimationFrame(() => { draw(); if (curMap) drawMap(); }); };
+function mark(el) {
+  document.querySelectorAll('.ci-picked').forEach(x => x.classList.remove('ci-picked'));
+  document.querySelectorAll('.cbtn.on').forEach(x => x.classList.remove('on'));
+  if (!el) return;
+  el.classList.remove('ci-hov'); el.classList.add('ci-picked');
+  el.closest('.mod,.node')?.querySelector('.cbtn')?.classList.add('on');
+}
+
+async function inspect(el) {
+  cur = el; mark(el);
+  const tag = el.tagName.toLowerCase();
+  if (ci.hidden) { ci.hidden = false; main.classList.add('ci-open'); relayout(); }
+  $('ci-tag').textContent = `<${tag}>`;
+  $('ci-sub').textContent = `components/${tag}.js · loading…`;
+  let src;
+  try { src = await load(tag); }
+  catch { if (cur === el) $('ci-sub').textContent = `Couldn't read components/${tag}.js.`; return; }
+  if (cur !== el) return;
+  const fresh = curTag !== tag; curTag = tag;
+  $('ci-sub').textContent = `components/${tag}.js · ${src.split('\n').length} lines · one file, no imports`;
+  lineTags = classify(src);
+  guide(src, tag); code(src); tryIt(el, src);
+  if (fresh) clearLog();
+}
+
+function guide(src, tag) {
+  const { lead, fields } = manual(src);
+  const count = Object.fromEntries(ORDER.map(p => [p, lineTags.filter(t => t === p).length]));
+  const used = [];
+  for (const m of MAPS) {
+    const hits = m.nodes.filter(([, , , t, html]) => t && t !== 'io' && (html || T[t]?.html || '').includes(`<${tag}`)).map(n => n[2]);
+    if (hits.length) used.push(`<b>${esc(m.name)}</b> · ${esc(hits.length > 4 ? hits.slice(0, 4).join(', ') + ` and ${hits.length - 4} more` : hits.join(', '))}`);
+  }
+  const g = $('ci-guide');
+  g.innerHTML = `<p class="ci-lead">${esc(lead || 'A KobUI kernel.')}</p>
+    <div><h4>How the file is laid out</h4><div class="ci-parts">${ORDER.filter(p => count[p]).map(p => `
+      <button class="ci-pbtn" data-part="${p}"><i style="background:var(--p-${p})"></i><b>${PARTS[p][0]}</b><small>${count[p]} line${count[p] === 1 ? '' : 's'} →</small><span>${esc(PARTS[p][1])}</span></button>`).join('')}</div></div>
+    ${fields.length ? `<div><h4>From its manual</h4><dl class="ci-api">${fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
+    <div><h4>Where your apps use it</h4>${used.length ? `<ul class="ci-used">${used.map(u => `<li>${u}</li>`).join('')}</ul>` : '<p class="ci-mute">No app map uses it yet.</p>'}</div>`;
+  g.querySelectorAll('.ci-pbtn').forEach(b => b.onclick = () => { tab('code'); setFocus(b.dataset.part, true); });
+}
+
+function code(src) {
+  const html = highlight(src);
+  ciCode.innerHTML = html.map((h, i) => `<span class="ci-ln ${lineTags[i]}" data-i="${i}">${h || ' '}</span>`).join('');
+  $('ci-codebar').innerHTML = ORDER.filter(p => lineTags.includes(p)).map(p => `<button data-part="${p}" aria-pressed="false"><i style="background:var(--p-${p})"></i>${PARTS[p][0]}</button>`).join('') + `<p class="ci-why" id="ci-why">${HINT}</p>`;
+  $('ci-codebar').querySelectorAll('button').forEach(b => b.onclick = () => setFocus(focus === b.dataset.part ? '' : b.dataset.part, true));
+  setFocus(focus && lineTags.includes(focus) ? focus : '', false);
+}
+function setFocus(p, scroll) {
+  focus = p;
+  ciCode.classList.toggle('focus', !!p);
+  ciCode.querySelectorAll('.ci-ln').forEach((l, i) => l.classList.toggle('on', !!p && lineTags[i] === p));
+  $('ci-codebar').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.part === p));
+  $('ci-why').textContent = p ? PARTS[p][1] : HINT;
+  if (p && scroll) ciCode.querySelector('.ci-ln.on')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+const asHTML = el => el.outerHTML.replace(/\s?ci-(picked|hov)/g, '').replace(/ class=""/g, '').replace(/>[\s\S]*<\//, m => m.length > 60 ? '>…</' : m);
+function tryIt(el, src) {
+  const tag = el.tagName.toLowerCase();
+  const obs = (src.match(/observedAttributes\s*=\s*\[([^\]]*)\]/)?.[1] || '').match(/'([^']+)'/g)?.map(s => s.slice(1, -1)) || [];
+  const t = $('ci-try');
+  t.innerHTML = `<p class="ci-mute">Change an attribute and watch the part update. This is the same thing an app does from its own code.</p>
+    ${obs.map(a => `<div class="ci-attr"><label for="ci-a-${a}">${a}</label><input id="ci-a-${a}" data-a="${a}" value="${esc(el.getAttribute(a) ?? '')}" placeholder="not set" spellcheck="false" autocomplete="off"></div>`).join('')}
+    <p class="ci-mute" style="margin-top:8px">How you'd write this one in an app:</p><pre class="ci-snip" id="ci-snip"></pre>
+    <p class="ci-mute">And how the app hears it:</p><pre class="ci-snip">document.querySelector('${tag}')
+  .addEventListener('input', e => {
+    console.log(e.detail);   // see Live events below
+  });</pre>`;
+  const sn = $('ci-snip'); sn.textContent = asHTML(el);
+  t.querySelectorAll('input').forEach(inp => inp.oninput = () => {
+    inp.value === '' ? el.removeAttribute(inp.dataset.a) : el.setAttribute(inp.dataset.a, inp.value);
+    sn.textContent = asHTML(el);
+  });
+}
+
+function tab(name) {
+  ci.querySelectorAll('.ci-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === name));
+  ci.querySelectorAll('.ci-pane').forEach(p => p.hidden = p.dataset.p !== name);
+}
+ci.querySelectorAll('.ci-tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+
+function close() {
+  cur = null; mark(null);
+  ci.hidden = true; main.classList.remove('ci-open'); relayout();
+}
+$('ci-close').onclick = close;
+ci.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('input')) close(); });
+
+/* open: a module's </> button, or Option-click any control. "Follow" opens whatever you touch. */
+const openFrom = root => { const k = [...root.querySelectorAll('*')].find(isKernel); if (k) inspect(k); };
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.cbtn');
+  if (b && inArea(b)) { e.preventDefault(); e.stopPropagation(); openFrom(b.closest('.mod,.node').querySelector('.part,.nb')); return; }
+  const k = kernelFrom(e); if (!k || !inArea(k)) return;
+  if (e.altKey) { e.preventDefault(); e.stopPropagation(); inspect(k); }
+  else if (!ci.hidden && $('ci-follow').checked && k !== cur) inspect(k);
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('cbtn')) openFrom(e.target.closest('.mod,.node').querySelector('.part,.nb')); });
+
+/* hold Option to see which kernel is under the pointer */
+const tip = $('ci-tip'); let hov = null;
+const unhover = () => { tip.hidden = true; hov?.classList.remove('ci-hov'); hov = null; };
+addEventListener('pointermove', e => {
+  const k = e.altKey ? kernelFrom(e) : null;
+  if (!k || !inArea(k)) return unhover();
+  if (k !== hov) { hov?.classList.remove('ci-hov'); hov = k; if (k !== cur) k.classList.add('ci-hov'); }
+  tip.hidden = false; tip.textContent = `<${k.tagName.toLowerCase()}>  click for code`;
+  tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 16 + 'px';
+});
+addEventListener('keyup', e => { if (e.key === 'Alt') unhover(); });
+addEventListener('blur', unhover);
+
+/* Live events: every CustomEvent the open part sends is logged, and the line that sent it flashes */
+const realDispatch = EventTarget.prototype.dispatchEvent;
+EventTarget.prototype.dispatchEvent = function (ev) {
+  if (cur && this === cur && ev instanceof CustomEvent) setTimeout(() => logEvent(ev), 0);
+  return realDispatch.call(this, ev);
+};
+function clearLog() { ciLog.querySelectorAll('div').forEach(d => d.remove()); ciLog.insertAdjacentHTML('beforeend', '<div class="ci-none">Move the open part and its events show up here.</div>'); }
+let lastFlash = 0;
+function logEvent(ev) {
+  ciLog.querySelector('.ci-none')?.remove();
+  const outs = [...ciCode.querySelectorAll('.ci-ln.out')];
+  const where = outs.find(l => /dispatchEvent/.test(l.textContent)) || outs[0];
+  const n = where ? +where.dataset.i + 1 : 0;
+  let detail = ''; try { detail = JSON.stringify(ev.detail, (k, v) => typeof v === 'number' ? +v.toFixed(3) : v) || ''; } catch {}
+  const d = document.createElement('div');
+  d.innerHTML = `<b>${esc(ev.type)}</b> ${esc(detail.slice(0, 120))} ${n ? `<a>line ${n}</a>` : ''}`;
+  d.querySelector('a')?.addEventListener('click', () => { tab('code'); const l = ciCode.children[n - 1]; l.scrollIntoView({ block: 'center' }); l.classList.remove('flash'); void l.offsetWidth; l.classList.add('flash'); });
+  ciLog.append(d);
+  while (ciLog.querySelectorAll('div').length > 40) ciLog.querySelector('div').remove();
+  ciLog.scrollTop = ciLog.scrollHeight;
+  const now = performance.now();
+  if (now - lastFlash > 250) { lastFlash = now; outs.forEach(l => { l.classList.remove('flash'); void l.offsetWidth; l.classList.add('flash'); }); }
+}
+
+/* resize: drag the panel's left edge or the top of Live events; double-click resets. Remembered. */
+const rs = document.documentElement.style, SK = 'kobui-code-viewer-sizes';
+let sizes = {}; try { sizes = JSON.parse(localStorage.getItem(SK) || '{}'); } catch {}
+const keep = () => { try { localStorage.setItem(SK, JSON.stringify(sizes)); } catch {} };
+const setW = w => { sizes.w = Math.round(Math.min(main.clientWidth - 236 - 240, Math.max(340, w))); rs.setProperty('--ci-w', sizes.w + 'px'); relayout(); };
+const setH = h => { sizes.h = Math.round(Math.min(Math.max(60, ci.clientHeight - 200), Math.max(60, h))); rs.setProperty('--ci-log-h', sizes.h + 'px'); };
+if (sizes.w) rs.setProperty('--ci-w', sizes.w + 'px');
+if (sizes.h) rs.setProperty('--ci-log-h', sizes.h + 'px');
+function grip(el, axis, get, set, reset) {
+  el.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); document.body.classList.add('ci-sizing');
+    const start = axis === 'x' ? e.clientX : e.clientY, from = get();
+    const move = ev => set(from - ((axis === 'x' ? ev.clientX : ev.clientY) - start));
+    const up = () => { el.removeEventListener('pointermove', move); el.classList.remove('on'); document.body.classList.remove('ci-sizing'); keep(); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up, { once: true }); el.addEventListener('pointercancel', up, { once: true });
+  });
+  el.addEventListener('dblclick', () => { reset(); keep(); relayout(); });
+  el.addEventListener('keydown', e => {
+    const d = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[e.key];
+    if (d) { e.preventDefault(); set(get() + d * (e.shiftKey ? 80 : 20)); keep(); }
+  });
+}
+grip($('ci-grip-w'), 'x', () => ci.offsetWidth, setW, () => { delete sizes.w; rs.removeProperty('--ci-w'); });
+grip($('ci-grip-h'), 'y', () => ciLog.offsetHeight, setH, () => { delete sizes.h; rs.removeProperty('--ci-log-h'); });
+window.kobCodeViewer = { inspect, close };   /* for testing from the console */
+}
 }
 </script>
 </body></html>
