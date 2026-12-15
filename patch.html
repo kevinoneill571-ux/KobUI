@@ -355,7 +355,7 @@ pre.ci-code.focus .ci-ln.on{opacity:1;background:#ffffff08}
 <script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="maps/app-maps.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-encoder.js"></script><script src="components/kernel-panelkey.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -471,6 +471,13 @@ const T = {
             write: (el, p, n) => { el.on = n >= .5; return { on: el.on ? 1 : 0 }; } },
   button: { name: 'Button', g: 'basic', html: '<kernel-toggle tone="solid" momentary>Hit</kernel-toggle>',
             listen: ['press', 'release'], ins: [], outs: ['gate'], fromEvent: (el, e) => ({ gate: e.type === 'press' ? 1 : 0 }) },
+  encoder:{ name: 'Encoder (endless)', g: 'basic', html: '<kernel-encoder label="Data" led="white"></kernel-encoder>',
+            listen: ['input', 'change'], ins: ['on'], outs: ['step', 'gate'],
+            fromEvent: (el, e) => e.type === 'input' ? { step: e.detail.delta > 0 ? 1 : 0 } : { gate: e.detail.pressed ? 1 : 0 },
+            write: (el, p, n) => { el.setAttribute('led', n >= .5 ? 'white' : 'dim white'); return { on: n }; } },
+  panelkey:{ name: 'Panel key', g: 'basic', html: '<kernel-panelkey label="Play" led="dim green"></kernel-panelkey>',
+            listen: ['change'], ins: ['on'], outs: ['gate'], fromEvent: (el, e) => ({ gate: e.detail.pressed ? 1 : 0 }),
+            write: (el, p, n) => { el.setAttribute('led', n >= .5 ? 'green' : 'dim green'); return { on: n }; } },
   seg:    { name: 'Segmented', g: 'basic', html: '<kernel-segmented options="A|B|C|D" value="0"></kernel-segmented>',
             listen: ['change'], ins: ['pick'], outs: ['pick'],
             // with multiple, the patch value follows the first option on

@@ -327,7 +327,7 @@ window.KOB_MAPS = [
 
 /* ---------------- apps ---------------- */
 { key: 'slicebox', name: 'SliceBox', group: 'Apps', repo: 'slicebox', what: 'Slice Lab as a hardware sampler on a Raspberry Pi',
-  stages: ['Card in', 'Sampler', 'Edit and chop', 'Pads', 'Sequence', 'Export to card'],
+  stages: ['Card in', 'Sampler', 'Edit and chop', 'Pads', 'Sequence', 'Export to card', 'Control panel'],
   nodes: [
     [0, 'import', 'Import (beside Export)', 'button', btn('Import')],
     [0, 'picker', 'SD card browser', 'files', '<kernel-filepicker title="Import samples" confirm="Import" accept="wav;aif;flac" paths="SD card/Samples/Kick.wav|SD card/Samples/Loops/Break.wav|SD card/Samples/Loops/Keys.wav|This SliceBox/" style="--width:380px;--height:240px"></kernel-filepicker>'],
@@ -343,8 +343,16 @@ window.KOB_MAPS = [
     [5, 'what', 'Export', 'seg', sg('Stems|Main mix|Stems and mix')],
     [5, 'folder', 'Card folder', 'files', '<kernel-filepicker mode="folder" title="Where should exports go?" confirm="Export here" paths="SD card/Exports/|SD card/Samples/|This SliceBox/" style="--width:380px;--height:220px"></kernel-filepicker>'],
     [5, 'export', 'Export', 'button', btn('Export', '#e0483a')],
-    [5, 'out', 'Audio out', 'io']],
-  links: [['import', 'picker', 'c', 'opens'], ['picker', 'crop', 'c', 'each sample a program'], ['in', 'level', 'a'], ['in', 'rec', 'a'],
+    [5, 'out', 'Audio out', 'io'],
+    [6, 'touch', 'Touch selects (focus)', 'button', btn('Touch a control')],
+    [6, 'wheel', 'Data wheel (push = Execute)', 'encoder', '<kernel-encoder label="Data" led="white" style="--size:56px"></kernel-encoder>'],
+    [6, 'keys', 'Shift · Execute · Back · Undo', 'keys', '<kernel-panelkey label="Shift" led="dim white" style="--size:46px"></kernel-panelkey><kernel-panelkey label="Execute" led="green" style="--size:46px"></kernel-panelkey><kernel-panelkey label="Back" led="dim red" style="--size:46px"></kernel-panelkey><kernel-panelkey label="Undo" sub="Redo" led="orange" style="--size:46px"></kernel-panelkey>'],
+    [6, 'knobs', 'Page knobs (controls.json)', 'encoder', '<kernel-encoder label="Tool" led="teal" style="--size:46px"></kernel-encoder><kernel-encoder label="Gain" led="dim teal" style="--size:46px"></kernel-encoder>'],
+    [6, 'pagekeys', 'Transport and page keys', 'keys', '<kernel-panelkey label="Play" led="dim green" style="--size:46px"></kernel-panelkey><kernel-panelkey label="Sampler" sub="Edit" led="blue" style="--size:46px"></kernel-panelkey><kernel-panelkey label="Bank +" led="yellow" style="--size:46px"></kernel-panelkey>'],
+    [6, 'leds', 'LEDs back to the panel', 'leds', leds('LEDs', '2,1,0', '#30e060,#3070ff,#ff3030')]],
+  links: [['touch', 'wheel', 'c', 'the focused value'], ['wheel', 'keys', 'c', 'Execute / Back'], ['knobs', 'crop', 'c', 'fields on each page'],
+    ['pagekeys', 'transport', 'c', 'Play / Stop / Rec'], ['pagekeys', 'mode', 'c', 'pages and tabs'], ['keys', 'leds', 'c'], ['pagekeys', 'leds', 'c', 'lit = active, dim = available'],
+    ['import', 'picker', 'c', 'opens'], ['picker', 'crop', 'c', 'each sample a program'], ['in', 'level', 'a'], ['in', 'rec', 'a'],
     ['rec', 'crop', 'c', 'keep the take'], ['crop', 'mode', 'c'], ['mode', 'wave', 'c'], ['wave', 'pads', 'c', 'one slice per pad'],
     ['pads', 'steps', 'c'], ['steps', 'transport', 'c'], ['pads', 'out', 'a'], ['transport', 'what', 'c'], ['what', 'folder', 'c'],
     ['folder', 'export', 'c'], ['export', 'out', 'c', 'WAVs onto the card']] },
