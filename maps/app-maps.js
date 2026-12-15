@@ -326,6 +326,29 @@ window.KOB_MAPS = [
     ['lfo', 'cut', 'c', 'moves'], ['bass', 'cut', 'c'], ['pads', 'out', 'a'], ['cut', 'out', 'a'], ['transport', 'export', 'c']] },
 
 /* ---------------- apps ---------------- */
+{ key: 'slicebox', name: 'SliceBox', group: 'Apps', repo: 'slicebox', what: 'Slice Lab as a hardware sampler on a Raspberry Pi',
+  stages: ['Card in', 'Sampler', 'Edit and chop', 'Pads', 'Sequence', 'Export to card'],
+  nodes: [
+    [0, 'import', 'Import (beside Export)', 'button', btn('Import')],
+    [0, 'picker', 'SD card browser', 'files', '<kernel-filepicker title="Import samples" confirm="Import" accept="wav;aif;flac" paths="SD card/Samples/Kick.wav|SD card/Samples/Loops/Break.wav|SD card/Samples/Loops/Keys.wav|This SliceBox/" style="--width:380px;--height:240px"></kernel-filepicker>'],
+    [1, 'in', 'Audio in', 'io'],
+    [1, 'rec', 'Rec (top bar)', 'button', btn('Rec', '#e0483a')],
+    [1, 'level', 'Input level', 'meter'],
+    [2, 'crop', 'Crop markers', 'cropwave'],
+    [2, 'mode', 'Chop mode', 'seg', sg('Regions|Manual|Threshold|BPM')],
+    [2, 'wave', 'Slice waveform', 'editingwave'],
+    [3, 'pads', 'Pads (MPD218 and screen)', 'padbank'],
+    [4, 'steps', 'Pattern', 'steps', '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:10px"></kernel-steps>'],
+    [4, 'transport', 'Play / Stop / Rec', 'transport'],
+    [5, 'what', 'Export', 'seg', sg('Stems|Main mix|Stems and mix')],
+    [5, 'folder', 'Card folder', 'files', '<kernel-filepicker mode="folder" title="Where should exports go?" confirm="Export here" paths="SD card/Exports/|SD card/Samples/|This SliceBox/" style="--width:380px;--height:220px"></kernel-filepicker>'],
+    [5, 'export', 'Export', 'button', btn('Export', '#e0483a')],
+    [5, 'out', 'Audio out', 'io']],
+  links: [['import', 'picker', 'c', 'opens'], ['picker', 'crop', 'c', 'each sample a program'], ['in', 'level', 'a'], ['in', 'rec', 'a'],
+    ['rec', 'crop', 'c', 'keep the take'], ['crop', 'mode', 'c'], ['mode', 'wave', 'c'], ['wave', 'pads', 'c', 'one slice per pad'],
+    ['pads', 'steps', 'c'], ['steps', 'transport', 'c'], ['pads', 'out', 'a'], ['transport', 'what', 'c'], ['what', 'folder', 'c'],
+    ['folder', 'export', 'c'], ['export', 'out', 'c', 'WAVs onto the card']] },
+
 { key: 'cratedigger', name: 'Crate-Digger', group: 'Apps', repo: 'crate-digger', what: 'Dig free sound archives, trim and export',
   stages: ['Search', 'Results', 'Trim', 'Crate', 'Stems', 'Send'],
   nodes: [

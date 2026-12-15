@@ -25,6 +25,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop) | input, change |
+| kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, or `mode="folder"` to choose a folder (SliceBox's Import and Export to SD card) | input, change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
 | kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
@@ -75,6 +76,14 @@ home's mark brightest. Pair it with a `kernel-toggle` for an on/off filter card 
 Each spot is `label@x,y` in percent of the area. `value` is the picked index, `-1` for none; clicking the picked
 spot again or pressing Escape clears it. `states` takes `ready`, `busy`, `issue` or `unknown` per spot; the host
 works out each status. `change` carries `detail.value` and `detail.text`.
+
+**File picker** (from SliceBox's Import and Export, for SD cards and USB drives on a touchscreen):
+`<kernel-filepicker title="Import samples" confirm="Import" accept="wav;aif" paths="SD card/Samples/Kick.wav|SD card/Samples/Loops/Break.wav|This box/"></kernel-filepicker>`.
+`paths` lists every file split by `|`, folders by `/`; the first folder of each path is a place shown on the left, and
+a path ending in `/` is an empty folder. Tap a folder to open it and a file to tick it; ticks are kept across folders.
+Confirm sends `change` with `detail.files`. `mode="folder"` shows only folders and its confirm sends `detail.folder`;
+Cancel sends `detail.cancelled`. `input` carries `detail.folder` and `detail.picked` as you browse. The picker reads no
+drives itself: the app lists them.
 
 **Searchable list** (from handoff-desk's brief inbox and Decision Finder results):
 `<kernel-list search placeholder="Search briefs" items="KobUI;Add list kernel;Dec 10, 10:23|Slice Lab;Pad banks;Dec 9"></kernel-list>`.
