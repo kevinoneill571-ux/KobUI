@@ -357,11 +357,12 @@ window.KOB_MAPS = [
     [6, 'padsteps', 'Pad steps (pads program the voice\'s steps)', 'toggle', tg('Pad steps')],
     [6, 'dsteps', 'Drum steps (selected voice; bank A-D = steps 1-64)', 'steps', '<kernel-steps label="Snare" steps="0000100000001000" style="--cell:10px"></kernel-steps>'],
     [7, 'export', 'Export tracks', 'trackpicker'],
+    [7, 'master', 'Master (Off to 0 dB, starts and resets to -12 dB; a -1 dBFS safety limiter after it)', 'knob', k('Master', -60, 0, -12, 'home="-12" step="0.5" unit=" dB"')],
     [7, 'out', 'Audio out (MIDI-played)', 'io']],
   links: [['drop', 'crop', 'c', 'loads'], ['receive', 'crop', 'c', 'from Crate-Digger'], ['crop', 'process', 'c'], ['process', 'norm', 'c'], ['crop', 'mode', 'c'],
     ['mode', 'wave', 'c'], ['slices', 'wave', 'c'], ['wave', 'tochop', 'c'], ['tochop', 'pads', 'c', 'one slice per pad'], ['pitch', 'pads', 'c'],
     ['pads', 'steps', 'c'], ['quant', 'steps', 'c'], ['swing', 'steps', 'c'], ['steps', 'transport', 'c'], ['transport', 'twork', 'c', 'Rec a take, Shift+Rec saves'], ['twork', 'steps', 'c', 'saved as a pattern'], ['transport', 'bwork', 'c', 'Rec a take, Shift+Rec saves'], ['bwork', 'bass', 'c'],
-    ['lfo', 'cut', 'c', 'moves'], ['bass', 'cut', 'c'], ['pads', 'out', 'a'], ['cut', 'out', 'a'], ['transport', 'export', 'c'],
+    ['lfo', 'cut', 'c', 'moves'], ['bass', 'cut', 'c'], ['pads', 'master', 'a'], ['cut', 'master', 'a'], ['master', 'out', 'a'], ['transport', 'export', 'c'],
     ['voice', 'dknobs', 'c', 'its knobs'], ['voice', 'dbuttons', 'c'], ['voice', 'dsteps', 'c', 'its steps'], ['pads', 'padsteps', 'c'],
     ['padsteps', 'dsteps', 'c', 'pad n = step n'], ['transport', 'dsteps', 'c', 'Play loops it, Rec records the pads'], ['dknobs', 'out', 'a']] },
 
