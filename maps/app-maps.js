@@ -351,7 +351,7 @@ window.KOB_MAPS = [
     [4, 'swing', 'Swing', 'knob', k('Swing', 50, 75, 50, 'step="1" unit="%"', '#f0a020')],
     [4, 'transport', 'Play / Stop / Rec', 'transport'],
     [4, 'twork', 'Tracks page: each track\'s working pattern (Rec overdubs its pads as it loops until Rec again, Play loops it, Shift+Rec saves it as a new pattern; Load, Clear)', 'button', btn('Working pattern')],
-    [5, 'bwork', 'Working pattern bar under the banner, as on Drums (Rec overdubs it as it loops until Rec again; its own Play; Shift+Rec saves it as a new pattern; Load, Clear)', 'button', btn('Working pattern')],
+    [5, 'bwork', 'Working pattern bar in the Play/Stop/Rec row, as on Drums (Rec overdubs it as it loops until Rec again; its own Play; Shift+Rec saves it as a new pattern; Load, Clear)', 'button', btn('Working pattern')],
     [5, 'bass', 'Bass steps', 'notesteps'],
     [5, 'lfo', 'Bass LFO', 'lfoscope', '<kernel-lfo running rate="2" label="LFO 1" style="--width:180px;--height:60px;--kernel-lfo:#38d6e0"></kernel-lfo>'],
     [5, 'cut', 'LP cutoff', 'modknob'],
