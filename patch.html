@@ -355,7 +355,7 @@ pre.ci-code.focus .ci-ln.on{opacity:1;background:#ffffff08}
 <script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="maps/app-maps.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-patternslots.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-encoder.js"></script><script src="components/kernel-panelkey.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-patternslots.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-insertslot.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-encoder.js"></script><script src="components/kernel-panelkey.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -511,6 +511,13 @@ const T = {
             fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   // SliceBox's Import: tick files on an SD card. picked counts the ticks; confirm sends 1 when the files go
+  // SliceBox's FX page: an effect slot (pick GUTSHOT, Duress or the FET, or empty it; switch it off and on)
+  insertslot: { name: 'Insert slot', g: 'basic', html: '<kernel-insertslot options="GUTSHOT;Saturation: grit and weight|Duress;Compressor with grit|FET;1176-style compressor" value="0" style="width:300px"></kernel-insertslot>',
+            listen: ['change'], ins: ['on'], outs: ['on', 'pick'],
+            // pick: 0 = empty, up to 1 = the last option
+            read: el => ({ on: el.on ? 1 : 0, pick: (el.value + 1) / Math.max(1, el.options.length) }),
+            fromEvent: el => ({ on: el.on ? 1 : 0, pick: (el.value + 1) / Math.max(1, el.options.length) }),
+            write: (el, p, n) => { if (el.value >= 0) el.on = n >= .5; return { on: el.on ? 1 : 0 }; } },
   files:  { name: 'File picker', g: 'basic', html: '<kernel-filepicker title="Import samples" confirm="Import" accept="wav;aif" paths="SD card/Samples/Kick.wav|SD card/Samples/Snare.wav|SD card/Samples/Loops/Break.wav|SD card/Samples/Loops/Keys.wav|This box/Take 1.wav" style="--width:360px;--height:280px"></kernel-filepicker>',
             listen: ['input', 'change'], ins: [], outs: ['picked', 'confirm'],
             read: el => ({ picked: Math.min(1, el.picked.length / 4), confirm: 0 }),
