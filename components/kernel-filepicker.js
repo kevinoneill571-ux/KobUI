@@ -1,15 +1,17 @@
 /* <kernel-filepicker> — browse drives and folders with big touch rows, tick files (or choose a folder), then confirm. Standalone: no imports, no globals.
-   Came from:  SliceBox's Import and Export (SD cards and USB drives on a 10" touchscreen)
+   Came from:  SliceBox's Import, Export and Open project (SD cards and USB drives on a 10" touchscreen)
    Attributes: paths = every file the picker knows, split by "|", folders by "/". The first folder of each path is a place
                        (a drive) shown on the left. A path ending in "/" is an empty folder.
                        e.g. "SD card/Samples/Kick.wav|SD card/Samples/Loops/Break.wav|This box/"
-               mode = files (tick files in any folders; the default) or folder (open a folder, then choose it)
+               mode = files (tick files in any folders; the default), file (pick one file: a second tap swaps it)
+                      or folder (open a folder, then choose it)
                accept = file extensions to show, split by ";" (e.g. "wav;aif;flac"); empty shows every file
                title = the heading ("Import samples")   confirm = the confirm button's word ("Import", "Export here")
                disabled
    Properties: .folder = the open folder as a path ("SD card/Samples")   .picked = the ticked file paths   .places
    Events:     input  {folder, picked}  when a folder opens or a file is ticked or unticked
                change {files}           confirm, in files mode
+               change {file}            confirm, in file mode
                change {folder}          confirm, in folder mode
                change {cancelled: true} Cancel
    Keys:       Up/Down move between rows, Enter or Space opens a folder or ticks a file, Backspace goes up a folder
@@ -69,7 +71,7 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
       this._$('.cancel').addEventListener('click', () => this._send({ cancelled: true }));
       this._$('.go').addEventListener('click', () => this.confirmPick());
     }
-    get mode() { return this.getAttribute('mode') === 'folder' ? 'folder' : 'files'; }
+    get mode() { const m = this.getAttribute('mode'); return m === 'folder' || m === 'file' ? m : 'files'; }
     get _tree() {
       const root = {};
       const ok = (this.getAttribute('accept') || '').split(';').map(x => x.trim().toLowerCase()).filter(Boolean);
@@ -94,6 +96,7 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
     }
     confirmPick() {
       if (this.mode === 'folder') { if (this._at.length) this._send({ folder: this.folder }); }
+      else if (this.mode === 'file') { if (this._picked.size) this._send({ file: this.picked[0] }); }
       else if (this._picked.size) this._send({ files: this.picked });
     }
     _send(detail) { this.dispatchEvent(new CustomEvent('change', { detail, bubbles: true, composed: true })); }
@@ -112,7 +115,8 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
       this._focus = i;
       if (i < folders.length) return this.open([...this._at, name]);
       const p = this._path(name);
-      this._picked.has(p) ? this._picked.delete(p) : this._picked.add(p);
+      if (this.mode === 'file') this._picked = this._picked.has(p) ? new Set() : new Set([p]);
+      else this._picked.has(p) ? this._picked.delete(p) : this._picked.add(p);
       this._render(); this._tell();
     }
     _key(e) {
@@ -125,8 +129,9 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
       this._$(`.r[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' });
     }
     _render() {
-      const files = this.mode === 'files';
-      this._$('h4').textContent = this.getAttribute('title') || (files ? 'Choose files' : 'Choose a folder');
+      const one = this.mode === 'file', files = this.mode !== 'folder';
+      this._$('h4').textContent = this.getAttribute('title') || (one ? 'Open a file' : files ? 'Choose files' : 'Choose a folder');
+      this._$('.rows').setAttribute('aria-multiselectable', this.mode === 'files');
       const places = this._$('.places'); places.innerHTML = '';
       for (const p of this.places) {
         const b = document.createElement('button'); b.className = 'btn'; b.dataset.p = p; b.textContent = p;
@@ -135,7 +140,7 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
       this._$('.up').toggleAttribute('disabled', this._at.length <= 1);
       this._$('.where').textContent = this._at.join('  /  ');
       const { folders, all } = this._entries();
-      const all$ = this._$('.all'); all$.hidden = !files; all$.toggleAttribute('disabled', all.length === folders.length);
+      const all$ = this._$('.all'); all$.hidden = this.mode !== 'files'; all$.toggleAttribute('disabled', all.length === folders.length);
       const rows = this._$('.rows'); rows.innerHTML = '';
       all.forEach((name, i) => {
         const dir = i < folders.length, on = !dir && this._picked.has(this._path(name));
@@ -148,18 +153,19 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
         rows.append(r);
       });
       if (!all.length) { const e = document.createElement('div'); e.className = 'e'; e.textContent = files ? 'No files or folders here' : 'No folders here'; rows.append(e); }
-      const go = this._$('.go'), word = this.getAttribute('confirm') || (files ? 'Choose' : 'Choose here');
+      const go = this._$('.go'), word = this.getAttribute('confirm') || (one ? 'Open' : files ? 'Choose' : 'Choose here');
       const k = this._picked.size;
-      go.textContent = files && k ? `${word} ${k}` : word;
+      go.textContent = files && !one && k ? `${word} ${k}` : word;
       go.toggleAttribute('disabled', files ? k === 0 : !this._at.length);
-      this._$('.status').textContent = files ? (k ? `${k} ticked` : 'Tap files to tick them') : `Saves into ${this._at.at(-1) || '…'}`;
+      this._$('.status').textContent = one ? (k ? this.picked[0].split('/').pop() : 'Tap a file to pick it')
+        : files ? (k ? `${k} ticked` : 'Tap files to tick them') : `Saves into ${this._at.at(-1) || '…'}`;
     }
     attributeChangedCallback(name) {
       if (name === 'paths' || name === 'mode' || name === 'accept') {
         const known = new Set();
         const walk = (node, at) => Object.entries(node).forEach(([k, v]) => v ? walk(v, [...at, k]) : known.add([...at, k].join('/')));
         walk(this._tree, []);
-        this._picked = new Set([...this._picked].filter(p => known.has(p) && this.mode === 'files'));
+        this._picked = new Set([...this._picked].filter(p => known.has(p) && this.mode !== 'folder').slice(0, this.mode === 'file' ? 1 : undefined));
         return this.open(this._at);
       }
       this._render();
