@@ -24,6 +24,7 @@ const fd = (label, min, max, value, extra = '') => `<kernel-field label="${label
 const bar = (label, min, max, value, extra = '') => `<kernel-bar label="${label}" min="${min}" max="${max}" value="${value}" ${extra} style="width:200px"></kernel-bar>`;
 const leds = (label, steps, colors) => `<kernel-leds label="${label}" steps="${steps}" colors="${colors}"></kernel-leds>`;
 const list = (search, items) => `<kernel-list value="0" items="${items}"${search ? ` search placeholder="${search}"` : ''} style="--width:190px;--height:${search ? 150 : 110}px"></kernel-list>`;
+const cyc = (label, ledNames, states, value = 0, side = '') => `<kernel-cycler label="${label}" leds="${ledNames}" states="${states}" value="${value}"${side ? ` side="${side}"` : ''}></kernel-cycler>`;
 const IN = [0, 'in', 'Audio in', 'io'];
 
 window.KOB_MAPS = [
@@ -182,6 +183,29 @@ window.KOB_MAPS = [
   links: [['in', 'loA', 'a', 'left'], ['in', 'loB', 'a', 'right'], ['model', 'loA', 'c', 'picks 822 or 462'], ['model', 'loB', 'c'],
     ['link', 'loB', 'c', 'B follows A'], ['loA', 'defA', 'a'], ['defA', 'inA', 'a'], ['loB', 'defB', 'a'], ['defB', 'inB', 'a'],
     ['inA', 'contour', 'c'], ['inA', 'outleds', 'c'], ['inA', 'out', 'a'], ['inB', 'out', 'a']] },
+
+{ key: 'duress', name: 'Duress', group: 'Plugins', repo: 'Duress', what: 'Distortion compressor (EL8-style ratios, detector and Dist modes)',
+  audio: { chain: [
+    ['gain', V => ({ db: V('input') <= 0 ? -60 : 6 * (V('input') - 5) })],
+    ['hp', V => ({ freq: V.pick('audio') >= 3 ? 80 : 10 })],
+    ['comp', V => ({ on: V.on('bypass'), thresh: -14, ratio: [1, 2, 3, 4, 6, 10, 20, 20, 20][V.pick('ratio')], knee: [0, 30, 18, 14, 10, 8, 4, 0, 2][V.pick('ratio')],
+      attack: 0.00005 * Math.pow(600, V('time', 0) / 10), release: 0.05 * Math.pow(70, V('time', 1) / 10) })],
+    ['shaper', V => ({ on: [1, 2, 4, 5].includes(V.pick('audio')), drive: 0.08, curve: [1, 4].includes(V.pick('audio')) ? 'tube' : 'tape' })],
+    ['gain', V => ({ db: V('output') <= 0 ? -60 : 6 * (V('output') - 5) })]],
+    skip: ['the detector HP, band emphasis and stereo link', 'the 10:1 program-dependent release', "Nuke and Brit mode's own curves"] },
+  stages: ['Input', 'Detector', 'Compressor', 'Colour', 'Output'],
+  nodes: [IN,
+    [0, 'input', 'Input', 'knob', k('Input', 0, 10, 5, 'step="0.1" decimals="1"', '#ffb43a')],
+    [1, 'det', 'Detector', 'cycler', cyc('DET', 'HP|BAND|LINK', '2|0,2|1,2|0,1,2|-|0|1|0,1')],
+    [2, 'ratio', 'Ratio', 'cycler', cyc('RATIO', 'NUKE|20:1|10:1|6:1|4:1|3:1|2:1|1:1', '7|6|5|4|3|2|1|0|0,1,2,3,4,5,6,7', 3)],
+    [2, 'time', 'Attack / release', 'knob', k('Attack', 0, 10, 5, 'step="0.1" decimals="1"') + k('Release', 0.5, 10, 5, 'step="0.1" decimals="1"')],
+    [2, 'gr', 'Gain reduction', 'leds', leds('GR', '-1,-2,-3,-4,-6,-10,-15,-20', '#ffb43a,#ffb43a,#ffb43a,#ffb43a,#ffb43a,#ffb43a,#ff4a3a,#ff4a3a')],
+    [3, 'audio', 'Audio', 'cycler', cyc('AUDIO', 'DIST 2|DIST 3|HP', '-|0|1|2|0,2|1,2')],
+    [4, 'output', 'Output', 'knob', k('Output', 0, 10, 5, 'step="0.1" decimals="1"', '#ffb43a')],
+    [4, 'bypass', 'In', 'toggle', tg('IN', true, '#ff4a3a')],
+    [4, 'out', 'Audio out', 'io']],
+  links: [['in', 'input', 'a'], ['input', 'det', 'a', 'sidechain'], ['input', 'ratio', 'a'], ['det', 'ratio', 'c', 'detector'], ['time', 'ratio', 'c'],
+    ['ratio', 'gr', 'c'], ['ratio', 'audio', 'a'], ['audio', 'output', 'a'], ['bypass', 'output', 'c', 'hard-wire bypass'], ['output', 'out', 'a']] },
 
 { key: 'gutshot', name: 'GUTSHOT', group: 'Plugins', repo: 'gutshot', what: 'Analog saturator with five circuits',
   audio: { chain: [

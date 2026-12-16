@@ -19,6 +19,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-xypad | two values 0..1 on a plane | input, change |
 | kernel-toggle | latching or momentary pill button | change, press, release |
 | kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | change |
+| kernel-cycler | one button stepping through modes on a column of labelled LEDs; a mode can light several LEDs; Shift-click back, click a label to jump (Duress's RATIO, DET and AUDIO buttons) | change |
 | kernel-encoder | endless encoder with an LED ring in a panel colour (`led="green"`, `"dim teal"`) and a push switch; says how far it turned, not a value (SliceBox's data wheel and knobs) | input, change |
 | kernel-panelkey | hardware key lit in one LED colour (`led`), held while pressed; `key` holds it from the computer keyboard (SliceBox's 20 panel keys) | change |
 | kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |

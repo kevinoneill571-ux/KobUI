@@ -350,7 +350,7 @@ pre.ci-code.focus .ci-ln.on{opacity:1;background:#ffffff08}
 </section>
 
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
-<script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-xypad.js"></script>
+<script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-cycler.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-leds.js"></script><script src="components/kernel-lattice.js"></script>
 <script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
@@ -594,6 +594,10 @@ const T = {
             ins: ['level'], outs: [], write: (el, p, n) => { el.value = el.min + n * (el.max - el.min); } },
   formant:{ name: 'Formant graph', g: 'basic', html: '<kernel-formant label="Formants" style="--width:170px"></kernel-formant>',
             ins: ['shift'], outs: [], write: (el, p, n) => { el.shift = -12 + n * 24; } },
+  cycler: { name: 'Mode cycler', g: 'basic', html: '<kernel-cycler label="RATIO" leds="NUKE|20:1|10:1|6:1|4:1|3:1|2:1|1:1" states="7|6|5|4|3|2|1|0|0,1,2,3,4,5,6,7" value="3"></kernel-cycler>',
+            listen: ['change'], ins: ['pick'], outs: ['pick'],
+            read: el => ({ pick: el.value / Math.max(1, el.states.length - 1) }), fromEvent: el => ({ pick: el.value / Math.max(1, el.states.length - 1) }),
+            write: (el, p, n) => { const k = el.states.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   leds:   { name: 'LED ladder', g: 'basic', html: '<kernel-leds label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>',
             ins: ['amount'], outs: [], write: (el, p, n) => { el.value = n * Math.min(...el.steps) * 1.01; } },
   ledsdot:{ name: 'LED balance', g: 'basic', html: '<kernel-leds label="Balance" direction="dot" steps="1,0,-1" colors="#45c46a,#e8a33a,#e0453c"></kernel-leds>',
@@ -1554,7 +1558,7 @@ const elVal = (e, asOn) => e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('mome
 const liveV = reader((id, i, asOn) => { const e = mapEls(id)[i]; return e ? elVal(e, asOn) : 0; });
 const mapDefaults = {}, mapTweaks = {};
 /* only settings count: knobs, faders, fields, toggles, choices (not running screens like an LFO) */
-const SETTING = new Set(['KERNEL-KNOB', 'KERNEL-FADER', 'KERNEL-FIELD', 'KERNEL-TOGGLE', 'KERNEL-SEGMENTED']);
+const SETTING = new Set(['KERNEL-KNOB', 'KERNEL-FADER', 'KERNEL-FIELD', 'KERNEL-TOGGLE', 'KERNEL-SEGMENTED', 'KERNEL-CYCLER']);
 const snapVals = m => Object.fromEntries(m.nodes.map(n => [n[1], mapEls(n[1]).map(e => !SETTING.has(e.tagName) ? null : e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? false : e.on) : e.value)]));
 const defV = () => reader((id, i, asOn) => { const v = mapDefaults[curMap.key]?.[id]?.[i]; return asOn && typeof v !== 'boolean' ? +v > 0 : v; });
 function applyVals(vals) {
