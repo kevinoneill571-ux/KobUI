@@ -503,6 +503,13 @@ const T = {
             read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
             write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
+  // SliceBox's Pull from project: pick a part, then Pull; a pulled row keeps a tick and where it went
+  listm:  { name: 'Marked list', g: 'basic', html: '<kernel-list value="1" marks="0:Pattern 9" items="Drums (Analog);Pattern 1;1 bar · 12 hits|Bass;Pattern 2;2 bars · 14 notes|Track: Keys;Pattern 4;4 bars · 9 hits" style="--width:200px;--height:190px"></kernel-list>',
+            listen: ['change'], ins: ['pick'], outs: ['pick'],
+            // pick 0 = first row, up to 1 = last row
+            read: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
+            fromEvent: el => ({ pick: Math.max(0, el.value) / Math.max(1, el.rows.length - 1) }),
+            write: (el, p, n) => { const k = el.rows.length - 1; el.value = Math.round(n * k); return { pick: el.value / Math.max(1, k) }; } },
   // SliceBox's Import: tick files on an SD card. picked counts the ticks; confirm sends 1 when the files go
   files:  { name: 'File picker', g: 'basic', html: '<kernel-filepicker title="Import samples" confirm="Import" accept="wav;aif" paths="SD card/Samples/Kick.wav|SD card/Samples/Snare.wav|SD card/Samples/Loops/Break.wav|SD card/Samples/Loops/Keys.wav|This box/Take 1.wav" style="--width:360px;--height:280px"></kernel-filepicker>',
             listen: ['input', 'change'], ins: [], outs: ['picked', 'confirm'],

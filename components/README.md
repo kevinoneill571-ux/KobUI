@@ -28,8 +28,8 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses (SliceBox's Seq page) | input, change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
-| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop) | input, change |
-| kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, `mode="folder"` to choose a folder, or `mode="file"` to pick one file (SliceBox's Import, Export to SD card and Open project) | input, change |
+| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop); `marks` ticks rows already dealt with (SliceBox's Pull from project) | input, change |
+| kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, `mode="folder"` to choose a folder, or `mode="file"` to pick one file (SliceBox's Import, Save project, Open project and Pull from project) | input, change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
 | kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
@@ -99,6 +99,9 @@ pick. `change` carries `detail.value` and `detail.text` (the row's title). `empt
 clicking it, or pressing Delete/Backspace on the picked row, takes the row out of `items` and sends `change` with
 `detail.removed` (its old index), `detail.text` and `detail.value` (the pick afterwards, shifted to stay on the same
 row). Focus moves to the trash button that slides into its place. `--kernel-danger` colours the button.
+`marks="1:Pattern 9|3:Pattern 10"` (from SliceBox's Pull from project) puts a tick and a short note at the right of
+those rows, in the accent colour, for rows already dealt with; `mark(i, text)` sets one from code (`''` clears it).
+Marked rows can still be picked.
 
 **Clip lane** (from yadlos-wokshop's Studio timeline):
 `<kernel-cliplane label="Video" value="0" position="0.3" clips="Room cam;0:08–0:38;30|Stage left;1:12–1:27;15"></kernel-cliplane>`.

@@ -4,6 +4,8 @@
      (Handoff Desk's brief inbox and Decision Finder results: project, title, date).
      search = show a filter field above the rows; it matches any of a row's lines, ignoring case.
      removable = each row gets a trash button that takes it out of items (yadlos-wokshop's File and Clip Library).
+     marks("index:text|index:text") = a tick and a short note at the right of those rows, for rows already dealt with
+       (SliceBox's Pull from project: "2:Pattern 9" once row 2 was pulled). mark(i, text) sets one ('' clears it).
    Events:     input {query, visible:[indices]} as the search text changes
                change {value, text} when a row is picked
                change {removed, text, value} when a row is removed (removed = its old index, value = the pick after)
@@ -33,11 +35,13 @@ input[hidden]{display:none}
 .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .s{font-size:12px;color:var(--kernel-accent,#3fd1c4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m{font-size:11px;color:var(--kernel-dim,#8e959e)}
+.k{flex:none;padding:0 8px;font-size:11px;color:var(--kernel-accent,#3fd1c4);white-space:nowrap}
+.k::before{content:"\\2713  "}
 .e{padding:14px 6px;text-align:center;color:var(--kernel-dim,#8e959e)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelList extends HTMLElement {
-    static observedAttributes = ['items', 'value', 'search', 'placeholder', 'empty', 'removable'];
+    static observedAttributes = ['items', 'value', 'search', 'placeholder', 'empty', 'removable', 'marks'];
     constructor() {
       super();
       const s = this.attachShadow({ mode: 'open' });
@@ -65,6 +69,16 @@ input[hidden]{display:none}
     get text() { return this.value < 0 ? '' : this.rows[this.value][0]; }
     get query() { return this._q.value; }
     set query(q) { this._q.value = q; this._filter(); }
+    get marks() {
+      const m = {};
+      (this.getAttribute('marks') || '').split('|').forEach(x => { const c = x.indexOf(':'); if (c > 0 && x.slice(c + 1).trim()) m[+x.slice(0, c)] = x.slice(c + 1).trim(); });
+      return m;
+    }
+    mark(i, text) {
+      const m = this.marks;
+      if (text) m[i] = text; else delete m[i];
+      this.setAttribute('marks', Object.entries(m).map(([k, v]) => k + ':' + v).join('|'));
+    }
     get visible() { return [...this._l.querySelectorAll('.w')].filter(w => !w.hidden).map(w => +w.dataset.i); }
     remove(i) {
       // a bare remove() keeps the HTMLElement meaning: take the element itself out of the page
@@ -104,15 +118,16 @@ input[hidden]{display:none}
     attributeChangedCallback(name) {
       this._q.hidden = !this.hasAttribute('search');
       this._q.placeholder = this.getAttribute('placeholder') || 'Search';
-      if (name === 'items' || name === 'removable' || !this._l.children.length) {
+      if (name === 'items' || name === 'removable' || name === 'marks' || !this._l.children.length) {
         this._l.innerHTML = '';
-        const removable = this.hasAttribute('removable');
+        const removable = this.hasAttribute('removable'), marks = this.marks;
         this.rows.forEach((row, i) => {
           const w = document.createElement('div'); w.className = 'w'; w.dataset.i = i; w.setAttribute('role', 'presentation');
           const b = document.createElement('button');
           b.className = 'r'; b.dataset.i = i; b.setAttribute('role', 'option'); b.tabIndex = -1; b.setAttribute('part', 'row');
           ['t', 's', 'm'].forEach((c, j) => { if (row[j]) { const d = document.createElement('div'); d.className = c; d.textContent = row[j]; b.append(d); } });
           w.append(b);
+          if (marks[i]) { const k = document.createElement('span'); k.className = 'k'; k.setAttribute('part', 'mark'); k.textContent = marks[i]; w.append(k); }
           if (removable) {
             const x = document.createElement('button');
             x.className = 'x'; x.dataset.i = i; x.setAttribute('part', 'remove');
