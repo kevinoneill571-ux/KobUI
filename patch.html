@@ -447,7 +447,7 @@ const T = {
             read: el => ({ pick: norm(el) }), fromEvent: el => ({ pick: norm(el) }),
             write: (el, p, n) => { el.value = Math.round(n * el.max); return { pick: norm(el) }; } },
   fader:  { name: 'Fader', g: 'basic', html: '<kernel-fader label="Level" min="0" max="100" value="70" step="1" style="--length:120px"></kernel-fader>', ...ranged },
-  field:  { name: 'Data field', g: 'basic', html: '<kernel-field label="Steps" min="1" max="16" value="8"></kernel-field>', ...ranged },
+  field:  { name: 'Data field', g: 'basic', html: '<kernel-field label="Steps" min="1" max="16" value="8" default="8"></kernel-field>', ...ranged },
   // yadlos-wokshop's Studio In/Out: click to type a timecode, Enter applies, Esc discards
   // Slice Lab's Number of Slices: click it first, then the wheel changes it
   clickwheelfield: { name: 'Click-then-scroll field', g: 'basic', html: '<kernel-field label="Number of Slices" min="2" max="128" value="16" wheel-needs-click style="--width:150px"></kernel-field>', ...ranged },

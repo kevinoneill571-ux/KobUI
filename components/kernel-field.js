@@ -1,5 +1,6 @@
 /* <kernel-field> — MPC-style data field: small label over a big value. Standalone: no imports, no globals.
    Attributes: value min max step default label unit decimals choices("A|B|C") timecode disabled wheel-needs-click
+     default is where reset() and Alt-click put the value (an encoder's push on a panel); none = no reset.
      With wheel-needs-click, the wheel only changes the value after the field has been clicked (focused);
        before that, scrolling passes through to the page.
      With choices, value is the index and a click opens the menu.
@@ -8,6 +9,7 @@
        Enter applies, Esc or leaving the field discards; an out-of-range time stays open, marked invalid.
    Events:   input {value,text} while changing · change {value,text} when settled
    Gestures: drag up/down (Shift = fine) · wheel · arrows · double-click to type a number · Enter/Esc
+             · Alt-click resets to default
              (timecode: single click to type)
    Styling:  --kernel-focus (outline when selected) --kernel-field --kernel-outline --kernel-text --kernel-dim, --width */
 (() => {
@@ -40,6 +42,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
       let last = 0, acc = 0, dragging = false, moved = false;
       box.addEventListener('pointerdown', e => {
         if (e.button || this._editing) return;
+        if (e.altKey) { e.preventDefault(); this.reset(); return; }
         try { box.setPointerCapture(e.pointerId); } catch {}; box.focus(); dragging = true; moved = false; last = e.clientY; acc = 0;
       });
       box.addEventListener('pointermove', e => {
@@ -88,6 +91,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
     get min() { return this._choices ? 0 : this._n('min', 0); }
     get max() { return this._choices ? this._choices.length - 1 : this._n('max', 100); }
     get step() { return this._choices ? 1 : this._n('step', 1); }
+    reset() { const d = parseFloat(this.getAttribute('default')); if (!Number.isFinite(d)) return; const was = this._v; this._set(d, 'input'); if (this._v !== was) this._emit('change'); }
     get value() { return this._v; }
     set value(v) { this._v = this._clamp(+v); this._render(); }
     get text() {
