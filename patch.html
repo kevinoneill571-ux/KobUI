@@ -355,7 +355,7 @@ pre.ci-code.focus .ci-ln.on{opacity:1;background:#ffffff08}
 <script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="maps/app-maps.js"></script>
-<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-encoder.js"></script><script src="components/kernel-panelkey.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
+<script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-patternslots.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-encoder.js"></script><script src="components/kernel-panelkey.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -624,6 +624,11 @@ const T = {
             read: el => ({ page: el.value / Math.max(1, el.count - 1) }),
             fromEvent: el => ({ page: el.value / Math.max(1, el.count - 1) }),
             write: (el, p, n) => { el.value = Math.round(n * (el.count - 1)); return { page: el.value / Math.max(1, el.count - 1) }; } },
+  patternslots: { name: 'Pattern slots', g: 'basic', html: '<kernel-patternslots value="0" style="width:420px;--height:36px" colors="#f0997b|#5dcaa5|#f0997b,#afa9ec|#f0997b|||#ed93b1" marked="0,3"></kernel-patternslots>',
+            listen: ['input'], ins: ['pattern'], outs: ['pattern'],
+            read: el => ({ pattern: el.value / Math.max(1, el.count - 1) }),
+            fromEvent: el => ({ pattern: el.value / Math.max(1, el.count - 1) }),
+            write: (el, p, n) => { el.value = Math.round(n * (el.count - 1)); return { pattern: el.value / Math.max(1, el.count - 1) }; } },
   steps:  { name: 'Step strip', g: 'basic', html: '<kernel-steps label="Pattern 1" steps="1000100010001010"></kernel-steps>',
             ins: ['position'], outs: ['moved'],
             setup: m => m.part.addEventListener('change', e => { if (e.detail && e.detail.from !== undefined) pulse(m, 'moved', 1); }),

@@ -25,6 +25,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-dropzone | click/drop a file | file |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
+| kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses (SliceBox's Seq page) | input, change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop) | input, change |
 | kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, or `mode="folder"` to choose a folder (SliceBox's Import and Export to SD card) | input, change |
@@ -135,6 +136,8 @@ sends `change` with `detail.removed` and `detail.label`; the chip stays put unti
 **Skin picker** (from Slice Lab's toolbar): `<kernel-pager labels="Studio Dark|Ivory Hardware|Phosphor" wrap></kernel-pager>`.
 `labels` gives each page a name (`{label}` in `format`, the default when labels are set) and sets the count;
 `wrap` makes ▶ on the last page go to the first and ◀ on the first go to the last.
+
+**Pattern slots** (from SliceBox's Seq page): `<kernel-patternslots value="0" colors="#f0997b|#5dcaa5|#f0997b,#afa9ec|#f0997b|||#ed93b1" marked="0,3"></kernel-patternslots>`. Hold a slot: `change` with `{ value, hold: true }`.
 
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
 Add `movable` to drag a lit step onto another: `input` fires with `{from, to}` while dragging and `change`
