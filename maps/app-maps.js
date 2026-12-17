@@ -420,7 +420,7 @@ window.KOB_MAPS = [
     [4, 'wave', 'Slice waveform', 'editingwave'],
     [5, 'bank', 'Pad bank A-H (under the pads)', 'seg', sg('A|B|C|D|E|F|G|H')],
     [5, 'pads', 'Pads (MPD218 and screen)', 'padbank'],
-    [6, 'slots', 'Seq page: pattern slots (tap to show, hold for Copy / Quantize / Delete)', 'patternslots', '<kernel-patternslots value="0" colors="#f0997b|#5dcaa5|#f0997b,#afa9ec" marked="0" style="width:100%;--height:30px;--gap:3px;font-size:12px"></kernel-patternslots>'],
+    [6, 'slots', 'Seq page: pattern slots, 16 at a time (arrows page to 17-32 ..., the last bank starts the next new pattern); tap to show, hold for Copy / Quantize / Delete', 'patternslots', '<kernel-patternslots value="0" total="32" colors="#f0997b|#5dcaa5|#f0997b,#afa9ec" marked="0" style="width:100%;--height:30px;--gap:3px;--arrow:24px;font-size:12px"></kernel-patternslots>'],
     [6, 'steps', 'Seq page: the pattern\'s lanes (touch a name to select it)', 'steps', '<kernel-steps label="Kick" steps="1001001001001011" style="--cell:10px"></kernel-steps>'],
     [6, 'padsteps', 'Pad steps (pads program the selected lane)', 'toggle', tg('Pad steps')],
     [6, 'transport', 'Play / Stop / Rec', 'transport'],
@@ -447,7 +447,7 @@ window.KOB_MAPS = [
     ['import', 'picker', 'c', 'opens'], ['picker', 'mode', 'c', 'each sample a program, opens Chop'], ['pagekeys', 'import', 'c', 'Shift+Edit twice'], ['in', 'level', 'a'], ['in', 'rec', 'a'],
     ['rec', 'crop', 'c', 'keep the take'], ['crop', 'mode', 'c'], ['mode', 'wave', 'c'], ['wave', 'pads', 'c', 'one slice per pad'],
     ['slots', 'steps', 'c', 'the pattern shown'], ['pads', 'steps', 'c'], ['padsteps', 'steps', 'c', 'pad n = step n'], ['steps', 'transport', 'c'], ['pads', 'out', 'a'],
-    ['project', 'savefolder', 'c', 'Save project...'], ['project', 'pullproj', 'c', 'Pull from project...'], ['pullproj', 'parts', 'c', 'its patterns'], ['parts', 'grid', 'c', 'Pull: an empty pattern, end of its row'], ['slots', 'grid', 'c', 'place a pattern on a row'], ['grid', 'transport', 'c', 'Play the song'], ['grid', 'savefolder', 'c', 'the arrangement as it is'], ['fxbutton', 'channels', 'c', 'opens the FX page'], ['channels', 'fxslots', 'c', 'its two slots'], ['fxslots', 'fxsettings', 'c', 'the effect\'s settings'], ['fxslots', 'cpu', 'c', 'past the most: refused, saying why'], ['knobs', 'fxsettings', 'c', 'fx:1-5'], ['fxsettings', 'savefolder', 'c', 'saved in the project'], ['grid', 'fxbutton', 'c'], ['savefolder', 'openproj', 'c', 'opens as saved, audio and all'],
+    ['project', 'savefolder', 'c', 'Save project...'], ['project', 'pullproj', 'c', 'Pull from project...'], ['pullproj', 'parts', 'c', 'its patterns'], ['parts', 'grid', 'c', 'Pull: an empty (or new) pattern, end of its row'], ['slots', 'grid', 'c', 'place a pattern on a row'], ['grid', 'transport', 'c', 'Play the song'], ['grid', 'savefolder', 'c', 'the arrangement as it is'], ['fxbutton', 'channels', 'c', 'opens the FX page'], ['channels', 'fxslots', 'c', 'its two slots'], ['fxslots', 'fxsettings', 'c', 'the effect\'s settings'], ['fxslots', 'cpu', 'c', 'past the most: refused, saying why'], ['knobs', 'fxsettings', 'c', 'fx:1-5'], ['fxsettings', 'savefolder', 'c', 'saved in the project'], ['grid', 'fxbutton', 'c'], ['savefolder', 'openproj', 'c', 'opens as saved, audio and all'],
     ['touch', 'drumknobs', 'c', 'touch a drum voice'], ['touch', 'drumkeys', 'c'], ['drumkeys', 'steps', 'c', 'Step: pad n = step n'], ['drumkeys', 'leds', 'c'],
     ['seqkeys', 'padsteps', 'c', 'Step'], ['seqkeys', 'leds', 'c']] },
 

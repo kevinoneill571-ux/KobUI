@@ -27,7 +27,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | input, change |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker); `grow` adds a page past the last and `menu` lists actions on the label (SliceLab's Tracks and Bass pattern bar) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
-| kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses (SliceBox's Seq page) | input, change |
+| kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses; `total` past `count` pages through banks of 16 with arrows (SliceBox's Seq page) | input, change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop); `marks` ticks rows already dealt with (SliceBox's Pull from project) | input, change |
 | kernel-insertslot | an insert slot holding one of a set of things (an effect) or nothing: tap its name to pick or empty it, its switch to turn it off and on; `selected` outlines it (SliceBox's FX page) | change |
@@ -162,6 +162,7 @@ text stops at `--lines` lines (default 2) with the full message as a tooltip. Di
 label, which opens the listed actions, and picking one sends `change` with `{ value, action, index }`.
 
 **Pattern slots** (from SliceBox's Seq page): `<kernel-patternslots value="0" colors="#f0997b|#5dcaa5|#f0997b,#afa9ec|#f0997b|||#ed93b1" marked="0,3"></kernel-patternslots>`. Hold a slot: `change` with `{ value, hold: true }`.
+Add `total="40"` for more patterns than a row holds: ◀ ▶ at each end page through banks of `count` (1-16, 17-32 ...); `value`, `colors` and `marked` count from pattern 1 across every bank.
 
 **Step strip** (from Slice Lab's Patterns page): `<kernel-steps steps="1000100010001000" position="4"></kernel-steps>`.
 Add `movable` to drag a lit step onto another: `input` fires with `{from, to}` while dragging and `change`
