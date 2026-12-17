@@ -1,6 +1,6 @@
 # Kernels
 
-Thirty standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Thirty-nine standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -24,6 +24,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-panelkey | hardware key lit in one LED colour (`led`), held while pressed; `key` holds it from the computer keyboard (SliceBox's 20 panel keys) | change |
 | kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |
 | kernel-dropzone | click/drop a file | file |
+| kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | input, change |
 | kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses (SliceBox's Seq page) | input, change |
@@ -39,6 +40,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-meter | dB level bar with peak hold (display) | none |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
 | kernel-bar | thin bar with target marker (display) | none |
+| kernel-status | one status line with a state dot: `state` idle / busy (pulses gently) / ok / error, `text` the message (display; Pocket Drummer's status line) | none |
 | kernel-notebars | one bar per note over a MIDI range: height = how hard it rings, lit = active (display; Feedback Bloom's strings display) | none |
 | kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs); `power` adds an on/off switch, off until `on` is set: off folds it into a slim bar and holds it at 0, and clicking the bar turns it on and unfolds it (CrystalShift's LFO lanes) | input, change |
 | kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid | input, change |
@@ -134,6 +136,18 @@ with `detail.index`, `detail.angle` and `detail.shots` (`[{start, angle}]`); set
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
 `removable="false"` hides the ×.
+
+**Prompt box** (from Pocket Drummer's vibe / notes box):
+`<kernel-prompt label="Vibe or notes for Claude" placeholder="A genre, a feel, or what to change" lines="2"></kernel-prompt>`.
+Typing sends `input` and Enter sends `change`, both with `detail.value` (the text); Shift+Enter adds a new line and the
+text stays in the box after Enter. `lines` (default 2) sets the height; longer text scrolls. Set `value` (attribute or
+property) to fill it from the host; that sends no event. The kernel sends nothing anywhere: the app decides what Enter does.
+
+**Status line** (from Pocket Drummer's status line):
+`<kernel-status state="busy" text="Recording 4 bars at 143.0 BPM…"></kernel-status>`. `state` is `idle` (dim dot),
+`busy` (amber dot that pulses gently; still with reduced motion), `ok` (green) or `error` (red dot and text), coloured by
+`--kernel-dim`, `--kernel-warn`, `--kernel-good` and `--kernel-bad`. Set `text` (attribute or `.text`) for the message; long
+text stops at `--lines` lines (default 2) with the full message as a tooltip. Display only: it sends no events.
 
 **Bar pager** (from Slice Lab's Drums and Sequencer pages): `<kernel-pager count="16" value="4"></kernel-pager>`.
 `value` counts from 0; `format` sets the label (`{n}` from 1, `{count}`), default `Bar {n} of {count}`.

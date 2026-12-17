@@ -352,7 +352,7 @@ pre.ci-code.focus .ci-ln.on{opacity:1;background:#ffffff08}
 <script src="components/kernel-knob.js"></script><script src="components/kernel-fader.js"></script><script src="components/kernel-field.js"></script>
 <script src="components/kernel-toggle.js"></script><script src="components/kernel-segmented.js"></script><script src="components/kernel-cycler.js"></script><script src="components/kernel-xypad.js"></script>
 <script src="components/kernel-pad.js"></script><script src="components/kernel-meter.js"></script><script src="components/kernel-formant.js"></script><script src="components/kernel-lfo.js"></script><script src="components/kernel-leds.js"></script><script src="components/kernel-lattice.js"></script>
-<script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script>
+<script src="components/kernel-bar.js"></script><script src="components/kernel-notebars.js"></script><script src="components/kernel-waveform.js"></script><script src="components/kernel-dropzone.js"></script><script src="components/kernel-chip.js"></script><script src="components/kernel-prompt.js"></script><script src="components/kernel-status.js"></script>
 <script src="components/kernel-transport.js"></script><script src="components/kernel-scrubber.js"></script><script src="components/kernel-track-picker.js"></script><script src="components/kernel-history.js"></script><script src="components/kernel-quantize.js"></script><script src="components/kernel-sample-transfer.js"></script>
 <script src="maps/app-maps.js"></script>
 <script src="components/kernel-steps.js"></script><script src="components/kernel-pager.js"></script><script src="components/kernel-patternslots.js"></script><script src="components/kernel-hotspots.js"></script><script src="components/kernel-list.js"></script><script src="components/kernel-insertslot.js"></script><script src="components/kernel-filepicker.js"></script><script src="components/kernel-encoder.js"></script><script src="components/kernel-panelkey.js"></script><script src="components/kernel-cliplane.js"></script><script src="components/kernel-checklist.js"></script><script src="components/kernel-colorgrade.js"></script><script src="components/kernel-shotlist.js"></script>
@@ -604,6 +604,17 @@ const T = {
              } },
   drop:   { name: 'Sample box', g: 'basic', html: '<kernel-dropzone style="width:200px"></kernel-dropzone>',
             listen: ['file'], ins: [], outs: ['loaded'], fromEvent: () => ({ loaded: 1 }) },
+  // Pocket Drummer's vibe / notes box: Return sends the text
+  prompt: { name: 'Prompt box', g: 'basic', html: '<kernel-prompt label="Vibe or notes" placeholder="A genre, a feel, or what to change" lines="2" style="--width:220px"></kernel-prompt>',
+            ins: [], outs: ['sent'],
+            setup: m => m.part.addEventListener('change', () => pulse(m, 'sent', 1, 150)) },
+  // Pocket Drummer's status line: state 0..1 steps through idle, busy, ok and error
+  status: { name: 'Status line', g: 'basic', html: '<kernel-status state="idle" text="Ready" style="--width:220px"></kernel-status>',
+            ins: ['state'], outs: [],
+            write: (el, p, n) => {
+              const i = Math.min(3, Math.floor(n * 4)), st = ['idle', 'busy', 'ok', 'error'][i];
+              if (el.state !== st) { el.state = st; el.text = ['Ready', 'Claude is writing a beat…', 'Take 1 · written', 'Error: no loop captured'][i]; }
+            } },
   meter:  { name: 'Meter', g: 'basic', html: '<kernel-meter label="Level" style="--length:120px"></kernel-meter>',
             ins: ['level'], outs: [], write: (el, p, n) => { el.value = el.min + n * (el.max - el.min); } },
   formant:{ name: 'Formant graph', g: 'basic', html: '<kernel-formant label="Formants" style="--width:170px"></kernel-formant>',
@@ -1136,7 +1147,7 @@ $('tray').innerHTML =
   `<details><summary>Basic kernels</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
 
 /* ================= modules ================= */
-const PORT_COL = { play: '#63e463', value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', picked: '#c792ea', confirm: '#e5203a', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
+const PORT_COL = { sent: '#e8a33d', state: '#c792ea', play: '#63e463', value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', picked: '#c792ea', confirm: '#e5203a', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
 const AUD_COL = '#7fd4ff';
 const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
 const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;

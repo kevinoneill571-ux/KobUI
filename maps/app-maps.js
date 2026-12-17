@@ -329,6 +329,24 @@ window.KOB_MAPS = [
   links: [['in', 'stop', 'a', 'into the tape buffer'], ['pull', 'stop', 'c', 'starts the stop'], ['hold', 'pull', 'c'], ['spin', 'uprate', 'c', 'enables'],
     ['curve', 'stop', 'c'], ['curve', 'uprate', 'c'], ['stop', 'drive', 'a'], ['uprate', 'drive', 'a'], ['drive', 'mix', 'a'], ['in', 'mix', 'a', 'dry'], ['mix', 'out', 'a']] },
 
+{ key: 'pocketdrummer', name: 'Pocket Drummer', group: 'Plugins', repo: 'pocket-drummer', what: 'Max for Live drummer: record a loop, Claude writes a MIDI drum clip',
+  stages: ['Capture', 'Vibe & refs', 'Generate', 'Status', 'Revise'],
+  nodes: [
+    [0, 'in', 'Track audio in', 'io'],
+    [0, 'bars', 'Bars', 'seg', sg('2|4|8|16', 1)],
+    [0, 'cap', 'Capture', 'button', btn('Capture', '#e0574a')],
+    [1, 'vibe', 'Vibe or notes', 'prompt', '<kernel-prompt label="Vibe or notes for Claude" placeholder="A genre, a feel, or what to change" lines="2" style="--width:220px"></kernel-prompt>'],
+    [1, 'refs', 'Reference tracks', 'drop', '<kernel-dropzone caption="References" placeholder="Drop reference tracks" style="width:220px"></kernel-dropzone><kernel-chip label="Rosanna.wav"></kernel-chip> <kernel-chip label="Fool in the Rain.wav"></kernel-chip>'],
+    [1, 'clr', 'Clear refs', 'button', btn('Clear refs')],
+    [2, 'gen', 'Generate', 'button', btn('Generate', '#e8a33d')],
+    [3, 'status', 'Status line', 'status', '<kernel-status state="ok" text="Take 3 · Half-time shuffle: ghost notes on the e\'s, open hat lifts bar 4" style="--width:220px"></kernel-status>'],
+    [3, 'clip', 'MIDI clip on Pocket Drums', 'io'],
+    [4, 'rev', 'Revise', 'button', btn('Revise', '#e8a33d')]],
+  links: [['in', 'cap', 'a', 'records the loop'], ['bars', 'cap', 'c', 'how many bars'], ['cap', 'status', 'c', 'Recording 4 bars…'], ['cap', 'gen', 'c', 'the loop'],
+    ['vibe', 'gen', 'c', 'Return sends it'], ['refs', 'gen', 'c', 'reference feel'], ['clr', 'refs', 'c', 'empties'],
+    ['gen', 'status', 'c', 'Claude is writing…'], ['gen', 'clip', 'c', 'writes the take'],
+    ['vibe', 'rev', 'c', 'what to change'], ['clip', 'rev', 'c', 'last take'], ['rev', 'clip', 'c', 'reworked take'], ['rev', 'status', 'c']] },
+
 { key: 'slicelab', name: 'Slice Lab', group: 'Plugins', repo: 'SliceLab', what: 'MPC-style sample chopper instrument',
   audio: { chain: [
     ['pitch', V => ({ st: V('pitch', 0) })],
