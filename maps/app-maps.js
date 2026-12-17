@@ -25,7 +25,7 @@ const bar = (label, min, max, value, extra = '') => `<kernel-bar label="${label}
 const leds = (label, steps, colors) => `<kernel-leds label="${label}" steps="${steps}" colors="${colors}"></kernel-leds>`;
 const list = (search, items) => `<kernel-list value="0" items="${items}"${search ? ` search placeholder="${search}"` : ''} style="--width:190px;--height:${search ? 150 : 110}px"></kernel-list>`;
 const cyc = (label, ledNames, states, value = 0, side = '') => `<kernel-cycler label="${label}" leds="${ledNames}" states="${states}" value="${value}"${side ? ` side="${side}"` : ''}></kernel-cycler>`;
-const pbar = (count, value, open) => `<kernel-pager count="${count}" value="${value}" grow format="Pattern {n}" menu="Start new pattern (or just Rec)|Overdub this pattern (Shift+Rec)|${open}|Duplicate as a new pattern|Clear this pattern's steps" style="width:260px"></kernel-pager>`;
+const pbar = (count, value, open) => `<kernel-pager count="${count}" value="${value}" grow format="Pattern {n}" menu="Start new pattern (or just Rec)|Overdub this pattern (Shift+Rec)|${open}|Duplicate as a new pattern|Clear this pattern's steps|Quantize this pattern's recorded hits for good|Delete this pattern" style="width:260px"></kernel-pager>`;
 const IN = [0, 'in', 'Audio in', 'io'];
 
 window.KOB_MAPS = [
@@ -370,9 +370,11 @@ window.KOB_MAPS = [
     [2, 'tochop', 'Chop to Pads', 'button', btn('Chop to Pads')],
     [3, 'pads', 'Pads', 'padbank'],
     [3, 'pitch', 'Pitch / tempo', 'knob', k('Pitch', -12, 12, 0, 'home="0" step="1" unit=" st"', '#e5203a') + k('Tempo', 10, 200, 100, 'home="100" step="1" unit="%"', '#e5203a')],
+    [4, 'seqbar', 'Seq page pattern bar: one pattern at a time, named with its instrument; arrows through that instrument\'s patterns; menu: show another instrument\'s, Duplicate, Clear, Reset lanes, Quantize, Delete (the Patterns page is gone)', 'patternbar', '<kernel-pager count="3" value="1" format="Pattern {n} · Drums Analog" menu="Show another instrument\'s patterns|Duplicate as a new pattern|Clear all steps|Reset lanes|Quantize this pattern\'s recorded hits for good|Delete this pattern" style="width:260px"></kernel-pager>'],
     [4, 'steps', 'Pattern', 'steps', '<kernel-steps label="Pattern 1" steps="1001001001001011" style="--cell:10px"></kernel-steps>'],
     [4, 'quant', 'Quantize', 'quantize'],
     [4, 'swing', 'Swing', 'knob', k('Swing', 50, 75, 50, 'step="1" unit="%"', '#f0a020')],
+    [4, 'swingon', 'Swing on: the 8ths or the 16ths (was on the Patterns page)', 'seg', sg('8ths|16ths', 1)],
     [4, 'transport', 'Play / Stop / Rec', 'transport'],
     [4, 'twork', 'Tracks page: the track\'s pattern bar in the Play/Stop/Rec row, with its own Play: a real pattern, the one Seq and Grid show (Rec records a new pattern of its pads as it loops until Rec again, leaving the last one as it was; Overdub adds to the one on screen; one Undo takes a take back; arrows step through the track\'s patterns; Start new pattern, Duplicate, Clear)', 'patternbar', pbar(3, 1, 'Open another pattern of this track')],
     [5, 'bwork', 'Bass page: the bass pattern bar in the Play/Stop/Rec row, with its own Play: a real pattern, as on Tracks (Rec records a new bass pattern until Rec again; Overdub adds to the one on screen; arrows through the bass patterns; Start new pattern, Duplicate, Clear)', 'patternbar', pbar(4, 2, 'Open another bass pattern')],
@@ -393,7 +395,7 @@ window.KOB_MAPS = [
   links: [['tabs', 'import', 'c', 'Sample tab'], ['tabs', 'record', 'c'], ['import', 'mode', 'c', 'each sample a program, opens Chop'], ['library', 'crop', 'c', 'opens a program'],
     ['record', 'mode', 'c', 'Keep: a program, opens Chop'], ['drop', 'crop', 'c', 'loads'], ['receive', 'crop', 'c', 'from Crate-Digger'], ['crop', 'process', 'c'], ['process', 'norm', 'c'], ['crop', 'mode', 'c'],
     ['mode', 'wave', 'c'], ['slices', 'wave', 'c'], ['wave', 'tochop', 'c'], ['tochop', 'pads', 'c', 'one slice per pad'], ['pitch', 'pads', 'c'],
-    ['pads', 'steps', 'c'], ['quant', 'steps', 'c'], ['swing', 'steps', 'c'], ['steps', 'transport', 'c'], ['transport', 'twork', 'c', 'Rec: a new pattern'], ['twork', 'steps', 'c', 'is the pattern'], ['transport', 'bwork', 'c', 'Rec: a new pattern'], ['dub', 'twork', 'c', 'adds to it'], ['dub', 'bwork', 'c', 'adds to it'], ['bwork', 'bass', 'c'],
+    ['pads', 'steps', 'c'], ['quant', 'steps', 'c'], ['swing', 'steps', 'c'], ['swingon', 'swing', 'c', 'which notes'], ['seqbar', 'steps', 'c', 'the pattern on screen'], ['steps', 'transport', 'c'], ['transport', 'twork', 'c', 'Rec: a new pattern'], ['twork', 'steps', 'c', 'is the pattern'], ['transport', 'bwork', 'c', 'Rec: a new pattern'], ['dub', 'twork', 'c', 'adds to it'], ['dub', 'bwork', 'c', 'adds to it'], ['bwork', 'bass', 'c'],
     ['lfo', 'cut', 'c', 'moves'], ['bass', 'cut', 'c'], ['pads', 'master', 'a'], ['cut', 'master', 'a'], ['master', 'limit', 'a'], ['limit', 'out', 'a', 'heard only'], ['transport', 'export', 'c'],
     ['voice', 'dknobs', 'c', 'its knobs'], ['voice', 'dbuttons', 'c'], ['voice', 'dsteps', 'c', 'its steps'], ['pads', 'padsteps', 'c'],
     ['padsteps', 'dsteps', 'c', 'pad n = step n'], ['transport', 'dwork', 'c', 'Rec: a new pattern of the pads'], ['dub', 'dwork', 'c', 'adds to it'], ['dwork', 'dsteps', 'c', 'is the pattern'], ['dknobs', 'out', 'a', 'every drum pattern plays them']] },
