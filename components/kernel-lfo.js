@@ -7,6 +7,10 @@
              matching map-targets (default "[data-map]") lights up; click one to make it the target, or press Esc / click
              anywhere else to cancel. × clears the target. target holds the picked element's data-map (or label / id).
              Sends change {target} when the target is picked or cleared.
+   Power:    add power for an on/off switch (from CrystalShift's LFO lanes). It's off until the on attribute is set: off
+             folds the screen and MAP away into a slim bar (label, > target, "click to open"), holds the value at 0
+             and sends no input events. Click the bar or the switch to turn it on and unfold; the switch turns it off.
+             Sends change {on} when it flips.
    Methods:  restart() puts the cycle back to its start (a retriggered note)
    Styling:  --kernel-lfo (curve) --kernel-screen --kernel-outline --kernel-dim --kernel-text --kernel-menu --kernel-highlight, --width --height
    From Slice Lab's Bass page LFO. */
@@ -33,6 +37,16 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
 .mapbtn{padding:6px 12px;letter-spacing:.06em}.mapbtn[aria-pressed=true]{background:var(--kernel-lfo,#38d6e0);color:#000}
 .tname{flex:1;color:var(--kernel-dim,#8e959e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .clear{padding:3px 6px;color:var(--kernel-dim,#8e959e)!important}
+.head{display:none;align-items:center;gap:8px;margin-bottom:6px}
+:host([power]) .head{display:flex}
+.pwr{font:600 11px/1 inherit;font-family:inherit;padding:5px 10px;border-radius:4px;cursor:pointer;border:1px solid var(--kernel-outline,#33373e);background:var(--kernel-screen,#1c1e22);color:var(--kernel-lfo,#38d6e0)}
+:host([on]) .pwr{background:var(--kernel-lfo,#38d6e0);color:#000}
+.htgt{flex:1;color:var(--kernel-lfo,#38d6e0);text-transform:uppercase;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{display:none;color:var(--kernel-dim,#8e959e);white-space:nowrap}
+:host([power]:not([on])) .head{margin:0;padding:5px 8px;border-radius:5px;background:var(--kernel-screen,#1c1e22);border:1px solid var(--kernel-outline,#33373e);cursor:pointer}
+:host([power]:not([on])) .htgt{opacity:.55}
+:host([power]:not([on])) .hint{display:inline}
+:host([power]:not([on])) .box,:host([power]:not([on])) .map,:host([power]:not([on])) ul{display:none!important}
 .veil{position:fixed;inset:0;z-index:2147483000;cursor:default}
 .veil i{position:fixed;border:1px solid var(--kernel-lfo,#38d6e0);border-radius:5px;background:transparent;cursor:pointer;box-shadow:0 0 0 9999px transparent}
 .veil i:hover{border-width:2px;background:color-mix(in srgb,var(--kernel-lfo,#38d6e0) 18%,transparent)}
@@ -54,12 +68,12 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
   };
 
   class KernelLfo extends HTMLElement {
-    static observedAttributes = ['shape', 'rate', 'depth', 'phase', 'running', 'label', 'target'];
+    static observedAttributes = ['shape', 'rate', 'depth', 'phase', 'running', 'label', 'target', 'power', 'on'];
     constructor() {
       super();
       this._cycle = 0; this._ph = 0; this._v = 0; this._from = 0; this._to = Math.random() * 2 - 1; this._last = 0; this._raf = 0;
       const s = this.attachShadow({ mode: 'open' });
-      s.innerHTML = `<style>${css}</style><div class="box" tabindex="0" role="button" part="screen"><span class="lab" part="label"></span><span class="name" part="shape"></span>
+      s.innerHTML = `<style>${css}</style><div class="head" part="head"><button class="pwr" aria-pressed="false" title="LFO on/off"></button><span class="htgt"></span><span class="hint">click to open</span></div><div class="box" tabindex="0" role="button" part="screen"><span class="lab" part="label"></span><span class="name" part="shape"></span>
 <svg viewBox="0 0 100 100" preserveAspectRatio="none"><line class="axis" x1="0" y1="50" x2="100" y2="50" vector-effect="non-scaling-stroke"/><path class="curve"/></svg>
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="dotlayer"><ellipse class="dot" rx="2.2" ry="5"/></svg></div><ul role="listbox" hidden></ul>
 <div class="map" part="map"><button class="mapbtn" aria-pressed="false" title="Press, then click the control to modulate">MAP</button><span class="tname"></span><button class="clear" title="Clear the target" aria-label="Clear target">×</button></div>`;
@@ -74,6 +88,8 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
         this.dispatchEvent(new CustomEvent('change', { detail: { shape: this.shape }, bubbles: true, composed: true }));
       }, { passive: false });
       box.addEventListener('blur', () => setTimeout(() => { if (!s.activeElement) this._menu(false); }, 120));
+      this.$('.pwr').addEventListener('click', e => { e.stopPropagation(); this._power(!this.on); });
+      this.$('.head').addEventListener('click', () => { if (!this.on) this._power(true); });
       this.$('.mapbtn').addEventListener('click', () => this._veil ? this._unmap() : this._arm());
       this.$('.clear').addEventListener('click', () => this._pick(''));
       this.$('ul').addEventListener('pointerdown', e => {
@@ -93,6 +109,15 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
     get value() { return this._v; }
     get position() { return this._ph; }
     restart() { this._cycle = 0; this._last = 1; this._step(0); }
+    // Without power the LFO is always on (the original behaviour).
+    get on() { return !this.hasAttribute('power') || this.hasAttribute('on'); }
+    set on(v) { v ? this.setAttribute('on', '') : this.removeAttribute('on'); }
+    _power(v) {
+      if (v === this.on) return;
+      this.on = v;
+      if (!v) this._unmap();
+      this.dispatchEvent(new CustomEvent('change', { detail: { on: v }, bubbles: true, composed: true }));
+    }
     get target() { return this.getAttribute('target') || ''; }
     set target(v) { v ? this.setAttribute('target', v) : this.removeAttribute('target'); }
     // Map mode: a veil over the page with a lit box over every mappable element.
@@ -132,7 +157,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
     disconnectedCallback() { cancelAnimationFrame(this._raf); this._raf = 0; this._unmap(); }
     attributeChangedCallback(name) {
       if (name === 'running') this._run();
-      if (name === 'shape' || name === 'label' || name === 'target') this._draw();
+      if (name === 'shape' || name === 'label' || name === 'target' || name === 'power' || name === 'on') this._draw();
       if (name !== 'running') this._step(0);
     }
     _run() {
@@ -142,7 +167,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
       const frame = now => {
         const dt = Math.min(.1, (now - prev) / 1000); prev = now;
         this._step(dt);
-        this.dispatchEvent(new CustomEvent('input', { detail: { value: this._v, phase: this._ph }, bubbles: true, composed: true }));
+        if (this.on) this.dispatchEvent(new CustomEvent('input', { detail: { value: this._v, phase: this._ph }, bubbles: true, composed: true }));
         this._raf = requestAnimationFrame(frame);
       };
       this._raf = requestAnimationFrame(frame);
@@ -153,7 +178,7 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
       if (ph < this._last - .5) { this._from = this._to; this._to = Math.random() * 2 - 1; }
       this._last = ph; this._ph = ph;
       const raw = i === 5 ? this._to : i === 6 ? this._from + (this._to - this._from) * (.5 - .5 * Math.cos(Math.PI * ph)) : shapeAt(i, ph);
-      this._v = raw * this.depth;
+      this._v = this.on ? raw * this.depth : 0;
       const dot = this.$('.dot');
       dot.setAttribute('cx', ph * 100); dot.setAttribute('cy', 50 - this._v * 45);
     }
@@ -166,6 +191,9 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
       this.$('.lab').textContent = this.getAttribute('label') || '';
       this.$('.tname').textContent = this.target || 'OFF';
       this.$('.clear').hidden = !this.target;
+      this.$('.pwr').textContent = this.getAttribute('label') || 'LFO';
+      this.$('.pwr').setAttribute('aria-pressed', String(this.on));
+      this.$('.htgt').textContent = '> ' + (this.target || 'off');
       this.$('.box').setAttribute('aria-label', (this.getAttribute('label') || 'LFO') + ': ' + NAMES[i]);
     }
     _menu(open) {
