@@ -25,7 +25,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |
 | kernel-dropzone | click/drop a file | file |
 | kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | input, change |
-| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker) | input, change |
+| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker); `grow` adds a page past the last and `menu` lists actions on the label (SliceLab's Tracks and Bass pattern bar) | input, change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
 | kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses (SliceBox's Seq page) | input, change |
 | kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
@@ -155,6 +155,11 @@ text stops at `--lines` lines (default 2) with the full message as a tooltip. Di
 **Skin picker** (from Slice Lab's toolbar): `<kernel-pager labels="Studio Dark|Ivory Hardware|Phosphor" wrap></kernel-pager>`.
 `labels` gives each page a name (`{label}` in `format`, the default when labels are set) and sets the count;
 `wrap` makes ▶ on the last page go to the first and ◀ on the first go to the last.
+
+**Pattern bar** (from SliceLab's Tracks and Bass pages):
+`<kernel-pager count="3" value="1" grow format="Pattern {n}" menu="Start new pattern|Duplicate as a new pattern|Clear this pattern's steps"></kernel-pager>`.
+`grow` makes ▶ on the last page add a new one (`input`/`change` with `{ value, added: true }`); `menu` puts a ▾ on the
+label, which opens the listed actions, and picking one sends `change` with `{ value, action, index }`.
 
 **Pattern slots** (from SliceBox's Seq page): `<kernel-patternslots value="0" colors="#f0997b|#5dcaa5|#f0997b,#afa9ec|#f0997b|||#ed93b1" marked="0,3"></kernel-patternslots>`. Hold a slot: `change` with `{ value, hold: true }`.
 

@@ -25,6 +25,7 @@ const bar = (label, min, max, value, extra = '') => `<kernel-bar label="${label}
 const leds = (label, steps, colors) => `<kernel-leds label="${label}" steps="${steps}" colors="${colors}"></kernel-leds>`;
 const list = (search, items) => `<kernel-list value="0" items="${items}"${search ? ` search placeholder="${search}"` : ''} style="--width:190px;--height:${search ? 150 : 110}px"></kernel-list>`;
 const cyc = (label, ledNames, states, value = 0, side = '') => `<kernel-cycler label="${label}" leds="${ledNames}" states="${states}" value="${value}"${side ? ` side="${side}"` : ''}></kernel-cycler>`;
+const pbar = (count, value, open) => `<kernel-pager count="${count}" value="${value}" grow format="Pattern {n}" menu="Start new pattern (Shift+Rec)|${open}|Duplicate as a new pattern|Clear this pattern's steps" style="width:260px"></kernel-pager>`;
 const IN = [0, 'in', 'Audio in', 'io'];
 
 window.KOB_MAPS = [
@@ -373,8 +374,8 @@ window.KOB_MAPS = [
     [4, 'quant', 'Quantize', 'quantize'],
     [4, 'swing', 'Swing', 'knob', k('Swing', 50, 75, 50, 'step="1" unit="%"', '#f0a020')],
     [4, 'transport', 'Play / Stop / Rec', 'transport'],
-    [4, 'twork', 'Tracks page: the track\'s pattern bar in the Play/Stop/Rec row, with its own Play: a real pattern, the one Seq and Grid show (Rec overdubs its pads straight into it as it loops until Rec again, Undo takes a pass back; arrows step through the track\'s patterns; Shift+Rec or Start new pattern begins an empty one; Duplicate, Clear)', 'button', btn('\u25c0 Pattern 2 \u25be \u25b6')],
-    [5, 'bwork', 'Bass page: the bass pattern bar in the Play/Stop/Rec row, with its own Play: a real pattern, as on Tracks (Rec overdubs it until Rec again; arrows through the bass patterns; Shift+Rec or Start new pattern begins an empty one; Duplicate, Clear)', 'button', btn('\u25c0 Pattern 3 \u25be \u25b6')],
+    [4, 'twork', 'Tracks page: the track\'s pattern bar in the Play/Stop/Rec row, with its own Play: a real pattern, the one Seq and Grid show (Rec overdubs its pads straight into it as it loops until Rec again, Undo takes a pass back; arrows step through the track\'s patterns; Shift+Rec or Start new pattern begins an empty one; Duplicate, Clear)', 'patternbar', pbar(3, 1, 'Open another pattern of this track')],
+    [5, 'bwork', 'Bass page: the bass pattern bar in the Play/Stop/Rec row, with its own Play: a real pattern, as on Tracks (Rec overdubs it until Rec again; arrows through the bass patterns; Shift+Rec or Start new pattern begins an empty one; Duplicate, Clear)', 'patternbar', pbar(4, 2, 'Open another bass pattern')],
     [5, 'bass', 'Bass steps', 'notesteps'],
     [5, 'lfo', 'Bass LFO', 'lfoscope', '<kernel-lfo running rate="2" label="LFO 1" style="--width:180px;--height:60px;--kernel-lfo:#38d6e0"></kernel-lfo>'],
     [5, 'cut', 'LP cutoff', 'modknob'],
