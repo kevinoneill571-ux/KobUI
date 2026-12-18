@@ -15,9 +15,15 @@
                mode      = notes mode, editable: "notes" (default) or "length" (a click makes the note last
                            1, 2, 4, 8 or 16 steps)
                selected  = notes mode: the selected step, -1 or absent for none
+               length    = the pattern's length in steps: the steps past it show greyed out (Slice Lab's Drums page
+                           shows 8 bars, greying the bars past a shorter pattern's end)
+               per-row   = stack the steps in rows of this many (16: one bar per row)
+               extends   = with length: a click on a greyed step lights it and lengthens the pattern to reach it,
+                           to the next whole repeat of the length (4 bars, a step in bar 6: 8 bars)
    Methods:    setPitch(note) sets the selected note's pitch, as a key played on a keyboard would; false if none.
    Events:     movable: input {from, to} while dragging; change {from, to, steps} on drop
                notes:   input {notes, selected} while dragging a pitch; change {steps, notes, selected} on each edit
+               extends: change {steps, length, step} when a greyed step lengthens the pattern
    Styling:    --kernel-accent (hits) --kernel-track (empty steps) --kernel-play (playhead) --kernel-dim, --cell, --gap;
                notes mode: --kernel-note (#e5203a) --kernel-select (#f0a020) --kernel-rec (#38d6e0) --note-w --note-h */
 (() => {
@@ -30,6 +36,8 @@
 .row{display:flex;flex-wrap:wrap;gap:var(--gap,2px)}
 .s{width:var(--cell,9px);height:var(--cell,9px);border-radius:1px;background:var(--kernel-track,#2b2f36)}
 .s.on{background:var(--kernel-accent,#c4f1fb)}
+.s.past{opacity:.3}
+:host([extends]) .s.past{cursor:pointer}
 .s.p{box-shadow:0 0 0 1.5px var(--kernel-play,#63e463)}
 .s:nth-child(4n+1):not(:first-child){margin-left:3px}
 :host([movable]) .s.on{cursor:grab}
@@ -61,7 +69,7 @@
   const pitchBefore = (list, i) => { for (let b = i - 1; b >= 0; b--) if (list[b]) return list[b].note; return 36; };
 
   class KernelSteps extends HTMLElement {
-    static observedAttributes = ['steps', 'position', 'label', 'movable', 'notes', 'selected', 'editable', 'mode'];
+    static observedAttributes = ['steps', 'position', 'label', 'movable', 'notes', 'selected', 'editable', 'mode', 'length', 'per-row', 'extends'];
     constructor() {
       super();
       const s = this.attachShadow({ mode: 'open' });
@@ -89,6 +97,7 @@
         const i = [...row.children].indexOf(cell);
         if (i < 0) return;
         if (this.isNotes) { if (this.hasAttribute('editable')) this.noteDown(e, i, row); return; }
+        if (this.hasAttribute('extends') && i >= this.length) { this.extendTo(i); return; }
         if (!this.hasAttribute('movable') || this.steps[i] !== '1') return;
         e.preventDefault();
         row.setPointerCapture(e.pointerId);
@@ -194,6 +203,18 @@
       return (this.getAttribute('steps') || '').replace(/[^01]/g, '');
     }
     set steps(v) { this.setAttribute('steps', Array.isArray(v) ? v.map(b => (b ? 1 : 0)).join('') : v); }
+    get length() { const n = parseInt(this.getAttribute('length'), 10); return Number.isFinite(n) && n > 0 ? n : this.steps.length; }
+    set length(v) { this.setAttribute('length', v); }
+    extendTo(step) {
+      const old = this.length, total = this.steps.length;
+      let len = old * (Math.floor(step / old) + 1);
+      if (len > total) len = Math.min(total, (Math.floor(step / 16) + 1) * 16);
+      const st = [...this.steps];
+      st[step] = '1';
+      this.setAttribute('steps', st.join(''));
+      this.setAttribute('length', len);
+      this.emit('change', { steps: this.steps, length: len, step });
+    }
     get position() { const p = parseInt(this.getAttribute('position'), 10); return Number.isFinite(p) ? p : -1; }
     set position(v) { this.setAttribute('position', v); }
     attributeChangedCallback(name) {
@@ -219,9 +240,18 @@
       }
       if (name !== 'position' || row.children.length !== st.length || row.querySelector('.n'))
         row.innerHTML = [...st].map(c => `<span class="s${c === '1' ? ' on' : ''}"></span>`).join('');
-      [...row.children].forEach((c, i) => c.classList.toggle('p', i === pos));
+      const len = this.length, per = parseInt(this.getAttribute('per-row'), 10) || 0;
+      // stacked rows: the row is as wide as `per` cells (and their gaps), and each row starts flush left
+      row.style.width = per > 0 ? `calc(${per} * var(--cell,9px) + ${per - 1} * var(--gap,2px) + ${Math.ceil(per / 4) - 1} * 3px)` : '';
+      row.style.rowGap = per > 0 ? 'calc(var(--gap,2px) + 1px)' : '';
+      [...row.children].forEach((c, i) => {
+        c.classList.toggle('p', i === pos);
+        c.classList.toggle('past', i >= len);
+        c.style.marginLeft = per > 0 && i % per === 0 ? '0' : '';
+      });
       const hits = [...st].filter(c => c === '1').length;
       row.setAttribute('aria-label', `${lab ? lab + ': ' : ''}${hits} of ${st.length} steps have a hit`
+                       + (len < st.length ? `; the pattern is ${len} steps, the rest greyed out` : '')
                        + (this.hasAttribute('movable') ? '. Drag a lit step to move it.' : ''));
     }
   }

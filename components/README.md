@@ -45,7 +45,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs); `power` adds an on/off switch, off until `on` is set: off folds it into a slim bar and holds it at 0, and clicking the bar turns it on and unfolds it (CrystalShift's LFO lanes) | input, change |
 | kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid | input, change |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
-| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page) | input, change |
+| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page); `length` greys the steps past a pattern's end, `per-row` stacks them a bar per row, and `extends` lengthens the pattern when a greyed step is clicked (Slice Lab's Drums page) | input, change |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | transport-action |
 | kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | change |
@@ -176,6 +176,11 @@ at the pitch before it, the first click on a note selects it and a second remove
 down (or scrolling on it) changes its pitch; `mode="length"` makes a click cycle the length 1, 2, 4, 8, 16.
 `setPitch(note)` sets the selected note's pitch, as a key played would. Editing a recorded note drops its `*`.
 `change` carries `{steps, notes, selected}`; `input` carries `{notes, selected}` while dragging a pitch.
+
+**Bars of steps** (from Slice Lab's Drums page): `<kernel-steps steps="..." length="64" per-row="16" extends></kernel-steps>`
+with 128 characters in `steps` shows 8 bars stacked a bar per row, bars 5-8 greyed out past the 4-bar pattern.
+With `extends`, clicking a greyed step lights it and lengthens the pattern to the next whole repeat that reaches it
+(a step in bar 6 makes it 8 bars); `change` carries `{steps, length, step}`.
 
 **Waveform editing** uses `editable` for numbered handles, or `crop="0.1,0.9"` for gold In and Out
 handles. Supply normalized `.markers` and waveform `.peaks`. Add `overview` and set

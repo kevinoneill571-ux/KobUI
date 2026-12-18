@@ -389,7 +389,7 @@ window.KOB_MAPS = [
     [6, 'dknobs', 'Voice knobs (Level, Tune, Tone, Decay, Snappy)', 'knob', k('Level', 0, 100, 75, 'step="1" unit="%"', '#e5203a') + k('Decay', 0, 100, 50, 'step="1" unit="%"', '#e5203a')],
     [6, 'dbuttons', 'Mute / Solo / Alt / Send', 'toggle', tg('M', false, '#f0a020') + tg('S', false, '#63e463') + tg('Send')],
     [6, 'padsteps', 'Pad steps (pads program the voice\'s steps)', 'toggle', tg('Pad steps')],
-    [6, 'dsteps', 'Drum steps (selected voice; bank A-D = steps 1-64)', 'steps', '<kernel-steps label="Snare" steps="0000100000001000" style="--cell:10px"></kernel-steps>'],
+    [6, 'dsteps', 'Drum steps (selected voice): 8 bars at a time, a bar per row, Bars 1-8 / 9-16 (SliceBox\'s touch layout: 4 bars, 1-4 ... 13-16); bars past the pattern\'s end greyed, a step there lengthens it (repeating); the pattern grows to the Grid loop; bank A-D = steps 1-64', 'steps', '<kernel-steps extends label="Snare" length="64" per-row="16" steps="00001000000010000000100000001000000010000000100000001000000010000000000000000000000000000000000000000000000000000000000000000000" style="--cell:6px"></kernel-steps>'],
     [7, 'export', 'Export tracks', 'trackpicker'],
     [7, 'master', 'Master (Off to 0 dB, starts and resets to -12 dB)', 'knob', k('Master', -60, 0, -12, 'home="-12" step="0.5" unit=" dB"')],
     [7, 'limit', 'LIMIT: the -1 dBFS safety limiter on or off, to compare (on at start; lit while limiting)', 'toggle', tg('Limit', true, '#f0a020')],

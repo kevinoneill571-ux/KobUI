@@ -667,6 +667,11 @@ const T = {
             ins: ['position'], outs: ['moved'],
             setup: m => m.part.addEventListener('change', e => { if (e.detail && e.detail.from !== undefined) pulse(m, 'moved', 1); }),
             write: (el, p, n) => { const k = el.steps.length; el.position = n <= 0 ? -1 : Math.min(k - 1, Math.floor(n * k)); } },
+  barsteps: { name: 'Bars of steps', g: 'basic', html: '<kernel-steps extends label="Snare · 8 bars" length="64" per-row="16" steps="00001000000010000000100000001000000010000000100000001000000010000000000000000000000000000000000000000000000000000000000000000000" style="--cell:9px"></kernel-steps>',
+            listen: ['change'], ins: ['position'], outs: ['length'],
+            read: el => ({ length: el.length / el.steps.length }),
+            fromEvent: el => ({ length: el.length / el.steps.length }),
+            write: (el, p, n) => { const k = el.steps.length; el.position = n <= 0 ? -1 : Math.min(k - 1, Math.floor(n * k)); } },
   notesteps: { name: 'Note steps', g: 'basic', html: '<kernel-steps editable notes="36:2,,,36,48,,39*,,41:3,,,,43,,46," selected="4"></kernel-steps>',
             listen: ['change'], ins: ['position', 'pitch'], outs: ['pitch'],
             read: el => { const n = (el.noteList[el.selected] || {}).note; return { pitch: n === undefined ? 0 : n / 127 }; },
@@ -1071,6 +1076,8 @@ const PRESETS = [
     { id: 'basssteps', type: 'notesteps', name: 'Bass steps', x: 0, y: 4040, html: '<kernel-steps editable label="Steps \u00b7 Pattern 1" notes="36:2,,,36,48,,39*,,41:3,,,,43,,46," selected="4"></kernel-steps>' },
     { id: 'bassstepmode', type: 'seg', name: 'Bass step mode', x: 0, y: 4140, html: S('Notes|Length|Prob', 0) },
     { id: 'bassstepclear', type: 'button', name: 'Clear bass steps', x: 300, y: 4140, html: '<kernel-toggle momentary>Clear</kernel-toggle>' },
+    { id: 'drumviews', type: 'seg', name: 'Drums step views (touch layout: Bars 1-4 ... 13-16)', x: 0, y: 4260, html: S('Bars 1-8|Bars 9-16', 0) },
+    { id: 'drumsteps', type: 'barsteps', name: 'Drum steps · 8 bars, greyed past the end', x: 0, y: 4340, html: '<kernel-steps extends label="Snare \u00b7 bars 1-8" length="64" per-row="16" steps="00001000000010000000100000001000000010000000100000001000000010000000000000000000000000000000000000000000000000000000000000000000" style="--cell:12px"></kernel-steps>' },
     ...decayPorts.map((port, i) => {
       const kit = drumKits[Math.floor(i / 2)], hat = i % 2 ? 'Closed Hat' : 'Open Hat';
       return { id: port, type: 'knob', name: `${kit} ${hat}`, x: 320 + (i % 2) * 220, y: 2990 + Math.floor(i / 2) * 170,
