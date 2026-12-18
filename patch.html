@@ -1008,6 +1008,7 @@ const PRESETS = [
     { id: 'countin', type: 'field', name: 'Count-in', x: 160, y: 1210, html: F('Count-in', 0, 2, 0, 'choices="1 bar|2 bars|4 bars" style="--width:110px"') },
     { id: 'takelen', type: 'field', name: 'Take length', x: 340, y: 1210, html: F('Take length', 0, 4, 0, 'choices="1 bar|2 bars|4 bars|8 bars|16 bars" style="--width:120px"') },
     { id: 'click', type: 'toggle', name: 'Click', x: 530, y: 1220, html: '<kernel-toggle>Click</kernel-toggle>' },
+    { id: 'clicklevel', type: 'fader', name: 'Click level (Rec \u25be menu)', x: 900, y: 1220, html: '<kernel-fader orientation="horizontal" label="Click level" min="-24" max="12" value="0" home="0" step="0.5" decimals="1" unit=" dB" style="--length:140px"></kernel-fader>' },
     { id: 'barpager', type: 'pager', name: 'Bar pager', x: 680, y: 1220, html: '<kernel-pager count="8" value="0"></kernel-pager>' },
     { id: 'skin', type: 'skinpager', name: 'Skin picker', x: 680, y: 1320, html: '<kernel-pager labels="Studio Dark|Ivory Hardware|Phosphor|Neon Night|Walnut &amp; Amber|Graph Paper|Arctic" wrap></kernel-pager>' },
     { id: 'playslice', type: 'button', name: 'Play slice', x: 180, y: 1320, html: '<kernel-toggle momentary>Play slice</kernel-toggle>' },

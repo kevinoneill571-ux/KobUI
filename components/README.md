@@ -14,7 +14,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | Kernel | Does one thing | Events |
 |---|---|---|
 | kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift); `mod` / `mod-pos` draw a modulator's reach and position as a ring (Slice Lab Bass LFO) | input, change |
-| kernel-fader | linear value, vertical/horizontal | input, change |
+| kernel-fader | linear value, vertical/horizontal (SSL strip fader; Slice Lab & SliceBox Click level, horizontal) | input, change |
 | kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices`; `default` plus `reset()` or Alt-click puts it back there (Slice Lab Master, reset to a safe -12 dB); `wheel-needs-click` makes the wheel work only after a click (Slice Lab Number of Slices); `timecode` makes a click-to-type H:MM:SS time entry with compact digits, Enter to apply and Esc to discard (from yadlos-wokshop Studio In/Out) | input, change |
 | kernel-xypad | two values 0..1 on a plane | input, change |
 | kernel-toggle | latching or momentary pill button | change, press, release |
