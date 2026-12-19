@@ -21,6 +21,7 @@ $('tray').innerHTML =
   `<p class="tray-hd">Modules</p>` +
   `<details><summary>Sound <small>unwired audio plays out</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'sound').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'sound')).join('')}</div></details>` +
   `<details><summary>Effects <small>square = audio</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'fx').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'fx')).join('')}</div></details>` +
+  `<details><summary>Code modules <small>trial · they write the patch code</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'code').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'code')).join('')}</div></details>` +
   `<details><summary>Basic kernels</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
 
 /* ================= modules ================= */
@@ -43,7 +44,7 @@ function addMod(item, x, y, { id = nextId++, vals } = {}) {
   const t = T[item.type]; if (!t) return;
   nextId = Math.max(nextId, id + 1);
   const el = document.createElement('div');
-  el.className = 'mod' + (t.g === 'sound' ? ' snd' : t.g === 'fx' ? ' fx' : ''); el.dataset.id = id;
+  el.className = 'mod' + (t.g === 'sound' ? ' snd' : t.g === 'fx' ? ' fx' : t.g === 'code' ? ' code' : ''); el.dataset.id = id;
   el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = ++zTop;
   el.innerHTML = `<div class="hd"><span>${esc(item.name)}${item.src ? `<small>${esc(item.src)}</small>` : ''}</span><button class="cbtn" title="Show the code (or Option-click a control)" aria-label="Show the code of ${esc(item.name)}">&lt;/&gt;</button><button aria-label="Remove ${esc(item.name)}">×</button></div>
 <div class="bd"><div class="ins">${portsHTML(id, t.ains, 'in', true)}${portsHTML(id, t.ins, 'in')}</div><div class="part">${item.html}</div><div class="outs">${portsHTML(id, t.aouts, 'out', true)}${portsHTML(id, t.outs, 'out')}</div></div>`;
@@ -128,6 +129,7 @@ function draw() {
 }
 function connect(from, fp, to, tp, kind) {
   if (from === to || cables.some(c => c.from === from && c.fp === fp && c.to === to && c.tp === tp)) return;
+  if (!!T[mods.get(from)?.item.type]?.code !== !!T[mods.get(to)?.item.type]?.code) { toast('Code modules connect only to other code modules for now'); return; }
   snapshot();
   const c = { from, fp, to, tp, inv: false }; if (kind === 'audio') c.kind = 'audio';
   cables.push(c); draw();
@@ -260,7 +262,7 @@ document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contai
 
 /* ================= save, undo ================= */
 const serial = () => JSON.stringify({
-  mods: [...mods.values()].map(m => ({ id: m.id, type: m.item.type, name: m.item.name, src: m.item.src || '', ...(m.item.app ? { app: m.item.app, mid: m.item.mid } : {}), html: m.item.html, x: m.el.offsetLeft, y: m.el.offsetTop, vals: getVals(m) })),
+  mods: [...mods.values()].map(m => ({ id: m.id, type: m.item.type, name: m.item.name, src: m.item.src || '', ...(m.item.app ? { app: m.item.app, mid: m.item.mid } : {}), ...(T[m.item.type].code ? {} : { html: m.item.html }), x: m.el.offsetLeft, y: m.el.offsetTop, ...(T[m.item.type].code ? { params: { ...m.params } } : { vals: getVals(m) }) })),
   cables: cables.map(({ from, fp, to, tp, inv, kind }) => ({ from, fp, to, tp, inv, kind }))
 });
 function load(json) {
@@ -268,14 +270,15 @@ function load(json) {
   cables = []; selMod = null;
   let d; try { d = JSON.parse(json); } catch { d = null; }
   if (d && Array.isArray(d.mods)) {
-    d.mods.forEach(r => { if (T[r.type] && typeof r.html === 'string') addMod({ type: r.type, name: String(r.name || T[r.type].name), src: String(r.src || ''), ...(r.app ? { app: String(r.app), mid: String(r.mid || '') } : {}), html: r.html }, +r.x || 0, +r.y || 0, { id: +r.id, vals: r.vals }); });
+    d.mods.forEach(r => { if (T[r.type] && (T[r.type].code || typeof r.html === 'string')) addMod({ type: r.type, name: String(r.name || T[r.type].name), src: String(r.src || ''), ...(r.app ? { app: String(r.app), mid: String(r.mid || '') } : {}), html: T[r.type].code ? T[r.type].html : r.html, ...(T[r.type].code ? { params: r.params } : {}) }, +r.x || 0, +r.y || 0, { id: +r.id, vals: r.vals }); });
     cables = (d.cables || []).filter(c => mods.has(c.from) && mods.has(c.to)).map(c => ({ from: c.from, fp: String(c.fp), to: c.to, tp: String(c.tp), inv: !!c.inv, ...(c.kind === 'audio' ? { kind: 'audio' } : {}) }));
     route();
   }
   $('empty').hidden = mods.size > 0;
   requestAnimationFrame(() => { draw(); for (const m of mods.values()) if (Object.keys(m.out).length) send(m, { ...m.out }); });
+  if (typeof codeChanged === 'function') codeChanged();
 }
-function save() { try { localStorage.setItem(KEY, serial()); } catch {} setDirty(true); }
+function save() { try { localStorage.setItem(KEY, serial()); } catch {} setDirty(true); if (typeof codeChanged === 'function') codeChanged(); }
 function snapshot() { undoStack.push(JSON.stringify({ bench: serial(), cur: typeof cur === 'object' ? { ...cur } : null })); if (undoStack.length > 60) undoStack.shift(); $('undo').disabled = false; }
 function undo() {
   const s = undoStack.pop();

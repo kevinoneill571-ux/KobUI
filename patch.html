@@ -14,6 +14,7 @@
   <div class="acts">
     <button id="patches-btn" aria-haspopup="dialog" aria-controls="sheet">Patches</button>
     <button id="undo" disabled>Undo</button>
+    <button id="code-btn" title="Show the code your patch makes (it is what plays)">Patch code</button>
     <button id="copy">Copy patch</button>
     <button id="clear">Clear</button>
   </div>
@@ -27,6 +28,12 @@
         <p>Drag single kernels from the tray, or open a Kob and drag it in whole. Mix kernels from different Kobs as you like.</p>
         <p>To hear something: add a Clock, a Step sequencer and a Drum voice, then wire Clock gate → Sequencer clock → Drum trigger, and press Run.</p><p>Then add effects: drag the Drum voice's square audio socket into a Delay or Reverb. Any audio out left unwired plays straight to the speakers.</p><button id="restore" hidden></button></div>
     </div>
+    <section class="pc" id="pc" hidden aria-label="Patch code">
+      <div class="pc-hd"><b>Patch code</b><span class="pc-what">The program your code modules make. This is what plays: turn a knob and watch its number.</span>
+        <button id="pc-play">▶ Play</button><button id="pc-export" title="One HTML file that plays this patch on its own">Export as HTML</button><button id="pc-close" aria-label="Hide the patch code">×</button></div>
+      <pre class="pc-code" id="pc-code"></pre>
+      <p class="pc-err" id="pc-err" hidden></p>
+    </section>
   </div>
   <section class="mapview" id="mapview" hidden aria-labelledby="mv-name">
     <div class="mv-hd"><h2 id="mv-name"></h2><span class="mv-what" id="mv-what"></span>
@@ -113,4 +120,6 @@
 <script src="bench/apply.js"></script>
 <script src="bench/library.js"></script>
 <script src="bench/inspector.js"></script>
+<script src="bench/kob.js"></script>
+<script src="bench/codepatch.js"></script>
 </body></html>

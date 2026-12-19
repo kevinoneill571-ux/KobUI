@@ -49,7 +49,7 @@ Then open http://localhost:8765/patch.html (bench) or http://localhost:8765/ (ca
 |---|---|
 | `components/` | The kernels: one `.js` file each |
 | `patch.html` | Patch Bench page: its layout only |
-| `bench/` | The Patch Bench's code, all sound and wiring (none of it lives in the kernels): `kernels.js` (Basic kernels tray), `modules.js` (sound and effect modules), `kobs.js` (Kob presets), `bench.js` (canvas, cables, save and undo), plus the maps, listen, apply, library and inspector parts |
+| `bench/` | The Patch Bench's code, all sound and wiring (none of it lives in the kernels): `kernels.js` (Basic kernels tray), `modules.js` (sound and effect modules), `kobs.js` (Kob presets), `bench.js` (canvas, cables, save and undo), plus the maps, listen, apply, library and inspector parts. `codepatch.js` writes, shows, runs and exports the patch code of the code modules; `kob.js` is the small helper that code calls |
 | `tools/catalogue.sh` | Writes the README kernel tables from each kernel's `static meta`; `--check` fails if anything is missing |
 | `tools/bench-test.html` | Round-trip test: adds every tray item and Kob, saves, reloads and compares (open it over http) |
 | `docs/DECISIONS.md` | Why KobUI is built the way it is |

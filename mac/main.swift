@@ -114,7 +114,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         case "save":
             let panel = NSSavePanel()
             panel.nameFieldStringValue = body["filename"] as? String ?? "patch.kobpatch.json"
-            panel.allowedContentTypes = [.json]
+            let ext = ((body["filename"] as? String ?? "") as NSString).pathExtension
+            panel.allowedContentTypes = [UTType(filenameExtension: ext) ?? .json]
             panel.beginSheetModal(for: window) { resp in
                 guard resp == .OK, let url = panel.url else { return }
                 do { try Data(text.utf8).write(to: url); self.toast("Saved \(url.lastPathComponent)") }

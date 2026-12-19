@@ -21,7 +21,8 @@ f.addEventListener('load', async () => {
   await frames(w, 4);
   const ev = s => (w.__t || w.eval)(s);   // the bench's own names are globals; w.__t is only for reading an older single-script bench
   const keys = ev(`[...Object.keys(ITEMS), ...PRESETS.map(p => 'pa:' + p.key)]`);
-  const lines = [], fails = [], warns = [], saves = [];
+  const lines = [], fails = [], warns = [], saves = [], older = [];
+  const isCode = key => ev(`!!T[ITEMS[${JSON.stringify(key)}]?.type]?.code`);
   for (const [n, key] of keys.entries()) {
     out.textContent = `Running… ${n + 1} of ${keys.length}: ${key}`;
     try {
@@ -40,14 +41,14 @@ f.addEventListener('load', async () => {
       const drift = a.mods.flatMap((m, i) => (m.vals || []).map((v, j) => close(v, b.mods[i].vals?.[j]) ? null : `${m.name} value ${j}: ${JSON.stringify(v)} → ${JSON.stringify(b.mods[i].vals?.[j])}`)).filter(Boolean);
       if (drift.length) warns.push(`${key}: ${drift.slice(0, 3).join('; ')}${drift.length > 3 ? ` (+${drift.length - 3})` : ''}`);
     }
-    saves.push(strip(a));
+    saves.push(strip(a)); if (!isCode(key)) older.push(strip(a));
     } catch (e) { fails.push(`${key}: ${e.message}`); }
   }
   ev(`load('{"mods":[],"cables":[]}')`);
-  const fingerprint = await hash(saves.join('\n'));
+  const fingerprint = await hash(saves.join('\n')), olderFingerprint = await hash(older.join('\n'));
   const hidden = w.document.hidden;
-  window.result = { items: keys.length, fails, warns, errors, fingerprint, hidden };
-  lines.push(`<span class="${fails.length || errors.length ? 'bad' : 'ok'}">${keys.length} items · ${fails.length} failed · ${errors.length} page errors</span> · fingerprint ${fingerprint}${hidden ? ' · ran hidden (no animation frames)' : ''}`);
+  window.result = { items: keys.length, fails, warns, errors, fingerprint, olderFingerprint, hidden };
+  lines.push(`<span class="${fails.length || errors.length ? 'bad' : 'ok'}">${keys.length} items · ${fails.length} failed · ${errors.length} page errors</span> · fingerprint ${fingerprint} · without code modules ${olderFingerprint}${hidden ? ' · ran hidden (no animation frames)' : ''}`);
   fails.forEach(x => lines.push(`<span class="bad">✗ ${x}</span>`));
   errors.forEach(x => lines.push(`<span class="bad">! ${x}</span>`));
   if (warns.length) lines.push(`<span class="warn">${warns.length} item(s) whose values moved between saves (fine for running parts such as LFOs and clocks):</span>`);

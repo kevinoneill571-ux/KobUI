@@ -197,3 +197,30 @@ Object.assign(T, {
             },
             tick: m => send(m, { level: levelOf(m.an) }) },
 });
+
+/* ---------- code modules (trial, docs/DECISIONS.md D8) ----------
+   A code module has named params and writes its own lines of patch code (bench/codepatch.js compiles them; the code is what plays).
+   node: the Web Audio node it makes. A param with options is a choice written into the node's options (opt); changing it re-runs the code.
+   A param with min/max is a knob on one of the node's AudioParams (param); turning it changes that number in the code and the sound at once.
+   Code modules connect only to each other for now. */
+function codeHTML(t, p = {}) {
+  const v = k => p[k] ?? t.params[k].def;
+  return '<div class="cm">' + Object.entries(t.params).map(([k, s]) => s.options
+    ? `<kernel-segmented data-p="${k}" options="${s.options.join('|')}" value="${Math.max(0, s.options.indexOf(v(k)))}"></kernel-segmented>`
+    : `<kernel-knob data-p="${k}" label="${s.label}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v(k)}"${s.unit ? ` unit=" ${s.unit}"` : ''} style="--kernel-accent:#c3e88d"></kernel-knob>`).join('') + '</div>';
+}
+Object.assign(T, {
+  osc:   { name: 'Oscillator', g: 'code', code: true, prefix: 'osc', note: 'makes a steady tone', node: 'OscillatorNode', start: true,
+           ins: [], outs: [], ains: [], aouts: ['audio'], setup: m => codeSetup(m),
+           params: { wave: { label: 'Wave', options: ['sine', 'triangle', 'sawtooth', 'square'], def: 'sawtooth', opt: 'type' },
+                     pitch: { label: 'Pitch', min: 20, max: 1000, step: 1, def: 110, unit: 'Hz', param: 'frequency' } } },
+  cfilter: { name: 'Filter', g: 'code', code: true, prefix: 'filter', note: 'keeps some of the sound and softens the rest', node: 'BiquadFilterNode',
+           ins: [], outs: [], ains: ['in'], aouts: ['audio'], setup: m => codeSetup(m),
+           params: { kind: { label: 'Kind', options: ['lowpass', 'highpass', 'bandpass'], def: 'lowpass', opt: 'type' },
+                     cutoff: { label: 'Cutoff', min: 20, max: 12000, step: 1, def: 800, unit: 'Hz', param: 'frequency' },
+                     resonance: { label: 'Resonance', min: 0.1, max: 20, step: 0.1, def: 1, param: 'Q' } } },
+  cvol:  { name: 'Volume', g: 'code', code: true, prefix: 'volume', note: 'makes the sound louder or quieter', node: 'GainNode',
+           ins: [], outs: [], ains: ['in'], aouts: ['audio'], setup: m => codeSetup(m),
+           params: { level: { label: 'Level', min: 0, max: 1, step: 0.01, def: 0.5, param: 'gain' } } },
+});
+for (const t of Object.values(T)) if (t.code) t.html = codeHTML(t);
