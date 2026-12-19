@@ -17,6 +17,8 @@
 .lab{text-transform:uppercase}`;
 
   class KernelMeter extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "dB level bar with peak hold (display)", apps: ["SSL strip"], events: [] };
     static observedAttributes = ['value', 'min', 'max', 'label'];
     constructor() {
       super();

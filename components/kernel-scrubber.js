@@ -38,6 +38,8 @@ input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(
   };
 
   class KernelScrubber extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "turn", does: "media player bar: Play/Pause, scrub slider and `mm:ss / mm:ss` readout; the host plays the media and keeps `position` in step (yadlos-wokshop's Studio, merged-clip and result previews)", apps: ["yadlos-wokshop"], events: ["input", "change", "play", "pause"] };
     static observedAttributes = ['duration', 'position', 'playing', 'disabled', 'label', 'step'];
     constructor() {
       super();

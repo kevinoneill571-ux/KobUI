@@ -38,6 +38,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .entire input{width:16px;height:16px;margin:0;accent-color:var(--kernel-crop,#e8b747);cursor:inherit}
 .entire:has(input:disabled){opacity:.45;cursor:default}`;
   class KernelWaveform extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop)", apps: ["Slice Lab", "yadlos-wokshop"], events: ["seek", "input", "change", "viewportchange"] };
     static observedAttributes = ['position', 'label', 'markers', 'editable', 'crop', 'overview', 'viewport', 'entire', 'whole'];
     static peaksFrom(data, n = 400) {
       const count = Math.max(1, Math.min(data.length, n));

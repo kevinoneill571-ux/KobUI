@@ -37,6 +37,8 @@ button[disabled]{color:var(--kernel-dim,#5d636b);cursor:default;background:var(-
 .mn button{display:block;min-height:26px;line-height:26px;padding:0 10px;border:0;text-align:left;font-weight:500;white-space:nowrap}`;
 
   class KernelPager extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker); `grow` adds a page past the last and `menu` lists actions on the label (SliceLab's Tracks and Bass pattern bar)", apps: ["Slice Lab"], events: ["input", "change"] };
     static observedAttributes = ['value', 'count', 'format', 'labels', 'wrap', 'grow', 'menu'];
     constructor() {
       super();

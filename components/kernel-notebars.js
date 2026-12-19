@@ -16,6 +16,8 @@
 canvas{display:block;width:var(--width,320px);height:var(--height,110px);border-radius:6px;background:var(--kernel-track,#0f1114)}`;
 
   class KernelNoteBars extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "one bar per note over a MIDI range: height = how hard it rings, lit = active (display; Feedback Bloom's strings display)", apps: ["Feedback Bloom"], events: [] };
     static observedAttributes = ['low', 'high', 'label', 'levels', 'active'];
     constructor() {
       super();

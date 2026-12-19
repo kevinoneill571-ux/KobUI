@@ -2122,7 +2122,7 @@ addEventListener('resize', draw);
 const ci = $('ci'), ciCode = $('ci-code'), ciLog = $('ci-log'), main = document.querySelector('.main');
 const PARTS = {
   doc:   ['Manual', 'The comment at the top. It lists the attributes the kernel accepts, the events it sends, its gestures and its --kernel-* colours. Read this first.'],
-  setup: ['Setup',  'Names the tag (customElements.define) and lists the attributes it watches. When one of them changes, attributeChangedCallback runs.'],
+  setup: ['Setup',  'Names the tag (customElements.define) and lists the attributes it watches. When one of them changes, attributeChangedCallback runs. Its meta line holds the catalogue facts: what it does, which apps it came from and the events it sends.'],
   look:  ['Look',   'Its CSS. It lives inside Shadow DOM, so the app\'s styles can\'t leak in. Every colour is a --kernel-* variable with a fallback, and that is how an app themes it.'],
   build: ['Build',  'The HTML inside its shadow root: the shapes and labels you actually see.'],
   input: ['Input',  'Listens to the pointer, wheel and keys, and turns what your hand does into a new value.'],
@@ -2162,7 +2162,7 @@ function classify(src) {
   }
   L.forEach((s, j) => {
     if (/dispatchEvent|new CustomEvent/.test(s)) tag[j] = 'out';
-    else if (!tag[j] && /customElements\.(define|get)|observedAttributes|attributeChangedCallback|const TAG\b|connectedCallback/.test(s)) tag[j] = 'setup';
+    else if (!tag[j] && /customElements\.(define|get)|observedAttributes|static meta\b|Catalogue facts\.|attributeChangedCallback|const TAG\b|connectedCallback/.test(s)) tag[j] = 'setup';
     else if (!tag[j] && !/^[\s(){};]*$/.test(s)) tag[j] = 'logic';
   });
   return tag;
@@ -2234,7 +2234,9 @@ function guide(src, tag) {
     if (hits.length) used.push(`<b>${esc(m.name)}</b> · ${esc(hits.length > 4 ? hits.slice(0, 4).join(', ') + ` and ${hits.length - 4} more` : hits.join(', '))}`);
   }
   const g = $('ci-guide');
+  const meta = customElements.get(tag)?.meta, KIND = { turn: 'You turn it to set a value', press: 'You press it to choose or act', show: 'It shows something; you don\'t touch it' };
   g.innerHTML = `<p class="ci-lead">${esc(lead || 'A KobUI kernel.')}</p>
+    ${meta ? `<p class="ci-mute">${esc(KIND[meta.kind] || '')}. From ${esc(meta.apps.join(', '))}. Sends ${meta.events.length ? meta.events.map(e => `<code>${esc(e)}</code>`).join(', ') : 'no events'}.</p>` : ''}
     <div><h4>How the file is laid out</h4><div class="ci-parts">${ORDER.filter(p => count[p]).map(p => `
       <button class="ci-pbtn" data-part="${p}"><i style="background:var(--p-${p})"></i><b>${PARTS[p][0]}</b><small>${count[p]} line${count[p] === 1 ? '' : 's'} →</small><span>${esc(PARTS[p][1])}</span></button>`).join('')}</div></div>
     ${fields.length ? `<div><h4>From its manual</h4><dl class="ci-api">${fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>` : ''}

@@ -1,6 +1,6 @@
 # Kernels
 
-Thirty-nine standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
+Standalone UI parts (kernels) for audio apps, plugins and dashboards. Each `.js` file is complete on its own:
 no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you need.
 
 ```html
@@ -11,47 +11,65 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 </script>
 ```
 
-| Kernel | Does one thing | Events |
-|---|---|---|
-| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift); `mod` / `mod-pos` draw a modulator's reach and position as a ring (Slice Lab Bass LFO) | input, change |
-| kernel-fader | linear value, vertical/horizontal (SSL strip fader; Slice Lab & SliceBox Click level, horizontal) | input, change |
-| kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices`; `default` plus `reset()` or Alt-click puts it back there (Slice Lab Master, reset to a safe -12 dB); `wheel-needs-click` makes the wheel work only after a click (Slice Lab Number of Slices); `timecode` makes a click-to-type H:MM:SS time entry with compact digits, Enter to apply and Esc to discard (from yadlos-wokshop Studio In/Out) | input, change |
-| kernel-xypad | two values 0..1 on a plane | input, change |
-| kernel-toggle | latching or momentary pill button | change, press, release |
-| kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | change |
-| kernel-cycler | one button stepping through modes on a column of labelled LEDs; a mode can light several LEDs; Shift-click back, click a label to jump (Duress's RATIO, DET and AUDIO buttons) | change |
-| kernel-encoder | endless encoder with an LED ring in a panel colour (`led="green"`, `"dim teal"`) and a push switch; says how far it turned, not a value (SliceBox's data wheel and knobs) | input, change |
-| kernel-panelkey | hardware key lit in one LED colour (`led`), held while pressed; `key` holds it from the computer keyboard (SliceBox's 20 panel keys) | change |
-| kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | trigger, release |
-| kernel-dropzone | click/drop a file | file |
-| kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | input, change |
-| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker); `grow` adds a page past the last and `menu` lists actions on the label (SliceLab's Tracks and Bass pattern bar) | input, change |
-| kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | change |
-| kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses; `total` past `count` pages through banks of 16 with arrows (SliceBox's Seq page) | input, change |
-| kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | change |
-| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop); `marks` ticks rows already dealt with (SliceBox's Pull from project) | input, change |
-| kernel-insertslot | an insert slot holding one of a set of things (an effect) or nothing: tap its name to pick or empty it, its switch to turn it off and on; `selected` outlines it (SliceBox's FX page) | change |
-| kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, `mode="folder"` to choose a folder, or `mode="file"` to pick one file (SliceBox's Import, Save project, Open project and Pull from project) | input, change |
-| kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | change |
-| kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | change |
-| kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | input, change |
-| kernel-shotlist | cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance) | change |
-| kernel-scrubber | media player bar: Play/Pause, scrub slider and `mm:ss / mm:ss` readout; the host plays the media and keeps `position` in step (yadlos-wokshop's Studio, merged-clip and result previews) | input, change, play, pause |
-| kernel-meter | dB level bar with peak hold (display) | none |
-| kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | none |
-| kernel-bar | thin bar with target marker (display) | none |
-| kernel-status | one status line with a state dot: `state` idle / busy (pulses gently) / ok / error, `text` the message (display; Pocket Drummer's status line) | none |
-| kernel-notebars | one bar per note over a MIDI range: height = how hard it rings, lit = active (display; Feedback Bloom's strings display) | none |
-| kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs); `power` adds an on/off switch, off until `on` is set: off folds it into a slim bar and holds it at 0, and clicking the bar turns it on and unfolds it (CrystalShift's LFO lanes) | input, change |
-| kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid | input, change |
-| kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | none |
-| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page); `length` greys the steps past a pattern's end, `per-row` stacks them a bar per row, and `extends` lengthens the pattern when a greyed step is clicked (Slice Lab's Drums page) | input, change |
-| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | seek, input, change, viewportchange |
-| kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | transport-action |
-| kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | change |
-| kernel-history | Undo/Redo banner with host-controlled availability | undo, redo |
-| kernel-quantize | playback quantize toggle and note division; `apply` adds a one-shot Quantize button that snaps a recorded pattern for good (`apply-only` shows just it; Slice Lab's Patterns page); `grid-only` shows just the 1/4–1/64 note menu (Slice Lab's top bar), which also holds 'Recorded hits play quantized' to switch on/off and reads Quantize Off while off (SliceLab) | change (detail gains `apply: true`) |
-| kernel-sample-transfer | gold transfer action with sample or stem metadata | transfer |
+<!-- kernels:start · written by tools/catalogue.sh from each kernel's static meta: edit those, not this -->
+
+39 kernels, by what you do with them.
+
+### Turn: set a value
+
+| Kernel | Does one thing | From | Events |
+|---|---|---|---|
+| kernel-encoder | endless encoder with an LED ring in a panel colour (`led="green"`, `"dim teal"`) and a push switch; says how far it turned, not a value (SliceBox's data wheel and knobs) | SliceBox | input, change |
+| kernel-fader | linear value, vertical/horizontal (SSL strip fader; Slice Lab & SliceBox Click level, horizontal) | SSL strip · Slice Lab | input, change |
+| kernel-field | MPC data field: drag/scroll/type, or a dropdown with `choices`; `default` plus `reset()` or Alt-click puts it back there (Slice Lab Master, reset to a safe -12 dB); `wheel-needs-click` makes the wheel work only after a click (Slice Lab Number of Slices); `timecode` makes a click-to-type H:MM:SS time entry with compact digits, Enter to apply and Esc to discard (from yadlos-wokshop Studio In/Out) | Slice Lab · yadlos-wokshop | input, change |
+| kernel-knob | rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift); `mod` / `mod-pos` draw a modulator's reach and position as a ring (Slice Lab Bass LFO) | SSL strip · Slice Lab · CrystalShift · Red-Shift | input, change |
+| kernel-scrubber | media player bar: Play/Pause, scrub slider and `mm:ss / mm:ss` readout; the host plays the media and keeps `position` in step (yadlos-wokshop's Studio, merged-clip and result previews) | yadlos-wokshop | input, change, play, pause |
+| kernel-xypad | two values 0..1 on a plane | openflowfm/widgets | input, change |
+
+### Press: choose or act
+
+| Kernel | Does one thing | From | Events |
+|---|---|---|---|
+| kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | Implant Review Assistant | change |
+| kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | Slice Lab | change |
+| kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | yadlos-wokshop | change |
+| kernel-colorgrade | Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color) | yadlos-wokshop | input, change |
+| kernel-cycler | one button stepping through modes on a column of labelled LEDs; a mode can light several LEDs; Shift-click back, click a label to jump (Duress's RATIO, DET and AUDIO buttons) | Duress | change |
+| kernel-dropzone | click/drop a file | Slice Lab | file |
+| kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, `mode="folder"` to choose a folder, or `mode="file"` to pick one file (SliceBox's Import, Save project, Open project and Pull from project) | SliceBox | input, change |
+| kernel-history | Undo/Redo banner with host-controlled availability | Slice Lab | undo, redo |
+| kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | TTSU-Dashboard | change |
+| kernel-insertslot | an insert slot holding one of a set of things (an effect) or nothing: tap its name to pick or empty it, its switch to turn it off and on; `selected` outlines it (SliceBox's FX page) | SliceBox | change |
+| kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop); `marks` ticks rows already dealt with (SliceBox's Pull from project) | handoff-desk | input, change |
+| kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | Slice Lab | trigger, release |
+| kernel-pager | ◀ [Bar 5 of 16] ▶, one page at a time (Slice Lab's step pages); `labels` names the pages and `wrap` goes round (Slice Lab's skin picker); `grow` adds a page past the last and `menu` lists actions on the label (SliceLab's Tracks and Bass pattern bar) | Slice Lab | input, change |
+| kernel-panelkey | hardware key lit in one LED colour (`led`), held while pressed; `key` holds it from the computer keyboard (SliceBox's 20 panel keys) | SliceBox | change |
+| kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses; `total` past `count` pages through banks of 16 with arrows (SliceBox's Seq page) | SliceBox | input, change |
+| kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | Pocket Drummer | input, change |
+| kernel-quantize | playback quantize toggle and note division; `apply` adds a one-shot Quantize button that snaps a recorded pattern for good (`apply-only` shows just it; Slice Lab's Patterns page); `grid-only` shows just the 1/4–1/64 note menu (Slice Lab's top bar), which also holds 'Recorded hits play quantized' to switch on/off and reads Quantize Off while off (SliceLab) | Slice Lab | change |
+| kernel-sample-transfer | gold transfer action with sample or stem metadata | Crate-Digger · Slice Lab | transfer |
+| kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | Slice Lab · SSL strip · Implant Review Assistant | change |
+| kernel-shotlist | cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance) | yadlos-wokshop | change |
+| kernel-toggle | latching or momentary pill button | Slice Lab · openflowfm/widgets | change, press, release |
+| kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | Slice Lab | change |
+| kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | Slice Lab | transport-action |
+
+### Show: display only
+
+| Kernel | Does one thing | From | Events |
+|---|---|---|---|
+| kernel-bar | thin bar with target marker (display) | Practice tracker · SSL strip | none |
+| kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | Red-Shift | none |
+| kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid | CrystalShift | input, change |
+| kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | SSL strip · Clarion | none |
+| kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs); `power` adds an on/off switch, off until `on` is set: off folds it into a slim bar and holds it at 0, and clicking the bar turns it on and unfolds it (CrystalShift's LFO lanes) | Slice Lab | input, change |
+| kernel-meter | dB level bar with peak hold (display) | SSL strip | none |
+| kernel-notebars | one bar per note over a MIDI range: height = how hard it rings, lit = active (display; Feedback Bloom's strings display) | Feedback Bloom | none |
+| kernel-status | one status line with a state dot: `state` idle / busy (pulses gently) / ok / error, `text` the message (display; Pocket Drummer's status line) | Pocket Drummer | none |
+| kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page); `length` greys the steps past a pattern's end, `per-row` stacks them a bar per row, and `extends` lengthens the pattern when a greyed step is clicked (Slice Lab's Drums page) | Slice Lab | input, change |
+| kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | Slice Lab · yadlos-wokshop | seek, input, change, viewportchange |
+
+<!-- kernels:end -->
 
 **Typing pad shortcut** (from Slice Lab's Edit and Tracks pages):
 `<kernel-pad label="A01" key="A"></kernel-pad>`. Pressing that letter anywhere on the page hits the pad at

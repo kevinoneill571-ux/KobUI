@@ -36,3 +36,8 @@ Consequences: a `.kob` file has a size limit, plays nothing until the person cho
 Context: strudel-patchboard (AGPL-3.0) inspired D1 to D4. Copying its code would put KobUI under the AGPL.
 Decision: KobUI takes ideas from projects with copyleft licences but no code. Code is borrowed only from permissively licensed projects (MIT and similar) and credited in the README, as openflowfm/widgets already is.
 Consequences: every module, the compiler and `kob.js` are written for KobUI.
+
+## D6. Each kernel carries its own catalogue facts (2026-12)
+Context: the README table, the catalogue cards and the bench tray were kept in step by hand, by people and by the auto-sync job. The patch-code compiler (D2) will also need to read what each kernel is.
+Decision: every kernel declares `static meta = { kind, does, apps, events }` (and `bench: false` if it has no place on the Patch Bench). `kind` is turn, press or show. `./tools/catalogue.sh` writes the README kernel tables from these; `./tools/catalogue.sh --check` changes nothing and fails if any kernel lacks valid meta, a catalogue card in `index.html` or a bench entry in `patch.html`, or if the README is out of date. Both run with what macOS already has (JavaScriptCore and the system Python), so no install is needed.
+Consequences: the README tables are never edited by hand. The catalogue cards in `index.html` stay hand-written, because their demos are chosen with care; the check only makes sure every kernel has one. Meta starts small on purpose: fields are added when something reads them (the trial build will add each kernel's value range and the attribute it patches).

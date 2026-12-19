@@ -29,6 +29,8 @@ i{width:8px;height:8px;margin-top:4px;border-radius:50%;background:var(--c);box-
   const STATES = ['idle', 'busy', 'ok', 'error'];
 
   class KernelStatus extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "one status line with a state dot: `state` idle / busy (pulses gently) / ok / error, `text` the message (display; Pocket Drummer's status line)", apps: ["Pocket Drummer"], events: [] };
     static observedAttributes = ['state', 'text', 'label'];
     constructor() {
       super();

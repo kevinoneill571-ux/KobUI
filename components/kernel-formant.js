@@ -27,6 +27,8 @@ svg{position:absolute;inset:0;width:100%;height:100%}
   const hz = f => f >= 1000 ? `${+(f / 1000).toFixed(1)} kHz` : `${Math.round(f)} Hz`;
 
   class KernelFormant extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card)", apps: ["Red-Shift"], events: [] };
     static observedAttributes = ['shift', 'peaks', 'heights', 'min', 'max', 'original', 'label'];
     constructor() {
       super();

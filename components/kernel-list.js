@@ -41,6 +41,8 @@ input[hidden]{display:none}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelList extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop); `marks` ticks rows already dealt with (SliceBox's Pull from project)", apps: ["handoff-desk"], events: ["input", "change"] };
     static observedAttributes = ['items', 'value', 'search', 'placeholder', 'empty', 'removable', 'marks'];
     constructor() {
       super();

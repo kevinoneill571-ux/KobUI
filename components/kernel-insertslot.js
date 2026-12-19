@@ -31,6 +31,8 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#5fe07a)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelInsertSlot extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "an insert slot holding one of a set of things (an effect) or nothing: tap its name to pick or empty it, its switch to turn it off and on; `selected` outlines it (SliceBox's FX page)", apps: ["SliceBox"], events: ["change"] };
     static observedAttributes = ['options', 'value', 'off', 'label'];
     constructor() {
       super();

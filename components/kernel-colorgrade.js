@@ -36,6 +36,8 @@ input{width:100%;margin:0;accent-color:var(--kernel-accent,#e5203a)}
   const fmt = (name, v, unit) => (v > 0 && name !== 'saturation' ? '+' : '') + v + unit;
 
   class KernelColorgrade extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "Saturation / Contrast / Exposure / Hue / Temperature / Tint sliders with readouts and Reset color (yadlos-wokshop's Dry Video Color)", apps: ["yadlos-wokshop"], events: ["input", "change"] };
     static observedAttributes = ['label', 'disabled', ...CONTROLS.map(c => c[0])];
     constructor() {
       super();

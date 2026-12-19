@@ -26,6 +26,8 @@ background:linear-gradient(90deg,var(--kernel-cap,#3a3f47) 0 40%,var(--kernel-po
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelFader extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "turn", does: "linear value, vertical/horizontal (SSL strip fader; Slice Lab & SliceBox Click level, horizontal)", apps: ["SSL strip", "Slice Lab"], events: ["input", "change"] };
     static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'orientation'];
     constructor() {
       super();

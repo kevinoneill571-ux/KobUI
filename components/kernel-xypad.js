@@ -19,6 +19,8 @@ border:1px solid var(--kernel-outline,#444a53)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelXYPad extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "turn", does: "two values 0..1 on a plane", apps: ["openflowfm/widgets"], events: ["input", "change"] };
     static observedAttributes = ['x', 'y', 'label'];
     constructor() {
       super();

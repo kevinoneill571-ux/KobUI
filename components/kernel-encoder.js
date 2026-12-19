@@ -23,6 +23,8 @@
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelEncoder extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "turn", does: "endless encoder with an LED ring in a panel colour (`led=\"green\"`, `\"dim teal\"`) and a push switch; says how far it turned, not a value (SliceBox's data wheel and knobs)", apps: ["SliceBox"], events: ["input", "change"] };
     static observedAttributes = ['label', 'led'];
     constructor() {
       super();

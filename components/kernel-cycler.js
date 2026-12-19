@@ -26,6 +26,8 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0b0c}
 button:focus-visible{outline:2px solid var(--kernel-accent,#ffb43a);outline-offset:2px}`;
 
   class KernelCycler extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "one button stepping through modes on a column of labelled LEDs; a mode can light several LEDs; Shift-click back, click a label to jump (Duress's RATIO, DET and AUDIO buttons)", apps: ["Duress"], events: ["change"] };
     static observedAttributes = ['leds', 'states', 'value', 'label', 'colors'];
     constructor() {
       super();

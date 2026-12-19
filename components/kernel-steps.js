@@ -69,6 +69,8 @@
   const pitchBefore = (list, i) => { for (let b = i - 1; b >= 0; b--) if (list[b]) return list[b].note; return 36; };
 
   class KernelSteps extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page); `length` greys the steps past a pattern's end, `per-row` stacks them a bar per row, and `extends` lengthens the pattern when a greyed step is clicked (Slice Lab's Drums page)", apps: ["Slice Lab"], events: ["input", "change"] };
     static observedAttributes = ['steps', 'position', 'label', 'movable', 'notes', 'selected', 'editable', 'mode', 'length', 'per-row', 'extends'];
     constructor() {
       super();

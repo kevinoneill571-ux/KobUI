@@ -17,6 +17,8 @@
 .g{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--kernel-target,#d9ac45)}`;
 
   class KernelBar extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "thin bar with target marker (display)", apps: ["Practice tracker", "SSL strip"], events: [] };
     static observedAttributes = ['value', 'min', 'max', 'target', 'origin', 'label', 'readout'];
     constructor() {
       super();

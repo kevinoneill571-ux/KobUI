@@ -53,6 +53,8 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#3fd1c4)}
   const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
 
   class KernelFilePicker extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "browse places (drives) and folders with big touch rows; tick files in any folders and confirm, `mode=\"folder\"` to choose a folder, or `mode=\"file\"` to pick one file (SliceBox's Import, Save project, Open project and Pull from project)", apps: ["SliceBox"], events: ["input", "change"] };
     static observedAttributes = ['paths', 'mode', 'accept', 'title', 'confirm'];
     constructor() {
       super();

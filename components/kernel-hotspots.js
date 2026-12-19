@@ -30,6 +30,8 @@ button[aria-pressed=true] .name{background:var(--kernel-accent,#e5203a);color:va
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelHotspots extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard)", apps: ["TTSU-Dashboard"], events: ["change"] };
     static observedAttributes = ['spots', 'icons', 'states', 'value', 'src', 'label'];
     constructor() {
       super();

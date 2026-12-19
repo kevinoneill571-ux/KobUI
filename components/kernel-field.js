@@ -31,6 +31,8 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelField extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "turn", does: "MPC data field: drag/scroll/type, or a dropdown with `choices`; `default` plus `reset()` or Alt-click puts it back there (Slice Lab Master, reset to a safe -12 dB); `wheel-needs-click` makes the wheel work only after a click (Slice Lab Number of Slices); `timecode` makes a click-to-type H:MM:SS time entry with compact digits, Enter to apply and Esc to discard (from yadlos-wokshop Studio In/Out)", apps: ["Slice Lab", "yadlos-wokshop"], events: ["input", "change"] };
     static observedAttributes = ['value', 'min', 'max', 'step', 'label', 'unit', 'decimals', 'choices', 'timecode'];
     constructor() {
       super();

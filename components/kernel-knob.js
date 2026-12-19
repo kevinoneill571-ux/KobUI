@@ -41,6 +41,8 @@ svg:hover .face{stroke:var(--kernel-dim,#8e959e)}
   };
 
   class KernelKnob extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "turn", does: "rotary value (plain, bipolar, or uneven halves via `home`); a stepped named selector with `options`; `editable` typed readout and `ticks` scale (Red-Shift); `mod` / `mod-pos` draw a modulator's reach and position as a ring (Slice Lab Bass LFO)", apps: ["SSL strip", "Slice Lab", "CrystalShift", "Red-Shift"], events: ["input", "change"] };
     static observedAttributes = ['value', 'min', 'max', 'step', 'home', 'label', 'unit', 'decimals', 'options', 'ticks', 'mod', 'mod-pos'];
     constructor() {
       super();

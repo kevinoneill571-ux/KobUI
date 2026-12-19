@@ -7,6 +7,8 @@
   if (customElements.get(tag)) return;
 
   class KernelTransport extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab)", apps: ["Slice Lab"], events: ["transport-action"] };
     static observedAttributes = ['page', 'track-label', 'playing-label', 'playing', 'recording', 'count-in', 'no-track', 'empty-grid', 'master', 'grid-blocks'];
 
     constructor() {

@@ -32,6 +32,8 @@ li[aria-selected=true]{box-shadow:inset 3px 0 0 var(--kernel-accent,#e5203a);bac
 li:focus-visible{outline:2px solid var(--kernel-accent,#e5203a);outline-offset:-2px}`;
 
   class KernelChecklist extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant)", apps: ["Implant Review Assistant"], events: ["change"] };
     static observedAttributes = ['items', 'title', 'value', 'selectable'];
     constructor() {
       super();

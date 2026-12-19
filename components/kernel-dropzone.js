@@ -17,6 +17,8 @@ input{display:none}
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelDropzone extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "click/drop a file", apps: ["Slice Lab"], events: ["file"] };
     static observedAttributes = ['caption', 'placeholder', 'name', 'accept'];
     constructor() {
       super();

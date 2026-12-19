@@ -21,6 +21,8 @@ select:focus-visible{outline:2px solid var(--kernel-accent,#e5203a);outline-offs
   const fmt = v => Number(v).toFixed(3).replace(/\.?0+$/, '');
 
   class KernelShotlist extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance)", apps: ["yadlos-wokshop"], events: ["change"] };
     static observedAttributes = ['shots', 'angles', 'length', 'prefix', 'unit', 'disabled'];
     constructor() {
       super();

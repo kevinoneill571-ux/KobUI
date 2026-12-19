@@ -18,6 +18,8 @@
 :host([removable="false"]) .x{display:none}`;
 
   class KernelChip extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "tag with a label and an × to remove it (Slice Lab's pattern parts)", apps: ["Slice Lab"], events: ["change"], bench: false };
     static observedAttributes = ['label', 'removable'];
     constructor() {
       super();

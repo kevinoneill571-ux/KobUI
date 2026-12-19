@@ -68,6 +68,8 @@ li:hover,li[aria-selected=true]{background:var(--kernel-highlight,#3f95ab)}
   };
 
   class KernelLfo extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs); `power` adds an on/off switch, off until `on` is set: off folds it into a slim bar and holds it at 0, and clicking the bar turns it on and unfolds it (CrystalShift's LFO lanes)", apps: ["Slice Lab"], events: ["input", "change"] };
     static observedAttributes = ['shape', 'rate', 'depth', 'phase', 'running', 'label', 'target', 'power', 'on'];
     constructor() {
       super();

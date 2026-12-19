@@ -24,6 +24,8 @@ button.hit{transition:none;background:color-mix(in srgb,var(--kernel-led-hit,#ff
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelPad extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab)", apps: ["Slice Lab"], events: ["trigger", "release"] };
     static observedAttributes = ['label', 'sub', 'key', 'bank', 'slot'];
     constructor() {
       super();

@@ -4,6 +4,8 @@
   const tag = 'kernel-history';
   if (customElements.get(tag)) return;
   class KernelHistory extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "Undo/Redo banner with host-controlled availability", apps: ["Slice Lab"], events: ["undo", "redo"] };
     static observedAttributes = ['can-undo', 'can-redo'];
     constructor() {
       super();

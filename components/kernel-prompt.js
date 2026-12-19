@@ -21,6 +21,8 @@ textarea.sent{border-color:var(--kernel-good,#2f9e5b);transition:border-color .4
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelPrompt extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude)", apps: ["Pocket Drummer"], events: ["input", "change"] };
     static observedAttributes = ['label', 'placeholder', 'lines', 'value', 'disabled'];
     constructor() {
       super();

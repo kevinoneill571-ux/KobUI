@@ -29,6 +29,8 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#e5203a)}
 .empty{color:var(--kernel-dim,#8e959e);padding:12px 0;text-align:center}`;
 
   class KernelTrackPicker extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export)", apps: ["Slice Lab"], events: ["change"] };
     static observedAttributes = ['bars', 'start'];
     constructor() {
       super();

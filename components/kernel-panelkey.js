@@ -22,6 +22,8 @@ button:focus-visible{outline:2px solid var(--kernel-text,#fff);outline-offset:2p
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelPanelKey extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "hardware key lit in one LED colour (`led`), held while pressed; `key` holds it from the computer keyboard (SliceBox's 20 panel keys)", apps: ["SliceBox"], events: ["change"] };
     static observedAttributes = ['label', 'sub', 'led', 'key'];
     constructor() {
       super();

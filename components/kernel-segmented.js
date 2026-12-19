@@ -28,6 +28,8 @@ button[aria-checked=true][data-tone=warn]{background:var(--kernel-warn,#d99a1e);
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelSegmented extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant)", apps: ["Slice Lab", "SSL strip", "Implant Review Assistant"], events: ["change"] };
     static observedAttributes = ['options', 'value', 'multiple', 'tones'];
     constructor() {
       super();

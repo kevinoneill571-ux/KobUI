@@ -10,6 +10,8 @@
   if (customElements.get(tag)) return;
   const divisions = [64, 32, 16, 8, 4];
   class KernelQuantize extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "playback quantize toggle and note division; `apply` adds a one-shot Quantize button that snaps a recorded pattern for good (`apply-only` shows just it; Slice Lab's Patterns page); `grid-only` shows just the 1/4–1/64 note menu (Slice Lab's top bar), which also holds 'Recorded hits play quantized' to switch on/off and reads Quantize Off while off (SliceLab)", apps: ["Slice Lab"], events: ["change"] };
     static observedAttributes = ['off', 'division', 'apply', 'apply-only', 'grid-only'];
     constructor() {
       super();

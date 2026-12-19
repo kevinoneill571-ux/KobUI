@@ -36,6 +36,8 @@
 :host(:focus-visible) .s.v{box-shadow:0 0 0 2px var(--kernel-accent,#f0a020)}`;
 
   class KernelPatternSlots extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses; `total` past `count` pages through banks of 16 with arrows (SliceBox's Seq page)", apps: ["SliceBox"], events: ["input", "change"] };
     static observedAttributes = ['count', 'total', 'value', 'colors', 'marked'];
     constructor() {
       super();

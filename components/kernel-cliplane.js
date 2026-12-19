@@ -40,6 +40,8 @@
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelCliplane extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag=\"false\"` turns off drag-to-reorder; `ruler` adds a shared time ruler)", apps: ["yadlos-wokshop"], events: ["change"] };
     static observedAttributes = ['clips', 'value', 'position', 'label', 'tools', 'ruler'];
     constructor() {
       super();

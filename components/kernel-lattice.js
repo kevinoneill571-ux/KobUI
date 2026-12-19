@@ -64,6 +64,8 @@ canvas{width:var(--width,240px);height:var(--height,150px);border-radius:6px;bac
       if (dx * dx + dy * dy < d2) { d2 = dx * dx + dy * dy; best = [dx, dy]; } } return best; };
 
   class KernelLattice extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid", apps: ["CrystalShift"], events: ["input", "change"] };
     static observedAttributes = ['energy', 'gap', 'rate', 'running', 'label', 'visons', 'sector', 'defects'];
     constructor() {
       super();

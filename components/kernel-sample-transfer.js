@@ -5,6 +5,8 @@
   const tag = 'kernel-sample-transfer';
   if (customElements.get(tag)) return;
   class KernelSampleTransfer extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "gold transfer action with sample or stem metadata", apps: ["Crate-Digger", "Slice Lab"], events: ["transfer"] };
     static observedAttributes = ['title', 'kind', 'bpm', 'key', 'credit', 'action', 'disabled'];
     constructor() {
       super();

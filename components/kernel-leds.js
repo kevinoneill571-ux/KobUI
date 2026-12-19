@@ -19,6 +19,8 @@ i.on{background:var(--c);box-shadow:0 0 8px var(--c)}
 .lab{text-transform:uppercase}`;
 
   class KernelLeds extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "show", does: "LED ladder (display); `direction=\"dot\"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour)", apps: ["SSL strip", "Clarion"], events: [] };
     static observedAttributes = ['steps', 'colors', 'value', 'label', 'direction'];
     constructor() {
       super();

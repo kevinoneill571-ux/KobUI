@@ -23,6 +23,8 @@ button[aria-pressed=true]{background:var(--kernel-on,#d3ebf1);border-color:var(-
 :host([disabled]){opacity:.45;pointer-events:none}`;
 
   class KernelToggle extends HTMLElement {
+    // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
+    static meta = { kind: "press", does: "latching or momentary pill button", apps: ["Slice Lab", "openflowfm/widgets"], events: ["change", "press", "release"] };
     static observedAttributes = ['on'];
     constructor() {
       super();
