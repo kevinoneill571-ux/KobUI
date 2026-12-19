@@ -1,0 +1,38 @@
+# Decisions
+
+One entry per decision that should outlast a single conversation or session. Newest last.
+Each entry: context, decision, consequences. Change a decision by adding a new entry that supersedes it, not by editing the old one.
+
+## D1. KobUI is a workbench and a learn-to-code tool, not only a map (2026-12)
+Context: KobUI began as a library of kernels and a Patch Bench that maps the owner's apps. The owner wants people (themselves first) to build working sound patches on the bench and learn to code by seeing what those patches mean.
+Decision: every patch on the bench has code a person can read, at three levels: the **patch code** (the short program the whole bench compiles to), the **kernel code** (the existing code inspector) and, later, the **app code** (from the app maps).
+Consequences: the work is done in this order: this log; kernel descriptions and a generated catalogue; the bench's saved data as its one source of truth; a trial build (oscillator, filter, knob); the full code panel, Export as HTML and a set of effects; `.kob` file sharing; lessons. Each step must be useful on its own.
+
+## D2. The patch code is what runs (2026-12)
+Context: the code could be a description shown beside the bench, or the program the bench actually runs. A description is cheaper but can quietly drift from what you hear.
+Decision: the bench runs the code it shows. The compiler turns the saved patch into one program; that program is what plays.
+Consequences:
+- The code declares its controls (`kob.knob('Cutoff', 800, {...})`). Turning a knob changes that number in the text and the running sound at once, without restarting. Adding or removing modules or cables recompiles and re-runs the program (a short gap in the sound is expected).
+- A small helper, `kob.js`, ties the program to the kernels on screen. The program is otherwise plain Web Audio.
+- Export as HTML writes the same program plus `kob.js` and the kernels it uses, so the exported file plays exactly what the bench plays.
+- Only code KobUI generated runs. A person can edit numbers in the code panel, not type new code. Allowing free typing later needs its own safety design first.
+- Tests can render a few seconds of a patch offline and compare it with what the bench plays.
+
+## D3. Modules are a new kind of part; kernels stay audio-free (2026-12)
+Context: working effects need audio code, and the kernel rule forbids audio or app logic in a kernel. The bench already hides small processors (a distortion curve, an impulse reverb) inside `patch.html`.
+Decision: KobUI has four kinds of thing:
+- **Kernel:** one UI control. One file, no imports, no audio, no app logic (unchanged).
+- **Module (new):** one processor, such as an oscillator, filter, delay, reverb, distortion or drum voice. It holds its Web Audio nodes and the template for the lines of patch code it writes, and uses kernels as its controls.
+- **Kob:** the set of kernels and modules from one app, shown as a bench preset.
+- **Map:** an app's stages, parts and cables, in the order the app uses them.
+Consequences: modules get their own folder, catalogue section and docs, like kernels. The library-sync rule will need a line for modules once the first ones exist.
+
+## D4. Sharing is by file only (2026-12)
+Context: share links need a public address, and the owner does not plan to host KobUI publicly. KobUI runs as a Mac app and from a local server.
+Decision: a patch is shared as a `.kob` file (export and import), never as a link.
+Consequences: a `.kob` file has a size limit, plays nothing until the person chooses to, and never contains local file paths or sample file names that could identify anyone.
+
+## D5. Ideas from other projects are rebuilt, never copied (2026-12)
+Context: strudel-patchboard (AGPL-3.0) inspired D1 to D4. Copying its code would put KobUI under the AGPL.
+Decision: KobUI takes ideas from projects with copyleft licences but no code. Code is borrowed only from permissively licensed projects (MIT and similar) and credited in the README, as openflowfm/widgets already is.
+Consequences: every module, the compiler and `kob.js` are written for KobUI.
