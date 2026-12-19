@@ -19,13 +19,12 @@ $('tray').innerHTML =
     ${chip('pa:' + p.key, 'Whole Kob', p.parts.length + " kernels", 'all')}
     ${p.parts.map((it, i) => chip(`p:${p.key}:${i}`, it.name, ports(it.type))).join('')}</div></details>`).join('') +
   `<p class="tray-hd">Modules</p>` +
-  `<details><summary>Sound <small>unwired audio plays out</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'sound').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'sound')).join('')}</div></details>` +
-  `<details><summary>Effects <small>square = audio</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'fx').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'fx')).join('')}</div></details>` +
-  `<details><summary>Code modules <small>trial · they write the patch code</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'code').map(([k, t]) => chip('t:' + k, t.name, ports(k), 'code')).join('')}</div></details>` +
+  [['sound', 'Sound', 'they write the patch code'], ['ctl', 'Control', 'they say when, and move knobs'], ['fx', 'Effects', 'square = audio']].map(([g, label, sub]) =>
+    `<details><summary>${label} <small>${sub}</small></summary><div class="list">${Object.entries(T).filter(([, t]) => t.code && t.g === g).map(([k, t]) => chip('t:' + k, t.name, ports(k), 'code')).join('')}</div></details>`).join('') +
   `<details><summary>Basic kernels</summary><div class="list">${Object.entries(T).filter(([, t]) => t.g === 'basic').map(([k, t]) => chip('t:' + k, t.name + (k === 'lfo' ? ' (helper)' : ''), ports(k))).join('')}</div></details>`;
 
 /* ================= modules ================= */
-const PORT_COL = { sent: '#e8a33d', state: '#c792ea', play: '#63e463', value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', picked: '#c792ea', confirm: '#e5203a', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e' };
+const PORT_COL = { sent: '#e8a33d', state: '#c792ea', play: '#63e463', value: '#e8a33d', x: '#e8a33d', y: '#4f8fd6', on: '#d3ebf1', gate: '#e5203a', pick: '#c792ea', picked: '#c792ea', confirm: '#e5203a', hit: '#f5c400', loaded: '#e5203a', position: '#63e463', wave: '#63e463', level: '#52b56e', amount: '#e5c049', target: '#d9ac45', rate: '#63e463', bpm: '#63e463', run: '#d3ebf1', step: '#c792ea', clock: '#e5203a', reset: '#e5203a', trigger: '#e5203a', tune: '#4f8fd6', decay: '#4f8fd6', note: '#e8a33d', cutoff: '#4f8fd6', start: '#63e463', volume: '#52b56e', res: '#4f8fd6', drive: '#e8a33d', tone: '#4f8fd6', time: '#e8a33d', feedback: '#c792ea', mix: '#52b56e', size: '#c792ea', thresh: '#e5c049', gr: '#e5c049', gain: '#52b56e', tempo: '#63e463', pitch: '#e8a33d', resonance: '#4f8fd6', threshold: '#e5c049', ratio: '#e5c049', makeup: '#52b56e', release: '#4f8fd6', depth: '#63e463', ch1: '#52b56e', ch2: '#52b56e', ch3: '#52b56e', ch4: '#52b56e' };
 const AUD_COL = '#7fd4ff';
 const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
 const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;
@@ -44,7 +43,7 @@ function addMod(item, x, y, { id = nextId++, vals } = {}) {
   const t = T[item.type]; if (!t) return;
   nextId = Math.max(nextId, id + 1);
   const el = document.createElement('div');
-  el.className = 'mod' + (t.g === 'sound' ? ' snd' : t.g === 'fx' ? ' fx' : t.g === 'code' ? ' code' : ''); el.dataset.id = id;
+  el.className = 'mod' + (t.code ? ' code' : ''); el.dataset.id = id;
   el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.zIndex = ++zTop;
   el.innerHTML = `<div class="hd"><span>${esc(item.name)}${item.src ? `<small>${esc(item.src)}</small>` : ''}</span><button class="cbtn" title="Show the code (or Option-click a control)" aria-label="Show the code of ${esc(item.name)}">&lt;/&gt;</button><button aria-label="Remove ${esc(item.name)}">×</button></div>
 <div class="bd"><div class="ins">${portsHTML(id, t.ains, 'in', true)}${portsHTML(id, t.ins, 'in')}</div><div class="part">${item.html}</div><div class="outs">${portsHTML(id, t.aouts, 'out', true)}${portsHTML(id, t.outs, 'out')}</div></div>`;
@@ -57,18 +56,13 @@ function addMod(item, x, y, { id = nextId++, vals } = {}) {
   (t.listen || []).forEach(ev => part.addEventListener(ev, e => send(m, t.fromEvent(part, e))));
   if (vals) { setVals(m, vals); m.apply?.(); }
   if (t.read) Object.assign(m.out, t.read(part));
-  if (m.aout) route();
   $('empty').hidden = true;
   return m;
 }
 function removeMod(id) {
   const m = mods.get(id); if (!m) return;
-  if (m.osc) { try { m.osc.stop(); } catch {} }
-  try { m.aout?.disconnect(); } catch {}
-  try { m.src?.stop(); } catch {}
   m.el.remove(); mods.delete(id);
   cables = cables.filter(c => c.from !== id && c.to !== id);
-  route();
   if (selMod === id) selMod = null;
   draw(); $('empty').hidden = mods.size > 0;
 }
@@ -90,6 +84,7 @@ function send(m, outs, seen = new Set()) {
     for (const c of cables) {
       if (c.kind === 'audio' || c.from !== m.id || c.fp !== port) continue;
       const t = mods.get(c.to); if (!t || seen.has(t.id)) continue;
+      if (T[m.item.type].code && T[t.item.type].code) continue;   // between code modules, the patch code carries it
       const v = c.inv ? 1 - n : n; c.n = v;
       c.path?.style.setProperty('--n', v);
       t.el.querySelector(`.port[data-dir=in][data-port="${c.tp}"]`)?.classList.toggle('live', v > .02);
@@ -104,6 +99,7 @@ function tick(now) {
     T[m.item.type].tick?.(m, dt);
     if (m.off) for (const [p, at] of Object.entries(m.off)) if (now >= at) { delete m.off[p]; send(m, { [p]: 0 }); }
   }
+  if (typeof codeTick === 'function') codeTick();
   for (const c of cables) if (c.kind === 'audio' && c.path) c.path.style.setProperty('--n', mods.get(c.from)?.out.level ?? 0);
   requestAnimationFrame(tick);
 }
@@ -129,12 +125,11 @@ function draw() {
 }
 function connect(from, fp, to, tp, kind) {
   if (from === to || cables.some(c => c.from === from && c.fp === fp && c.to === to && c.tp === tp)) return;
-  if (!!T[mods.get(from)?.item.type]?.code !== !!T[mods.get(to)?.item.type]?.code) { toast('Code modules connect only to other code modules for now'); return; }
+  const why = codeCableWhy(from, fp, to, tp, kind); if (why) { toast(why); return; }
   snapshot();
   const c = { from, fp, to, tp, inv: false }; if (kind === 'audio') c.kind = 'audio';
   cables.push(c); draw();
-  if (c.kind) route();
-  else { const src = mods.get(from); if (src.out[fp] !== undefined) send(src, { [fp]: src.out[fp] }); }
+  if (!c.kind) { const src = mods.get(from); if (src.out[fp] !== undefined) send(src, { [fp]: src.out[fp] }); }
   save();
 }
 
@@ -256,7 +251,7 @@ $('m-inv').addEventListener('click', () => {
   const src = mods.get(selCable.from); if (src.out[selCable.fp] !== undefined) send(src, { [selCable.fp]: src.out[selCable.fp] });
   draw(); save();
 });
-$('m-del').addEventListener('click', () => { if (!selCable) return; snapshot(); cables = cables.filter(c => c !== selCable); closeMenu(); route(); save(); });
+$('m-del').addEventListener('click', () => { if (!selCable) return; snapshot(); cables = cables.filter(c => c !== selCable); closeMenu(); save(); });
 function closeMenu() { menu.hidden = true; selCable = null; draw(); }
 document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('.hit')) closeMenu(); });
 
@@ -270,9 +265,15 @@ function load(json) {
   cables = []; selMod = null;
   let d; try { d = JSON.parse(json); } catch { d = null; }
   if (d && Array.isArray(d.mods)) {
-    d.mods.forEach(r => { if (T[r.type] && (T[r.type].code || typeof r.html === 'string')) addMod({ type: r.type, name: String(r.name || T[r.type].name), src: String(r.src || ''), ...(r.app ? { app: String(r.app), mid: String(r.mid || '') } : {}), html: T[r.type].code ? T[r.type].html : r.html, ...(T[r.type].code ? { params: r.params } : {}) }, +r.x || 0, +r.y || 0, { id: +r.id, vals: r.vals }); });
-    cables = (d.cables || []).filter(c => mods.has(c.from) && mods.has(c.to)).map(c => ({ from: c.from, fp: String(c.fp), to: c.to, tp: String(c.tp), inv: !!c.inv, ...(c.kind === 'audio' ? { kind: 'audio' } : {}) }));
-    route();
+    const renamed = {};   // a module saved before D9 loads as its code module; its sockets may have new names
+    d.mods.forEach(r => {
+      const was = codeFromOld(r); if (was) { renamed[r.id] = was.ports; r = { ...r, type: was.type, params: was.params }; }
+      const t = T[r.type]; if (!t || !(t.code || typeof r.html === 'string')) return;
+      addMod({ type: r.type, name: String(r.name || t.name), src: String(r.src || ''), ...(r.app ? { app: String(r.app), mid: String(r.mid || '') } : {}), html: t.code ? t.html : r.html, ...(t.code ? { params: r.params } : {}) }, +r.x || 0, +r.y || 0, { id: +r.id, vals: t.code ? undefined : r.vals });
+    });
+    const port = (id, p) => { p = String(p); const n = renamed[id]; return n && p in n ? n[p] : p; };
+    cables = (d.cables || []).filter(c => mods.has(c.from) && mods.has(c.to)).map(c => ({ from: c.from, fp: port(c.from, c.fp), to: c.to, tp: port(c.to, c.tp), inv: !!c.inv, ...(c.kind === 'audio' ? { kind: 'audio' } : {}) }))
+      .filter(c => c.fp !== null && c.tp !== null && !codeCableWhy(c.from, c.fp, c.to, c.tp, c.kind));
   }
   $('empty').hidden = mods.size > 0;
   requestAnimationFrame(() => { draw(); for (const m of mods.values()) if (Object.keys(m.out).length) send(m, { ...m.out }); });

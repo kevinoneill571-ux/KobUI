@@ -1,226 +1,308 @@
-/* KobUI Patch Bench: the sound and effect modules: Clock, sequencer, voices, filter, delay, reverb and the rest.
-   One of the bench's plain scripts, loaded in order by patch.html. They share one scope: a name declared at the top
-   of one file is visible in the files after it. No imports and no build step. */
-Object.assign(T, {
-  /* ---------- sound modules ---------- */
-  clock:  { name: 'Clock', g: 'sound', composite: true, ins: ['bpm', 'run'], outs: ['gate', 'step'],
-            html: '<kernel-toggle class="run">Run</kernel-toggle><kernel-knob class="bpm" label="Tempo" min="40" max="240" value="120" step="1" unit=" bpm" style="--kernel-accent:#63e463"></kernel-knob><kernel-segmented class="div" options="1/4|1/8|1/16" value="1"></kernel-segmented>',
-            setup: m => { m.acc = 0; m.k = -1; },
-            write: (el, p, n, m) => { if (p === 'bpm') knobSet(q(m, '.bpm'), n); if (p === 'run') q(m, '.run').on = n >= .5; },
-            tick: (m, dt) => {
-              if (!q(m, '.run').on) { m.acc = .999; return; }
-              m.acc += dt * q(m, '.bpm').value / 60 * [1, 2, 4][q(m, '.div').value];
-              if (m.acc >= 1) { m.acc %= 1; m.k = (m.k + 1) % 16; send(m, { step: m.k / 15 }); pulse(m, 'gate', 1); }
-            } },
-  seq:    { name: 'Step sequencer', g: 'sound', composite: true, ins: ['clock', 'reset'], outs: ['gate', 'step'],
-            html: [1, 2, 3, 4, 5, 6, 7, 8].map(i => `<kernel-toggle style="--height:30px"${[1, 5].includes(i) ? ' on' : ''}>${i}</kernel-toggle>`).join(''),
-            setup: m => { m.k = -1; m.part.parentElement.style.maxWidth = '260px'; },
-            write: (el, p, n, m) => {
-              if (p === 'reset' && rising(m, p, n)) m.k = -1;
-              if (p !== 'clock' || !rising(m, p, n)) return;
-              const t = qa(m, 'kernel-toggle'); m.k = (m.k + 1) % t.length;
-              t.forEach((x, i) => x.classList.toggle('cur', i === m.k));
-              send(m, { step: m.k / (t.length - 1) });
-              if (t[m.k].on) pulse(m, 'gate', n);
-            } },
-  drum:   { name: 'Drum voice', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'tune', 'decay'], outs: ['level'],
-            html: '<kernel-segmented class="kind" options="Kick|Snare|Hat" value="0"></kernel-segmented><kernel-knob class="tune" label="Tune" min="-12" max="12" home="0" value="0" step="1" unit="st" style="--kernel-accent:#63e463"></kernel-knob><kernel-knob class="decay" label="Decay" min="0.2" max="2" home="1" value="1" decimals="1" unit="×" style="--kernel-accent:#63e463"></kernel-knob><kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
-            setup: m => { voiceOut(m); q(m, '.play').addEventListener('trigger', e => T.drum.hit(m, e.detail.velocity / 127)); },
-            hit: (m, vel) => {
-              const now = AC.currentTime, tr = Math.pow(2, q(m, '.tune').value / 12), dec = q(m, '.decay').value, kind = q(m, '.kind').value;
-              const env = (node, peak, len) => { const g = AC.createGain(); g.gain.setValueAtTime(peak * vel, now); g.gain.exponentialRampToValueAtTime(.0001, now + len); node.connect(g).connect(m.g); return g; };
-              if (kind === 0) { const o = AC.createOscillator(); o.frequency.setValueAtTime(150 * tr, now); o.frequency.exponentialRampToValueAtTime(45 * tr, now + .15); env(o, 1, .5 * dec); o.start(now); o.stop(now + .6 * dec + .05); }
-              else {
-                const nz = AC.createBufferSource(); nz.buffer = noiseBuf; const hp = AC.createBiquadFilter(); hp.type = 'highpass';
-                hp.frequency.value = (kind === 1 ? 1200 : 7000) * tr; nz.connect(hp); env(hp, kind === 1 ? .7 : .35, (kind === 1 ? .25 : .06) * dec);
-                nz.start(now); nz.stop(now + .5 * dec + .05);
-                if (kind === 1) { const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.value = 190 * tr; env(o, .5, .12 * dec); o.start(now); o.stop(now + .3); }
-              }
-              q(m, '.play').flash();
-            },
-            write: (el, p, n, m) => { if (p === 'trigger' && rising(m, p, n)) T.drum.hit(m, Math.max(.2, n)); if (p === 'tune') knobSet(q(m, '.tune'), n); if (p === 'decay') knobSet(q(m, '.decay'), n); },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  synth:  { name: 'Synth voice', g: 'sound', composite: true, aouts: ['audio'], ins: ['gate', 'note', 'cutoff'], outs: ['level'],
-            html: '<kernel-segmented class="wave" options="Sine|Saw|Square" value="1"></kernel-segmented><kernel-knob class="note" label="Note" min="36" max="84" value="57" step="1" style="--kernel-accent:#63e463"></kernel-knob><kernel-knob class="cut" label="Cutoff" min="0" max="100" value="60" step="1" unit="%" style="--kernel-accent:#63e463"></kernel-knob><kernel-knob class="rel" label="Release" min="0.02" max="2" value="0.3" unit=" s" style="--kernel-accent:#63e463"></kernel-knob><kernel-toggle class="hold" momentary tone="solid">Hold</kernel-toggle>',
-            setup: m => {
-              voiceOut(m);
-              m.osc = AC.createOscillator(); m.flt = AC.createBiquadFilter(); m.vca = AC.createGain(); m.vca.gain.value = 0;
-              m.flt.type = 'lowpass'; m.flt.Q.value = 6; m.osc.connect(m.flt).connect(m.vca).connect(m.g); m.osc.start();
-              { const nk = q(m, '.note'); nk.format = noteName; nk.value = nk.value; }
-              m.apply = () => {
-                m.osc.type = ['sine', 'sawtooth', 'square'][q(m, '.wave').value];
-                m.osc.frequency.setTargetAtTime(440 * Math.pow(2, (q(m, '.note').value - 69) / 12), AC.currentTime, .005);
-                m.flt.frequency.setTargetAtTime(80 * Math.pow(2, q(m, '.cut').value / 100 * 8), AC.currentTime, .01);
-              };
-              ['input', 'change'].forEach(ev => m.part.parentElement.addEventListener(ev, m.apply));
-              q(m, '.hold').addEventListener('press', () => T.synth.gate(m, .8));
-              q(m, '.hold').addEventListener('release', () => T.synth.gate(m, 0));
-              m.apply();
-            },
-            gate: (m, n) => { const now = AC.currentTime; m.vca.gain.cancelScheduledValues(now); m.vca.gain.setTargetAtTime(n > .05 ? .35 * n : 0, now, n > .05 ? .004 : q(m, '.rel').value / 4); },
-            write: (el, p, n, m) => {
-              if (p === 'gate') { const was = (m.prev.gate ?? 0) > .05, is = n > .05; m.prev.gate = n; if (is !== was) T.synth.gate(m, n); }
-              if (p === 'note') knobSet(q(m, '.note'), n);
-              if (p === 'cutoff') knobSet(q(m, '.cut'), n);
-              m.apply();
-            },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  // the Listen panel's test sounds as a bench source: pick one (or drop your own), Play; wire its square socket into effects
-  testsound:{ name: 'Test sound', g: 'sound', composite: true, aouts: ['audio'], ins: ['play'], outs: ['level'],
-            html: '<kernel-segmented class="pick" options="Beat|Chord|Voice|Mix|Your file" value="0"></kernel-segmented><kernel-dropzone class="file" placeholder="Or drop your own sound" style="width:100%"></kernel-dropzone><kernel-toggle class="play" tone="solid" style="--kernel-accent:#52b56e">▶ Play</kernel-toggle><kernel-toggle class="loop" tone="outline" on style="--kernel-accent:#7fd4ff">Loop</kernel-toggle>',
-            setup: m => {
-              voiceOut(m); m.part.parentElement.style.width = '330px';
-              const pick = q(m, '.pick'), play = q(m, '.play');
-              m.go = async () => {
-                try { m.src?.stop(); } catch {} m.src = null;
-                if (!play.on) return;
-                if (AC.state === 'suspended') await AC.resume();
-                const i = +pick.value, buf = i === 4 ? m.file : await shelfBuf(SHELF[i][0]).catch(() => null);
-                if (!buf || !play.on) { if (!buf) { play.on = false; toast(i === 4 ? 'Drop a sound file on the module first' : 'Could not load that test sound'); } return; }
-                const s = AC.createBufferSource(); s.buffer = buf; s.loop = q(m, '.loop').on; s.connect(m.g); s.start();
-                s.onended = () => { if (m.src === s) { m.src = null; play.on = false; } };
-                m.src = s;
-              };
-              play.addEventListener('change', m.go); pick.addEventListener('change', () => play.on && m.go());
-              q(m, '.loop').addEventListener('change', e => { if (m.src) m.src.loop = e.detail.on; });
-              q(m, '.file').addEventListener('file', async e => {
-                try { m.file = await AC.decodeAudioData(await e.detail.file.arrayBuffer()); pick.value = 4; play.on = true; m.go(); }
-                catch { q(m, '.file').setAttribute('name', 'Could not read that file'); }
-              });
-            },
-            write: (el, p, n, m) => { if (p === 'play') { const on = n > .5; if (on !== q(m, '.play').on) { q(m, '.play').on = on; m.go(); } } },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  sampler:{ name: 'Sampler', g: 'sound', composite: true, aouts: ['audio'], ins: ['trigger', 'start', 'rate'], outs: ['position', 'level'],
-            html: '<kernel-dropzone class="file" placeholder="Built-in drum loop · drop your own" style="width:100%"></kernel-dropzone><kernel-waveform class="wave" position="0" style="width:100%;--height:64px"></kernel-waveform><kernel-knob class="rate" label="Rate" min="25" max="200" home="100" value="100" step="1" unit="%" style="--kernel-accent:#63e463"></kernel-knob><kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
-            setup: m => {
-              voiceOut(m); m.buf = LOOP; m.start = 0; m.part.parentElement.style.width = '290px';
-              const w = q(m, '.wave'); w.peaks = peaksOf(m.buf); w.markers = [0, .25, .5, .75];
-              w.addEventListener('seek', e => { m.start = e.detail.position; });
-              q(m, '.play').addEventListener('trigger', e => T.sampler.play(m, e.detail.velocity / 127));
-              q(m, '.file').addEventListener('file', async e => {
-                try { m.buf = await AC.decodeAudioData(await e.detail.file.arrayBuffer()); w.peaks = peaksOf(m.buf); m.start = 0; w.setAttribute('position', 0); }
-                catch { q(m, '.file').setAttribute('name', 'Could not read that file'); }
-              });
-            },
-            play: (m, vel) => {
-              try { m.src?.stop(); } catch {}
-              const s = AC.createBufferSource(), g = AC.createGain(), rate = q(m, '.rate').value / 100;
-              s.buffer = m.buf; s.playbackRate.value = rate; g.gain.value = vel;
-              s.connect(g).connect(m.g); s.start(0, m.start * m.buf.duration);
-              m.src = s; m.t0 = AC.currentTime; m.from = m.start; m.rate = rate; m.playing = true;
-              s.onended = () => { if (m.src === s) m.playing = false; };
-              q(m, '.play').flash();
-            },
-            write: (el, p, n, m) => {
-              if (p === 'trigger' && rising(m, p, n)) T.sampler.play(m, Math.max(.2, n));
-              if (p === 'start') { m.start = n; if (!m.playing) q(m, '.wave').setAttribute('position', n); }
-              if (p === 'rate') knobSet(q(m, '.rate'), n);
-            },
-            tick: m => {
-              const out = { level: levelOf(m.an) };
-              if (m.playing) { const pos = Math.min(1, m.from + (AC.currentTime - m.t0) * m.rate / m.buf.duration); q(m, '.wave').setAttribute('position', pos); out.position = pos; }
-              send(m, out);
-            } },
-  output: { name: 'Output', g: 'sound', composite: true, ains: ['in'], ins: ['volume'], outs: ['level'],
-            html: '<kernel-fader class="vol" label="Volume" min="-40" max="6" value="0" step="0.5" decimals="1" unit=" dB" style="--length:120px"></kernel-fader><kernel-meter class="mtr" label="Master" min="-48" max="0" style="--length:140px"></kernel-meter>',
-            setup: m => { m.ains = { in: master }; const f = q(m, '.vol'); m.apply = () => master.gain.setTargetAtTime(dbGain(f.value), AC.currentTime, .01); f.addEventListener('input', m.apply); m.apply(); },
-            write: (el, p, n, m) => { knobSet(q(m, '.vol'), n); m.apply(); },
-            tick: m => { const lv = levelOf(masterAn); q(m, '.mtr').value = -48 + lv * 48; send(m, { level: lv }); } },
+/* KobUI Patch Bench: the sound and effect modules. Every one is a code module (docs/DECISIONS.md D8 and D9): it has named params
+   and writes its own lines of patch code, and bench/codepatch.js compiles those lines and the cables between modules into the
+   one program that plays. One of the bench's plain scripts, loaded in order by patch.html. They share one scope: a name declared
+   at the top of one file is visible in the files after it. No imports and no build step.
 
-  /* ---------- effects: square audio sockets in/out, round control sockets for their knobs ---------- */
-  filter: { name: 'Filter', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['cutoff', 'res'], outs: ['level'],
-            html: `<kernel-segmented class="type" options="LP|BP|HP" value="0"></kernel-segmented>${FXK('cut', 'Cutoff', 0, 100, 60, 'step="1" unit="%"')}${FXK('res', 'Res', 0, 20, 4, 'decimals="1"')}`,
-            setup: m => {
-              m.f = AC.createBiquadFilter(); m.ains = { in: m.f }; m.aout = m.f; tap(m);
-              m.apply = () => { m.f.type = ['lowpass', 'bandpass', 'highpass'][q(m, '.type').value]; m.f.frequency.setTargetAtTime(40 * Math.pow(2, q(m, '.cut').value / 100 * 9), AC.currentTime, .01); m.f.Q.setTargetAtTime(.3 + q(m, '.res').value, AC.currentTime, .01); };
-              fxWire(m);
-            },
-            write: (el, p, n, m) => { knobSet(q(m, p === 'cutoff' ? '.cut' : '.res'), n); m.apply(); },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  drive:  { name: 'Drive', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['drive', 'tone'], outs: ['level'],
-            html: `${FXK('amt', 'Drive', 0, 100, 30, 'step="1" unit="%"')}${FXK('tone', 'Tone', 0, 100, 70, 'step="1" unit="%"')}${FXK('lvl', 'Level', -24, 0, -6, 'step="0.5" decimals="1" unit="dB"')}`,
-            setup: m => {
-              m.inG = AC.createGain(); m.sh = AC.createWaveShaper(); m.sh.oversample = '2x'; m.lp = AC.createBiquadFilter(); m.outG = AC.createGain();
-              m.inG.connect(m.sh).connect(m.lp).connect(m.outG); m.ains = { in: m.inG }; m.aout = m.outG; tap(m);
-              m.apply = () => { m.sh.curve = shaperCurve(q(m, '.amt').value * 0.6); m.lp.frequency.setTargetAtTime(500 * Math.pow(2, q(m, '.tone').value / 100 * 5.3), AC.currentTime, .01); m.outG.gain.setTargetAtTime(dbGain(q(m, '.lvl').value), AC.currentTime, .01); };
-              fxWire(m);
-            },
-            write: (el, p, n, m) => { knobSet(q(m, p === 'drive' ? '.amt' : '.tone'), n); m.apply(); },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  delay:  { name: 'Delay', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['time', 'feedback', 'mix'], outs: ['level'],
-            html: `${FXK('time', 'Time', 0.02, 1.2, 0.35, 'unit=" s"')}${FXK('fb', 'Feedback', 0, 90, 40, 'step="1" unit="%"')}${FXK('mix', 'Mix', 0, 100, 35, 'step="1" unit="%"')}`,
-            setup: m => {
-              dryWet(m); m.d = AC.createDelay(2); m.fb = AC.createGain();
-              m.inG.connect(m.d); m.d.connect(m.wet); m.d.connect(m.fb).connect(m.d);
-              m.apply = () => { const t = AC.currentTime; m.d.delayTime.setTargetAtTime(q(m, '.time').value, t, .05); m.fb.gain.setTargetAtTime(q(m, '.fb').value / 100, t, .01); m.wet.gain.setTargetAtTime(q(m, '.mix').value / 100, t, .01); };
-              fxWire(m);
-            },
-            write: (el, p, n, m) => { knobSet(q(m, { time: '.time', feedback: '.fb', mix: '.mix' }[p]), n); m.apply(); },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  reverb: { name: 'Reverb', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['size', 'mix'], outs: ['level'],
-            html: `${FXK('size', 'Size', 0.3, 5, 2, 'decimals="1" unit=" s"')}${FXK('mix', 'Mix', 0, 100, 30, 'step="1" unit="%"')}`,
-            setup: m => {
-              dryWet(m); m.cv = AC.createConvolver(); m.inG.connect(m.cv).connect(m.wet); m.size = 0;
-              m.apply = () => {
-                const sz = q(m, '.size').value;
-                if (Math.abs(sz - m.size) > .15) { m.size = sz; m.cv.buffer = impulse(sz); }
-                m.wet.gain.setTargetAtTime(q(m, '.mix').value / 100 * 1.4, AC.currentTime, .01);
-              };
-              fxWire(m);
-            },
-            write: (el, p, n, m) => { knobSet(q(m, p === 'size' ? '.size' : '.mix'), n); m.apply(); },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  comp:   { name: 'Compressor', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['thresh'], outs: ['gr', 'level'],
-            html: `${FXK('th', 'Thresh', -60, 0, -24, 'step="0.5" decimals="1" unit="dB"')}${FXK('ratio', 'Ratio', 1, 20, 4, 'decimals="1" unit=":1"')}${FXK('mk', 'Makeup', 0, 24, 6, 'step="0.5" decimals="1" unit="dB"')}<kernel-leds class="gr" label="GR" steps="-3,-6,-10,-14,-20" colors="#e5c049,#e5c049,#e5c049,#e0574a,#e0574a"></kernel-leds>`,
-            setup: m => {
-              m.inG = AC.createGain(); m.c = AC.createDynamicsCompressor(); m.outG = AC.createGain();
-              m.c.attack.value = .003; m.c.release.value = .25; m.c.knee.value = 6;
-              m.inG.connect(m.c).connect(m.outG); m.ains = { in: m.inG }; m.aout = m.outG; tap(m);
-              m.apply = () => { const t = AC.currentTime; m.c.threshold.setTargetAtTime(q(m, '.th').value, t, .01); m.c.ratio.setTargetAtTime(q(m, '.ratio').value, t, .01); m.outG.gain.setTargetAtTime(dbGain(q(m, '.mk').value), t, .01); };
-              fxWire(m);
-            },
-            write: (el, p, n, m) => { knobSet(q(m, '.th'), n); m.apply(); },
-            tick: m => { const r = m.c.reduction; q(m, '.gr').value = r; send(m, { gr: clamp01(-r / 20), level: levelOf(m.an) }); } },
-  vca:    { name: 'VCA', g: 'fx', composite: true, ains: ['in'], aouts: ['audio'], ins: ['gain'], outs: ['level'],
-            html: FXK('gain', 'Gain', 0, 100, 100, 'step="1" unit="%"'),
-            setup: m => { m.v = AC.createGain(); m.ains = { in: m.v }; m.aout = m.v; tap(m); m.apply = () => m.v.gain.setTargetAtTime(q(m, '.gain').value / 100, AC.currentTime, .005); fxWire(m); },
-            write: (el, p, n, m) => { knobSet(q(m, '.gain'), n); m.apply(); },
-            tick: m => send(m, { level: levelOf(m.an) }) },
-  mixer:  { name: 'Mixer', g: 'fx', composite: true, ains: ['in 1', 'in 2', 'in 3', 'in 4'], aouts: ['audio'], ins: [], outs: ['level'],
-            html: [1, 2, 3, 4].map(i => FXK('ch' + i, 'Ch ' + i, 0, 100, 80, 'step="1" unit="%"')).join(''),
-            setup: m => {
-              m.outG = AC.createGain(); m.aout = m.outG; tap(m); m.ains = {}; m.chs = [];
-              for (let i = 1; i <= 4; i++) { const g = AC.createGain(); g.connect(m.outG); m.ains['in ' + i] = g; m.chs.push(g); }
-              m.part.parentElement.style.maxWidth = '200px';
-              m.apply = () => m.chs.forEach((g, i) => g.gain.setTargetAtTime(q(m, '.ch' + (i + 1)).value / 100, AC.currentTime, .01));
-              fxWire(m);
-            },
-            tick: m => send(m, { level: levelOf(m.an) }) },
+   A code module's type:
+     name, g ('sound', 'ctl' or 'fx'), prefix (its name in the code: osc1, drum2), note (the comment over its lines)
+     params    each one is a choice (options; changing it writes a new program and runs it again), a knob on an AudioParam
+               (at: where that AudioParam is in the code), a knob on a plain number (box: kob.value), or steps (kob.steps).
+               Every knob is also a round control socket that a cable can turn.
+     events    its event ins: a socket name → the function it calls (trigger: 'Hit' → drum1Hit(time, velocity, length))
+     cOuts     its control outs: 'event' (a call at an exact time), 'signal' (audio-rate, into an AudioParam) or 'watch' (for the screen)
+     ains, aouts, audioIn(v, port), audioOut(v)   its audio sockets and the nodes they are in the code
+     lines(v, x) the lines it writes; x is the compiler (bench/codepatch.js) that writes knobs and cables for it
+     old       how a patch saved before D9 maps onto it: the type it was saved as, its list of values → params, renamed sockets */
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const dbToGain = db => Math.round(Math.pow(10, db / 20) * 100) / 100;
+
+Object.assign(T, {
+  /* ---------- sound ---------- */
+  osc:   { name: 'Oscillator', g: 'sound', prefix: 'osc', note: 'makes a steady tone',
+           ains: [], aouts: ['audio'], cOuts: { level: 'watch' },
+           params: { wave: { label: 'Wave', options: ['sine', 'triangle', 'sawtooth', 'square'], def: 'sawtooth' },
+                     pitch: { label: 'Pitch', min: 20, max: 1000, step: 1, def: 110, unit: 'Hz', at: v => `${v}.frequency` } },
+           lines: (v, x) => [
+             `const ${v} = new OscillatorNode(audio, { type: '${x.p('wave')}' });`,
+             x.knob('pitch'),
+             `${v}.start();`] },
+  drum:  { name: 'Drum voice', g: 'sound', prefix: 'drum', note: k => `a ${k} drum`,
+           ains: [], aouts: ['audio'], events: { trigger: 'Hit' }, always: ['trigger'], cOuts: { level: 'watch' },
+           params: { kind: { label: 'Kind', options: ['kick', 'snare', 'hat'], def: 'kick' },
+                     tune: { label: 'Tune', min: -12, max: 12, step: 1, def: 0, unit: 'st', box: true },
+                     decay: { label: 'Decay', min: 0.2, max: 2, step: 0.1, def: 1, box: true } },
+           extra: '<kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
+           more: m => q(m, '.play').addEventListener('trigger', e => codePlay(m, 'trigger', e.detail.velocity / 127, 0)),
+           lines: (v, x) => {
+             const kind = x.p('kind'), hiss = kind !== 'kick';
+             const fade = (node, peak, len) => [
+               `  const ${node}Fade = new GainNode(audio);`,
+               `  ${node}Fade.gain.setValueAtTime(${peak} * velocity, time);`,
+               `  ${node}Fade.gain.exponentialRampToValueAtTime(0.0001, time + ${len});`];
+             return [
+               `const ${v} = new GainNode(audio);`,
+               x.value('tune'), x.value('decay'),
+               hiss && `const ${v}Hiss = noise(1);                               // a second of hiss to play from (a helper, at the end)`,
+               hiss && x.helper('noise'),
+               `function ${v}Hit(time, velocity) {`,
+               `  const pitch = Math.pow(2, ${v}Tune.value / 12);   // 12 semitones up doubles the pitch`,
+               ...(kind === 'kick' ? [
+                 `  const length = 0.5 * ${v}Decay.value;`,
+                 `  const body = new OscillatorNode(audio);`,
+                 `  const fade = new GainNode(audio);`,
+                 `  body.frequency.setValueAtTime(150 * pitch, time);`,
+                 `  body.frequency.exponentialRampToValueAtTime(45 * pitch, time + 0.15);   // the thump: the pitch falls fast`,
+                 `  fade.gain.setValueAtTime(velocity, time);`,
+                 `  fade.gain.exponentialRampToValueAtTime(0.0001, time + length);`,
+                 `  body.connect(fade).connect(${v});`,
+                 `  body.start(time);`,
+                 `  body.stop(time + length + 0.05);`]
+               : [
+                 `  const hiss = new AudioBufferSourceNode(audio, { buffer: ${v}Hiss });`,
+                 `  const bright = new BiquadFilterNode(audio, { type: 'highpass', frequency: ${kind === 'snare' ? 1200 : 7000} * pitch });`,
+                 ...fade('hiss', kind === 'snare' ? 0.7 : 0.35, `${kind === 'snare' ? 0.25 : 0.06} * ${v}Decay.value`),
+                 `  hiss.connect(bright).connect(hissFade).connect(${v});`,
+                 `  hiss.start(time);`,
+                 `  hiss.stop(time + 0.5 * ${v}Decay.value + 0.05);`,
+                 ...(kind === 'snare' ? [
+                   `  const body = new OscillatorNode(audio, { type: 'triangle', frequency: 190 * pitch });   // the snare's drum skin`,
+                   ...fade('body', 0.5, `0.12 * ${v}Decay.value`),
+                   `  body.connect(bodyFade).connect(${v});`,
+                   `  body.start(time);`,
+                   `  body.stop(time + 0.3);`] : [])]),
+               `}`];
+           },
+           old: { vals: ([k, tune, decay]) => ({ kind: ['kick', 'snare', 'hat'][k], tune, decay }) } },
+  synth: { name: 'Synth voice', g: 'sound', prefix: 'synth', note: 'a note through a filter, sounding while its gate is open',
+           ains: [], aouts: ['audio'], events: { gate: 'Gate' }, releases: ['gate'], always: ['gate'], cOuts: { level: 'watch' },
+           params: { wave: { label: 'Wave', options: ['sine', 'sawtooth', 'square'], def: 'sawtooth' },
+                     note: { label: 'Note', min: 36, max: 84, step: 1, def: 57, box: true },
+                     cutoff: { label: 'Cutoff', min: 80, max: 20000, step: 1, def: 2200, unit: 'Hz', at: v => `${v}Filter.frequency` },
+                     release: { label: 'Release', min: 0.02, max: 2, step: 0.01, def: 0.3, unit: 's', box: true } },
+           extra: '<kernel-toggle class="hold" momentary tone="solid">Hold</kernel-toggle>',
+           more: m => {
+             q(m, '.hold').addEventListener('press', () => codePlay(m, 'gate', 0.8, 0));
+             q(m, '.hold').addEventListener('release', () => codePlay(m, 'gate', 0, 0, true));
+           },
+           lines: (v, x) => [
+             `const ${v} = new GainNode(audio, { gain: 0 });              // silent until a gate opens it`,
+             `const ${v}Osc = new OscillatorNode(audio, { type: '${x.p('wave')}' });`,
+             `const ${v}Filter = new BiquadFilterNode(audio, { type: 'lowpass', Q: 6 });`,
+             x.value('note', [
+               `(note, time) => {   // a MIDI note number: 69 is the A at 440 Hz, and each 12 up doubles it`,
+               `  ${v}Osc.frequency.setTargetAtTime(440 * Math.pow(2, (note - 69) / 12), time, 0.005);`,
+               `}`]),
+             x.knob('cutoff'),
+             x.value('release'),
+             `${v}Osc.connect(${v}Filter).connect(${v});`,
+             `${v}Osc.start();`,
+             `function ${v}Gate(time, velocity, length) {   // velocity 0 lets go; a length lets go by itself halfway through the step`,
+             `  ${v}.gain.cancelScheduledValues(time);`,
+             `  if (velocity > 0) ${v}.gain.setTargetAtTime(0.35 * velocity, time, 0.004);`,
+             `  if (velocity === 0 || length) ${v}.gain.setTargetAtTime(0, velocity === 0 ? time : time + length / 2, ${v}Release.value / 4);`,
+             `}`],
+           old: { vals: ([w, note, cut, release]) => ({ wave: ['sine', 'sawtooth', 'square'][w], note, cutoff: 80 * Math.pow(2, cut / 100 * 8), release }) } },
+  testsound: { name: 'Test sound', g: 'sound', prefix: 'testsound', note: 'plays one of KobUI\'s test recordings, or yours',
+           ains: [], aouts: ['audio'], cOuts: { level: 'watch' },
+           params: { sound: { label: 'Sound', options: ['beat', 'chord', 'voice', 'mix', 'your file'], def: 'beat' },
+                     loop: { label: 'Loop', options: ['loop', 'once'], def: 'loop' } },
+           extra: '<kernel-dropzone class="file" placeholder="Or drop your own sound" style="width:100%"></kernel-dropzone>',
+           more: m => { m.part.parentElement.style.width = '300px'; codeFileDrop(m, 'sound'); },
+           lines: (v, x) => {
+             const s = x.p('sound'), file = s === 'your file';
+             return [
+               `const ${v} = new GainNode(audio);`,
+               `kob.sample('${file ? v + '.file' : s}').then(buffer => {   // ${file ? 'the sound you dropped on the module' : `the test recording "${s}"`}, once it has loaded`,
+               `  const play = new AudioBufferSourceNode(audio, { buffer, loop: ${x.p('loop') === 'loop'} });`,
+               `  play.connect(${v});`,
+               `  play.start();`,
+               `});`];
+           },
+           old: { vals: ([pick, , loop]) => ({ sound: ['beat', 'chord', 'voice', 'mix', 'your file'][pick], loop: loop ? 'loop' : 'once' }), ports: { play: null } } },
+
+  /* ---------- control: they say when, and move knobs ---------- */
+  clock: { name: 'Clock', g: 'ctl', prefix: 'clock', note: 'counts time in steps',
+           ains: [], aouts: [], cOuts: { gate: 'event', step: 'event' },
+           params: { tempo: { label: 'Tempo', min: 40, max: 240, step: 1, def: 120, unit: 'bpm', box: true, name: v => v },
+                     division: { label: 'Steps', options: ['1/4', '1/8', '1/16'], def: '1/8' } },
+           lines: (v, x) => {
+             const per = { '1/4': 1, '1/8': 2, '1/16': 4 }[x.p('division')], counts = x.has('step');
+             const body = [...(counts ? [`  ${v}At = (${v}At + 1) % 16;`, ...x.emit('step', { value: `${v}At / 15` })] : []), ...x.emit('gate', { velocity: '1' })];
+             x.late([
+               `kob.clock(${v}, ${per}, (time, length) => {   // ${per} step${per > 1 ? 's' : ''} to a beat, each scheduled a little ahead at its exact time`,
+               ...(body.length ? body : [`  // cable Clock ${x.n}'s gate to something and it is called here`]),
+               `});`]);
+             return [x.value('tempo'), counts && `let ${v}At = -1;                                 // which of 16 steps it is on`];
+           },
+           old: { vals: ([, tempo, d]) => ({ tempo, division: ['1/4', '1/8', '1/16'][d] }), ports: { bpm: 'tempo', run: null } } },
+  seq:   { name: 'Step sequencer', g: 'ctl', prefix: 'seq', note: 'eight steps; a 1 plays, a 0 rests',
+           ains: [], aouts: [], events: { clock: 'Clock', reset: 'Reset' }, cOuts: { gate: 'event', step: 'event' },
+           params: { steps: { label: 'Steps', steps: 8, def: [1, 0, 0, 0, 1, 0, 0, 0] } },
+           more: m => { m.part.parentElement.style.maxWidth = '260px'; },
+           lines: (v, x) => {
+             const gate = x.emit('gate', { velocity: 'velocity' });
+             return [
+               x.steps('steps'),
+               `let ${v}At = -1;                                 // which step it is on`,
+               `function ${v}Clock(time, velocity, length) {     // the clock calls this on every step`,
+               `  ${v}At = (${v}At + 1) % ${v}.length;`,
+               `  kob.show('${v}.step', ${v}At / 7, time);         // lights the step on the bench`,
+               ...x.emit('step', { value: `${v}At / 7`, shown: true }),
+               `  if (${v}[${v}At]) {`,
+               ...(gate.length ? gate.map(l => '  ' + l) : [`    // cable the gate to a drum or a synth and it is called here`]),
+               `  }`,
+               `}`,
+               x.wanted('reset') && `function ${v}Reset() {`,
+               x.wanted('reset') && `  ${v}At = -1;`,
+               x.wanted('reset') && `}`];
+           },
+           old: { vals: vals => ({ steps: vals.map(s => s ? 1 : 0) }) } },
+  clfo:  { name: 'LFO', g: 'ctl', prefix: 'lfo', note: 'a slow wave that moves another module\'s knob',
+           ains: [], aouts: [], cOuts: { wave: 'signal' }, signal: { wave: v => `${v}Depth` },
+           params: { wave: { label: 'Wave', options: ['sine', 'triangle', 'square', 'sawtooth'], def: 'sine' },
+                     rate: { label: 'Rate', min: 0.05, max: 20, step: 0.01, def: 0.5, unit: 'Hz', at: v => `${v}.frequency` },
+                     depth: { label: 'Depth', min: 0, max: 1, step: 0.01, def: 0.5, at: v => `${v}Depth.gain` } },
+           lines: (v, x) => [
+             `const ${v} = new OscillatorNode(audio, { type: '${x.p('wave')}' });`,
+             `const ${v}Depth = new GainNode(audio);                   // how far it moves a knob: 1 is half the knob's range each way`,
+             x.knob('rate'), x.knob('depth'),
+             `${v}.connect(${v}Depth);`,
+             `${v}.start();`] },
+
+  /* ---------- effects: square audio sockets in and out ---------- */
+  cfilter: { name: 'Filter', g: 'fx', prefix: 'filter', note: 'keeps some of the sound and softens the rest',
+           ains: ['in'], aouts: ['audio'], cOuts: { level: 'watch' },
+           params: { kind: { label: 'Kind', options: ['lowpass', 'highpass', 'bandpass'], def: 'lowpass' },
+                     cutoff: { label: 'Cutoff', min: 20, max: 12000, step: 1, def: 800, unit: 'Hz', at: v => `${v}.frequency` },
+                     resonance: { label: 'Resonance', min: 0.1, max: 20, step: 0.1, def: 1, at: v => `${v}.Q` } },
+           lines: (v, x) => [`const ${v} = new BiquadFilterNode(audio, { type: '${x.p('kind')}' });`, x.knob('cutoff'), x.knob('resonance')],
+           old: { type: 'filter', vals: ([t, cut, res]) => ({ kind: ['lowpass', 'bandpass', 'highpass'][t], cutoff: 40 * Math.pow(2, cut / 100 * 9), resonance: 0.3 + res }), ports: { res: 'resonance' } } },
+  cvol:  { name: 'Volume', g: 'fx', prefix: 'volume', note: 'makes the sound louder or quieter',
+           ains: ['in'], aouts: ['audio'], cOuts: { level: 'watch' },
+           params: { level: { label: 'Level', min: 0, max: 1, step: 0.01, def: 0.5, at: v => `${v}.gain` } },
+           lines: (v, x) => [`const ${v} = new GainNode(audio);`, x.knob('level')],
+           old: { type: 'vca', vals: ([g]) => ({ level: g / 100 }), ports: { gain: 'level' } } },
+  drive: { name: 'Drive', g: 'fx', prefix: 'drive', note: 'squashes the sound\'s peaks until it growls',
+           ains: ['in'], aouts: ['audio'], cOuts: { level: 'watch' }, audioIn: v => `${v}.in`, audioOut: v => `${v}.out`,
+           params: { drive: { label: 'Drive', min: 0, max: 100, step: 1, def: 30, unit: '%', box: true, bare: true },
+                     tone: { label: 'Tone', min: 500, max: 20000, step: 1, def: 3500, unit: 'Hz', at: v => `${v}Tone.frequency` },
+                     level: { label: 'Level', min: 0, max: 1, step: 0.01, def: 0.5, at: v => `${v}.out.gain` } },
+           lines: (v, x) => [
+             `const ${v} = { in: new WaveShaperNode(audio, { oversample: '2x' }), out: new GainNode(audio) };`,
+             `const ${v}Tone = new BiquadFilterNode(audio, { type: 'lowpass' });`,
+             x.value('drive', `amount => { ${v}.in.curve = driveCurve(amount * 0.6); }`), x.helper('driveCurve'),
+             x.knob('tone'), x.knob('level'),
+             `${v}.in.connect(${v}Tone).connect(${v}.out);`],
+           old: { vals: ([drive, tone, lvl]) => ({ drive, tone: 500 * Math.pow(2, tone / 100 * 5.3), level: dbToGain(lvl) }) } },
+  delay: { name: 'Delay', g: 'fx', prefix: 'delay', note: 'repeats the sound, each echo quieter',
+           ains: ['in'], aouts: ['audio'], cOuts: { level: 'watch' }, audioIn: v => `${v}.in`, audioOut: v => `${v}.out`,
+           params: { time: { label: 'Time', min: 0.02, max: 1.2, step: 0.01, def: 0.35, unit: 's', at: v => `${v}Echo.delayTime` },
+                     feedback: { label: 'Feedback', min: 0, max: 0.9, step: 0.01, def: 0.4, at: v => `${v}Again.gain` },
+                     mix: { label: 'Mix', min: 0, max: 1, step: 0.01, def: 0.35, at: v => `${v}Wet.gain` } },
+           lines: (v, x) => [
+             `const ${v} = { in: new GainNode(audio), out: new GainNode(audio) };`,
+             `const ${v}Echo = new DelayNode(audio, { maxDelayTime: 2 });`,
+             `const ${v}Again = new GainNode(audio);`,
+             `const ${v}Wet = new GainNode(audio);`,
+             x.knob('time'), x.knob('feedback'), x.knob('mix'),
+             `${v}.in.connect(${v}.out);                                    // the dry sound`,
+             `${v}.in.connect(${v}Echo).connect(${v}Wet).connect(${v}.out);`,
+             `${v}Echo.connect(${v}Again).connect(${v}Echo);              // each echo goes round again`],
+           old: { vals: ([time, fb, mix]) => ({ time, feedback: fb / 100, mix: mix / 100 }) } },
+  reverb: { name: 'Reverb', g: 'fx', prefix: 'reverb', note: 'puts the sound in a room',
+           ains: ['in'], aouts: ['audio'], cOuts: { level: 'watch' }, audioIn: v => `${v}.in`, audioOut: v => `${v}.out`,
+           params: { size: { label: 'Size', min: 0.3, max: 5, step: 0.1, def: 2, unit: 's', box: true, bare: true },
+                     mix: { label: 'Mix', min: 0, max: 1.5, step: 0.01, def: 0.4, at: v => `${v}Wet.gain` } },
+           lines: (v, x) => [
+             `const ${v} = { in: new GainNode(audio), out: new GainNode(audio) };`,
+             `const ${v}Room = new ConvolverNode(audio);                // plays the sound through the echo of a room`,
+             `const ${v}Wet = new GainNode(audio);`,
+             x.value('size', `seconds => { ${v}Room.buffer = roomSound(seconds); }`), x.helper('roomSound'),
+             x.knob('mix'),
+             `${v}.in.connect(${v}.out);                                    // the dry sound`,
+             `${v}.in.connect(${v}Room).connect(${v}Wet).connect(${v}.out);`],
+           old: { vals: ([size, mix]) => ({ size, mix: mix / 100 * 1.4 }) } },
+  comp:  { name: 'Compressor', g: 'fx', prefix: 'comp', note: 'turns the loud parts down, then the whole sound up',
+           ains: ['in'], aouts: ['audio'], cOuts: { gr: 'watch', level: 'watch' }, audioOut: v => `${v}Makeup`, watchAt: { gr: v => v },
+           params: { threshold: { label: 'Threshold', min: -60, max: 0, step: 0.5, def: -24, unit: 'dB', at: v => `${v}.threshold` },
+                     ratio: { label: 'Ratio', min: 1, max: 20, step: 0.1, def: 4, at: v => `${v}.ratio` },
+                     makeup: { label: 'Makeup', min: 1, max: 16, step: 0.01, def: 2, at: v => `${v}Makeup.gain` } },
+           lines: (v, x) => [
+             `const ${v} = new DynamicsCompressorNode(audio, { knee: 6, attack: 0.003, release: 0.25 });`,
+             `const ${v}Makeup = new GainNode(audio);`,
+             x.knob('threshold'), x.knob('ratio'), x.knob('makeup'),
+             `${v}.connect(${v}Makeup);`],
+           old: { vals: ([threshold, ratio, mk]) => ({ threshold, ratio, makeup: dbToGain(mk) }), ports: { thresh: 'threshold' } } },
+  mixer: { name: 'Mixer', g: 'fx', prefix: 'mixer', note: 'adds up to four sounds, each at its own level',
+           ains: ['in 1', 'in 2', 'in 3', 'in 4'], aouts: ['audio'], cOuts: { level: 'watch' },
+           audioIn: (v, p) => `${v}.in${p.slice(3)}`, audioOut: v => `${v}.out`,
+           params: Object.fromEntries([1, 2, 3, 4].map(i => ['ch' + i, { label: 'Ch ' + i, min: 0, max: 1, step: 0.01, def: 0.8, at: v => `${v}.in${i}.gain` }])),
+           more: m => { m.part.parentElement.style.maxWidth = '200px'; },
+           lines: (v, x) => [
+             `const ${v} = { in1: new GainNode(audio), in2: new GainNode(audio), in3: new GainNode(audio), in4: new GainNode(audio), out: new GainNode(audio) };`,
+             x.knob('ch1'), x.knob('ch2'), x.knob('ch3'), x.knob('ch4'),
+             `[${v}.in1, ${v}.in2, ${v}.in3, ${v}.in4].forEach(input => input.connect(${v}.out));`],
+           old: { vals: chs => Object.fromEntries(chs.map((c, i) => ['ch' + (i + 1), c / 100])) } },
+  output: { name: 'Output', g: 'fx', prefix: 'output', note: 'the last stop before the speakers',
+           ains: ['in'], aouts: [], cOuts: { level: 'watch' },
+           params: { volume: { label: 'Volume', min: 0, max: 2, step: 0.01, def: 1, at: v => `${v}.gain` } },
+           lines: (v, x) => [`const ${v} = new GainNode(audio);`, x.knob('volume'), `${v}.connect(kob.out);`],
+           old: { vals: ([db]) => ({ volume: Math.min(2, dbToGain(db)) }) } },
 });
 
-/* ---------- code modules (trial, docs/DECISIONS.md D8) ----------
-   A code module has named params and writes its own lines of patch code (bench/codepatch.js compiles them; the code is what plays).
-   node: the Web Audio node it makes. A param with options is a choice written into the node's options (opt); changing it re-runs the code.
-   A param with min/max is a knob on one of the node's AudioParams (param); turning it changes that number in the code and the sound at once.
-   Code modules connect only to each other for now. */
-function codeHTML(t, p = {}) {
-  const v = k => p[k] ?? t.params[k].def;
-  return '<div class="cm">' + Object.entries(t.params).map(([k, s]) => s.options
-    ? `<kernel-segmented data-p="${k}" options="${s.options.join('|')}" value="${Math.max(0, s.options.indexOf(v(k)))}"></kernel-segmented>`
-    : `<kernel-knob data-p="${k}" label="${s.label}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v(k)}"${s.unit ? ` unit=" ${s.unit}"` : ''} style="--kernel-accent:#c3e88d"></kernel-knob>`).join('') + '</div>';
+/* the helper functions a patch gets at its end, only when a module asks for one (x.helper). Seeded, so every run sounds the same. */
+const CODE_HELPERS = {
+  noise: [
+    `function noise(seconds) {   // a buffer of hiss, the same every time (each number comes from the one before it)`,
+    `  const buffer = new AudioBuffer({ length: Math.round(audio.sampleRate * seconds), sampleRate: audio.sampleRate });`,
+    `  const data = buffer.getChannelData(0);`,
+    `  let seed = 7;`,
+    `  for (let i = 0; i < data.length; i++) {`,
+    `    seed = (seed * 16807) % 2147483647;`,
+    `    data[i] = seed / 1073741823.5 - 1;`,
+    `  }`,
+    `  return buffer;`,
+    `}`],
+  roomSound: [
+    `function roomSound(seconds) {   // hiss that dies away over seconds: what a room does to one click`,
+    `  const length = Math.max(1, Math.round(audio.sampleRate * seconds));`,
+    `  const buffer = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: audio.sampleRate });`,
+    `  let seed = 11;`,
+    `  for (let channel = 0; channel < 2; channel++) {`,
+    `    const data = buffer.getChannelData(channel);`,
+    `    for (let i = 0; i < length; i++) {`,
+    `      seed = (seed * 16807) % 2147483647;`,
+    `      data[i] = (seed / 1073741823.5 - 1) * Math.pow(1 - i / length, 3);`,
+    `    }`,
+    `  }`,
+    `  return buffer;`,
+    `}`],
+  driveCurve: [
+    `function driveCurve(amount) {   // the shape that squashes the peaks: the bigger the amount, the harder`,
+    `  const curve = new Float32Array(1024);`,
+    `  for (let i = 0; i < curve.length; i++) {`,
+    `    const x = i / (curve.length - 1) * 2 - 1;`,
+    `    curve[i] = (1 + amount) * x / (1 + amount * Math.abs(x));`,
+    `  }`,
+    `  return curve;`,
+    `}`],
+};
+
+/* every code module: the sockets the bench draws, and its controls */
+function codeHTML(t) {
+  const knob = (k, s) => `<kernel-knob data-p="${k}" label="${s.label}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.def}"${s.unit ? ` unit=" ${s.unit}"` : ''} style="--kernel-accent:#c3e88d"></kernel-knob>`;
+  return '<div class="cm">' + Object.entries(t.params).map(([k, s]) =>
+    s.options ? `<kernel-segmented data-p="${k}" options="${s.options.join('|')}" value="${Math.max(0, s.options.indexOf(s.def))}"></kernel-segmented>`
+    : s.steps ? `<div class="cm-steps">${s.def.map((on, i) => `<kernel-toggle data-p="${k}" data-i="${i}" style="--height:30px"${on ? ' on' : ''}>${i + 1}</kernel-toggle>`).join('')}</div>`
+    : knob(k, s)).join('') + (t.extra || '') + '</div>';
 }
-Object.assign(T, {
-  osc:   { name: 'Oscillator', g: 'code', code: true, prefix: 'osc', note: 'makes a steady tone', node: 'OscillatorNode', start: true,
-           ins: [], outs: [], ains: [], aouts: ['audio'], setup: m => codeSetup(m),
-           params: { wave: { label: 'Wave', options: ['sine', 'triangle', 'sawtooth', 'square'], def: 'sawtooth', opt: 'type' },
-                     pitch: { label: 'Pitch', min: 20, max: 1000, step: 1, def: 110, unit: 'Hz', param: 'frequency' } } },
-  cfilter: { name: 'Filter', g: 'code', code: true, prefix: 'filter', note: 'keeps some of the sound and softens the rest', node: 'BiquadFilterNode',
-           ins: [], outs: [], ains: ['in'], aouts: ['audio'], setup: m => codeSetup(m),
-           params: { kind: { label: 'Kind', options: ['lowpass', 'highpass', 'bandpass'], def: 'lowpass', opt: 'type' },
-                     cutoff: { label: 'Cutoff', min: 20, max: 12000, step: 1, def: 800, unit: 'Hz', param: 'frequency' },
-                     resonance: { label: 'Resonance', min: 0.1, max: 20, step: 0.1, def: 1, param: 'Q' } } },
-  cvol:  { name: 'Volume', g: 'code', code: true, prefix: 'volume', note: 'makes the sound louder or quieter', node: 'GainNode',
-           ins: [], outs: [], ains: ['in'], aouts: ['audio'], setup: m => codeSetup(m),
-           params: { level: { label: 'Level', min: 0, max: 1, step: 0.01, def: 0.5, param: 'gain' } } },
-});
-for (const t of Object.values(T)) if (t.code) t.html = codeHTML(t);
+for (const [k, t] of Object.entries(T)) if (t.prefix) {
+  t.code = true;
+  t.events = t.events || {};
+  t.cOuts = t.cOuts || {};
+  t.ins = [...Object.keys(t.events), ...Object.keys(t.params).filter(p => t.params[p].at || t.params[p].box)];
+  t.outs = Object.keys(t.cOuts);
+  t.html = codeHTML(t);
+  t.setup = m => { codeSetup(m); t.more?.(m); };
+  t.write = (el, port, n, m) => codeWrite(m, port, n);
+}
