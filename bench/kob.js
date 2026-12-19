@@ -6,7 +6,8 @@
      kob.steps(name, [1, 0, ...])                a sequencer's steps, a list the knobs on the bench can change while it plays
      kob.set(name, value, time)                  moves any of those (what turning a knob does); time, if given, is when on the audio clock
      kob.clock(tempo, perBeat, onTick)           calls onTick(time, length) for every step, a little ahead of time, with the exact time
-                                                 on the audio clock that the step should sound (look-ahead scheduling)
+                                                 on the audio clock that the step should sound (look-ahead scheduling). It starts once
+                                                 the recordings the patch asked for (kob.sample) have loaded.
      kob.on(name, fn) / kob.fire(name, ...)      lets something outside the code (a pad on the bench) call one of its functions now
      kob.show(name, value, time)                 tells the screen something happens at time (a sequencer's light); does nothing on its own
      kob.watch(name, node)                       lets the screen read a node (a level meter); does nothing on its own
@@ -19,6 +20,7 @@
    into a buffer. This file is copied whole into every patch exported as HTML, so it must stay standalone: no imports, nothing from the bench. */
 function makeKob({ audio, onKnob, onShow, onWatch, sounds = {}, until } = {}) {
   const knobs = new Map(), events = new Map(), timers = [], loading = [];
+  let stopped = false;
   const out = new GainNode(audio, { gain: 0.25 });
   out.connect(audio.destination);
   return {
@@ -49,7 +51,7 @@ function makeKob({ audio, onKnob, onShow, onWatch, sounds = {}, until } = {}) {
       else if (k.steps) k.steps.splice(0, k.steps.length, ...value);
     },
     clock(tempo, perBeat, onTick) {
-      let next = audio.currentTime + 0.05;   // the first step, just after the start
+      let next = 0;
       const schedule = upTo => {
         while (next < upTo) {
           const length = 60 / tempo.value / perBeat;   // seconds per step, read again each step so the tempo knob works while it plays
@@ -57,9 +59,15 @@ function makeKob({ audio, onKnob, onShow, onWatch, sounds = {}, until } = {}) {
           next += length;
         }
       };
-      if (until !== undefined) { schedule(until); return; }
-      schedule(audio.currentTime + 0.1);
-      timers.push(setInterval(() => schedule(audio.currentTime + 0.1), 25));   // wake every 25 ms, schedule what is due in the next 0.1 s
+      // it starts once the patch's recordings have loaded, so the first steps have something to play
+      const start = Promise.all(loading).then(() => {
+        if (stopped) return;
+        next = audio.currentTime + 0.05;   // the first step, just after the start
+        if (until !== undefined) { schedule(until); return; }
+        schedule(audio.currentTime + 0.1);
+        timers.push(setInterval(() => schedule(audio.currentTime + 0.1), 25));   // wake every 25 ms, schedule what is due in the next 0.1 s
+      });
+      loading.push(start);
     },
     on(name, fn) { events.set(name, fn); },
     fire(name, ...args) { const fn = events.get(name); if (fn) fn(audio.currentTime, ...args); },
@@ -74,7 +82,7 @@ function makeKob({ audio, onKnob, onShow, onWatch, sounds = {}, until } = {}) {
       return p;
     },
     ready() { return Promise.all(loading); },
-    stop() { timers.forEach(clearInterval); timers.length = 0; },
+    stop() { stopped = true; timers.forEach(clearInterval); timers.length = 0; },
   };
 }
 async function renderKob(patch, seconds = 1, sampleRate = 44100, sounds = {}) {

@@ -120,6 +120,43 @@ Object.assign(T, {
            },
            old: { vals: ([pick, , loop]) => ({ sound: ['beat', 'chord', 'voice', 'mix', 'your file'][pick], loop: loop ? 'loop' : 'once' }), ports: { play: null } } },
 
+  sampler: { name: 'Sampler', g: 'sound', prefix: 'sampler', note: 'plays a recording from a point you choose, at a speed you choose',
+           ains: [], aouts: ['audio'], events: { trigger: 'Hit' }, always: ['trigger'], cOuts: { level: 'watch' },
+           params: { sound: { label: 'Sound', options: ['drum loop', 'your file'], def: 'drum loop' },
+                     start: { label: 'Start', min: 0, max: 1, step: 0.01, def: 0, box: true },
+                     rate: { label: 'Rate', min: 0.25, max: 2, step: 0.01, def: 1, box: true } },
+           extra: '<kernel-dropzone class="file" placeholder="Built-in drum loop · drop your own" style="width:100%"></kernel-dropzone><kernel-waveform class="wave" position="0" style="width:100%;--height:64px"></kernel-waveform><kernel-pad class="play" label="Play" style="--size:60px"></kernel-pad>',
+           more: m => {
+             m.part.parentElement.style.width = '290px';
+             const w = q(m, '.wave'), knob = m.root.querySelector('kernel-knob[data-p="start"]');
+             w.markers = [0, .25, .5, .75];
+             m.showSound = buf => { w.peaks = peaksOf(buf); w.setAttribute('position', m.params.start); };
+             m.showSound(LOOP);
+             w.addEventListener('seek', e => { m.params.start = codeNum(T.sampler.params.start, e.detail.position); knob.value = m.params.start; codeKnob(m, 'start'); });
+             knob.addEventListener('input', () => w.setAttribute('position', m.params.start));
+             codeFileDrop(m, 'sound');
+             m.root.querySelector('kernel-segmented[data-p="sound"]').addEventListener('change', () => setTimeout(() => m.showSound(m.params.sound === 'your file' && m.fileBuf || LOOP)));
+             q(m, '.play').addEventListener('trigger', e => codePlay(m, 'trigger', e.detail.velocity / 127, 0));
+           },
+           lines: (v, x) => {
+             const file = x.p('sound') === 'your file';
+             return [
+               `const ${v} = new GainNode(audio);`,
+               x.value('start'), x.value('rate'),
+               `let ${v}Sound = null, ${v}Playing = null;`,
+               `kob.sample('${file ? v + '.file' : 'drumloop'}').then(buffer => { ${v}Sound = buffer; });   // ${file ? 'the sound you dropped on the module' : 'the bench\'s built-in drum loop'}, once it has loaded`,
+               `function ${v}Hit(time, velocity) {`,
+               `  if (!${v}Sound) return;                                    // not loaded yet`,
+               `  if (${v}Playing) ${v}Playing.stop(time);                  // one at a time: a new hit cuts the last`,
+               `  const play = new AudioBufferSourceNode(audio, { buffer: ${v}Sound, playbackRate: ${v}Rate.value });`,
+               `  const level = new GainNode(audio, { gain: velocity });`,
+               `  play.connect(level).connect(${v});`,
+               `  play.start(time, ${v}Start.value * ${v}Sound.duration);   // start is 0 to 1 of the way through`,
+               `  ${v}Playing = play;`,
+               `}`];
+           },
+           old: { vals: ([rate]) => ({ rate: rate / 100 }), ports: { position: null } } },
+
   /* ---------- control: they say when, and move knobs ---------- */
   clock: { name: 'Clock', g: 'ctl', prefix: 'clock', note: 'counts time in steps',
            ains: [], aouts: [], cOuts: { gate: 'event', step: 'event' },

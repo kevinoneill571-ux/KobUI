@@ -52,13 +52,27 @@ function codeSetup(m) {
 /* a module that takes a dropped file keeps its bytes in memory (never saved: D4), and switches its choice to "your file" */
 function codeFileDrop(m, k) {
   q(m, '.file').addEventListener('file', async e => {
-    try { m.fileBytes = await e.detail.file.arrayBuffer(); } catch { q(m, '.file').setAttribute('name', 'Could not read that file'); return; }
+    let buf;
+    try { m.fileBytes = await e.detail.file.arrayBuffer(); buf = await AC.decodeAudioData(m.fileBytes.slice(0)); }
+    catch { m.fileBytes = null; q(m, '.file').setAttribute('name', 'Could not read that file'); return; }
+    m.fileBuf = buf; m.showSound?.(buf);
+    const was = m.params[k];
     m.params[k] = 'your file';
     const seg = m.root.querySelector(`kernel-segmented[data-p="${k}"]`);
     seg?.setAttribute('value', T[m.item.type].params[k].options.indexOf('your file'));
     save();
-    if (codeRun) codeStart();   // the same program, but its sound changed: play it again from the start
+    if (codeRun && was === 'your file') codeStart();   // the same program, but its sound changed: play it again from the start
   });
+}
+/* the built-in drum loop (engine.js) as the bytes of a WAV file, so patch code asks for it by name like any recording */
+let codeLoopWav = null;
+function codeWav(buf) {
+  const d = buf.getChannelData(0), out = new DataView(new ArrayBuffer(44 + d.length * 2));
+  const str = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); str(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) out.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, d[i])) * 32767), true);
+  return out.buffer;
 }
 
 /* ---------- compiler: the bench's code modules → one program ---------- */
@@ -188,6 +202,7 @@ const codeShelf = k => codeByteCache[k] ||= fetch(`samples/${k}.wav`).then(r => 
 function codeSounds() {
   const s = {};
   for (const [k] of SHELF) s[k] = () => codeShelf(k);
+  s.drumloop = () => (codeLoopWav ||= codeWav(LOOP));
   for (const m of mods.values()) if (m.fileBytes && codeOut.names.has(m.id)) s[`${codeOut.names.get(m.id)}.file`] = m.fileBytes;
   return s;
 }
