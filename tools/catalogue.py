@@ -45,10 +45,10 @@ for tag in files:
 for tag in sorted(carded - set(files)):
     problems.append(f'index.html has a card for {tag}, which has no file')
 
-bench = Path('patch.html').read_text()
+bench = '\n'.join(p.read_text() for p in [Path('patch.html'), *sorted(Path('bench').glob('*.js'))])
 for tag, m in sorted(metas.items()):
     if m and m.get('bench', True) and f'<{tag}' not in bench:
-        problems.append(f'{tag}: no Patch Bench entry in patch.html (or set bench: false in its meta)')
+        problems.append(f'{tag}: no Patch Bench entry in bench/kernels.js (or set bench: false in its meta)')
 
 ok = {t: m for t, m in metas.items() if m and m.get('kind') in KINDS}
 lines = [START, '', f'{len(ok)} kernels, by what you do with them.']

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Patch Bench round-trip test</title>
+<style>body{font:13px/1.5 system-ui,sans-serif;background:#16181c;color:#dadde1;margin:20px}iframe{width:1200px;height:700px;border:1px solid #333}
+.ok{color:#63e463}.bad{color:#ff6b6b}.warn{color:#e5c049}pre{white-space:pre-wrap}</style></head><body>
+<h1>Patch Bench round-trip test</h1>
+<p>Opens the bench below, then for every tray item and every whole Kob: clears the bench, adds it, saves it, loads what was saved and
+saves again. The two saves must match. Serve KobUI over http (see the README) and open <code>tools/bench-test.html</code>.
+The result also sits in <code>window.result</code>, and its fingerprint changes if anything about what the bench saves changes.</p>
+<pre id="out">Running…</pre>
+<iframe id="f" src="../patch.html"></iframe>
+<script>
+const out = document.getElementById('out'), f = document.getElementById('f');
+// A hidden page gets no animation frames, so then it waits on a timer instead (the bench's own frame work, such as cable values, does not run).
+const frames = (w, n) => new Promise(r => { if (w.document.hidden) return setTimeout(r, 30 + 20 * n); const step = k => k ? w.requestAnimationFrame(() => step(k - 1)) : setTimeout(r, 30); step(n); });
+async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join(''); }
+const close = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-6 : JSON.stringify(a) === JSON.stringify(b);
+f.addEventListener('load', async () => {
+  const w = f.contentWindow, errors = [];
+  w.addEventListener('error', e => errors.push(e.message));
+  w.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+  await frames(w, 4);
+  const ev = s => (w.__t || w.eval)(s);   // the bench's own names are globals; w.__t is only for reading an older single-script bench
+  const keys = ev(`[...Object.keys(ITEMS), ...PRESETS.map(p => 'pa:' + p.key)]`);
+  const lines = [], fails = [], warns = [], saves = [];
+  for (const [n, key] of keys.entries()) {
+    out.textContent = `Running… ${n + 1} of ${keys.length}: ${key}`;
+    try {
+    ev(`load('{"mods":[],"cables":[]}'); nextId = 1;`);
+    ev(`place(${JSON.stringify(key)}, 40, 40)`);
+    await frames(w, 2);
+    const s1 = ev('serial()');
+    ev(`load(${JSON.stringify(s1)})`);
+    await frames(w, 2);
+    const s2 = ev('serial()');
+    const a = JSON.parse(s1), b = JSON.parse(s2);
+    const strip = d => JSON.stringify({ ...d, mods: d.mods.map(({ vals, ...m }) => m) });
+    if (!a.mods.length) fails.push(`${key}: nothing was added`);
+    else if (strip(a) !== strip(b)) fails.push(`${key}: modules or cables differ after reloading`);
+    else {
+      const drift = a.mods.flatMap((m, i) => (m.vals || []).map((v, j) => close(v, b.mods[i].vals?.[j]) ? null : `${m.name} value ${j}: ${JSON.stringify(v)} → ${JSON.stringify(b.mods[i].vals?.[j])}`)).filter(Boolean);
+      if (drift.length) warns.push(`${key}: ${drift.slice(0, 3).join('; ')}${drift.length > 3 ? ` (+${drift.length - 3})` : ''}`);
+    }
+    saves.push(strip(a));
+    } catch (e) { fails.push(`${key}: ${e.message}`); }
+  }
+  ev(`load('{"mods":[],"cables":[]}')`);
+  const fingerprint = await hash(saves.join('\n'));
+  const hidden = w.document.hidden;
+  window.result = { items: keys.length, fails, warns, errors, fingerprint, hidden };
+  lines.push(`<span class="${fails.length || errors.length ? 'bad' : 'ok'}">${keys.length} items · ${fails.length} failed · ${errors.length} page errors</span> · fingerprint ${fingerprint}${hidden ? ' · ran hidden (no animation frames)' : ''}`);
+  fails.forEach(x => lines.push(`<span class="bad">✗ ${x}</span>`));
+  errors.forEach(x => lines.push(`<span class="bad">! ${x}</span>`));
+  if (warns.length) lines.push(`<span class="warn">${warns.length} item(s) whose values moved between saves (fine for running parts such as LFOs and clocks):</span>`);
+  warns.forEach(x => lines.push(`<span class="warn">~ ${x}</span>`));
+  out.innerHTML = lines.join('\n');
+  document.title = fails.length || errors.length ? 'FAIL' : 'PASS';
+});
+</script>
+</body></html>

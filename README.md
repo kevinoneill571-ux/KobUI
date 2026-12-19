@@ -48,7 +48,11 @@ Then open http://localhost:8765/patch.html (bench) or http://localhost:8765/ (ca
 | Path | What |
 |---|---|
 | `components/` | The kernels: one `.js` file each |
-| `patch.html` | Patch Bench app (all sound and wiring code lives here, not in the kernels) |
+| `patch.html` | Patch Bench page: its layout only |
+| `bench/` | The Patch Bench's code, all sound and wiring (none of it lives in the kernels): `kernels.js` (Basic kernels tray), `modules.js` (sound and effect modules), `kobs.js` (Kob presets), `bench.js` (canvas, cables, save and undo), plus the maps, listen, apply, library and inspector parts |
+| `tools/catalogue.sh` | Writes the README kernel tables from each kernel's `static meta`; `--check` fails if anything is missing |
+| `tools/bench-test.html` | Round-trip test: adds every tray item and Kob, saves, reloads and compares (open it over http) |
+| `docs/DECISIONS.md` | Why KobUI is built the way it is |
 | `index.html` | Kernel catalogue |
 | `automation/kobui-apply.sh` | Apply to app: write, build and test a change on a branch; merge only after you confirm; or throw it away |
 | `samples/` | The test sounds (drum and bass loop, chord, spoken voice, full mix), made from scratch by `make-samples.py`, so they're free to share |

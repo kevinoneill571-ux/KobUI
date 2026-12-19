@@ -40,8 +40,8 @@ run_one() {   # repo remote branch sha range
 Follow the \"Keep the KobUI component library in step with my apps\" rule from my instructions. You are working in KobUI ($KOBUI).
 1. Read what those commits changed: git -C \"$repo\" log -p $range (read only; never edit, commit or push in that repo).
 2. Decide whether they add a new UI control or feature, or give an existing one a new ability. Skip pure logic, audio, data, build or style-only tweaks.
-   If nothing qualifies, or KobUI already has it (check components/, index.html, patch.html and maps/app-maps.js, and git log in KobUI), change nothing.
-3. Otherwise add or extend the kernels exactly as the rule says: components/kernel-<name>.js with its static meta (kind, does, apps naming \"$name\", events; the README kernel tables are written from it, never by hand), catalogue entry in index.html, and patch.html (Basic kernels tray entry, plus the app's Kob preset if it has one).
+   If nothing qualifies, or KobUI already has it (check components/, index.html, bench/ and maps/app-maps.js, and git log in KobUI), change nothing.
+3. Otherwise add or extend the kernels exactly as the rule says: components/kernel-<name>.js with its static meta (kind, does, apps naming \"$name\", events; the README kernel tables are written from it, never by hand), catalogue entry in index.html, and the Patch Bench: a Basic kernels tray entry in bench/kernels.js, plus the app's Kob preset in bench/kobs.js if it has one.
    Also keep the app's map in maps/app-maps.js true: if the commits add, remove, rename or reorder a control, or change what feeds what, update that app's entry (its stages, nodes and links; the file's header explains the format). A new app gets a new entry. A map-only change is enough reason to commit even when no kernel changed.
 4. Check every JS file you touched parses: osascript -l JavaScript -e 'new Function(\$.NSString.stringWithContentsOfFileEncodingError(\"<path>\", 4, null).js)'. For HTML pages, check the inline <script> the same way if you changed it.
    Then run ./tools/catalogue.sh to rewrite the README tables; ./tools/catalogue.sh --check must end with Catalogue OK.
