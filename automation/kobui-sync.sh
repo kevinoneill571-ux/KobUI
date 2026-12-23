@@ -56,7 +56,7 @@ Never copy anything from RD-8 Revival. Finish with exactly one line: what you ad
         "Edit(/$KOBUI/**)" \
         "Bash(git -C:*)" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" \
         "Bash(git add:*)" "Bash(git commit:*)" "Bash(git push:*)" \
-        "Bash(./mac/install.sh:*)" "Bash(osascript -l JavaScript:*)" "Bash(ls:*)" "Bash(grep:*)" "Bash(cat:*)" "Bash(head:*)" "Bash(sed -n:*)" "Bash(wc:*)"
+        "Bash(./mac/install.sh:*)" "Bash(./tools/catalogue.sh:*)" "Bash(osascript -l JavaScript:*)" "Bash(ls:*)" "Bash(grep:*)" "Bash(cat:*)" "Bash(head:*)" "Bash(sed -n:*)" "Bash(wc:*)"
     echo "== exit $?"
   } > "$log" 2>&1
   out=$(grep -v '^== ' "$log" | grep -v '^\s*$' | tail -1)
