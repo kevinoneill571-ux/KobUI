@@ -13,7 +13,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 <!-- kernels:start · written by tools/catalogue.sh from each kernel's static meta: edit those, not this -->
 
-39 kernels, by what you do with them.
+43 kernels, by what you do with them.
 
 ### Turn: set a value
 
@@ -30,6 +30,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 | Kernel | Does one thing | From | Events |
 |---|---|---|---|
+| kernel-chain | a chain of effects in order, left to right: arrows move one earlier or later, × takes it out, free `slots` show dashed (funkadelic-astronaut's synth rack) | funkadelic-astronaut | change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | Implant Review Assistant | change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | Slice Lab | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | yadlos-wokshop | change |
@@ -50,6 +51,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | Crate-Digger · Slice Lab | transfer |
 | kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | Slice Lab · SSL strip · Implant Review Assistant | change |
 | kernel-shotlist | cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance) | yadlos-wokshop | change |
+| kernel-taptempo | tap a button in time to set a BPM, with a dot per beat of the bar; uneven taps start again, `key` taps from the computer keyboard and `clock` can follow a media player (funkadelic-astronaut's Rhythm panel) | funkadelic-astronaut | input, change |
 | kernel-toggle | latching or momentary pill button | Slice Lab · openflowfm/widgets | change, press, release |
 | kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | Slice Lab | change |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | Slice Lab | transport-action |
@@ -59,6 +61,8 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | Kernel | Does one thing | From | Events |
 |---|---|---|---|
 | kernel-bar | thin bar with target marker (display) | Practice tracker · SSL strip | none |
+| kernel-beatring | a ring that closes on every beat and turns gold for beat one, thick while you are on the beat; the host sets `position` in beats (display; funkadelic-astronaut's timing ring) | funkadelic-astronaut | none |
+| kernel-dotscope | events as dots on a time line: across is when, height is spread, size is power; each dot arrives at its own time (display; funkadelic-astronaut's shot preview) | funkadelic-astronaut | none |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | Red-Shift | none |
 | kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid | CrystalShift | input, change |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | SSL strip · Clarion | none |
@@ -150,6 +154,23 @@ is changed and `reset()` puts them back. Moving a slider sends `input` (and `cha
 `<kernel-shotlist angles="A|B|C" length="30" shots="0:A|4.8:B|10.25:C"></kernel-shotlist>`. Each shot is
 `start:angle`, and it runs to the next shot's start (the last one to `length`). Picking another camera sends `change`
 with `detail.index`, `detail.angle` and `detail.shots` (`[{start, angle}]`); set `.shots` to load a new cut.
+
+**Tap tempo** (from funkadelic-astronaut's Rhythm panel): `<kernel-taptempo beats="4" key="T"></kernel-taptempo>`.
+Each counted tap sends `input` with `detail.count`, `needed` and `uneven`; from the fourth even tap on, `change` carries
+`detail.value` (BPM) and `detail.first` (when the first tap was, in seconds: beat one). To tap along to a player, set
+`el.clock = () => audio.currentTime`. Set `beat` (from 0) to light a dot as the bar goes round. `reset()` forgets the taps.
+
+**Beat ring** (from funkadelic-astronaut's timing ring): `<kernel-beatring beats="4"></kernel-beatring>`. Every frame, set
+`el.position = (audio.currentTime - first) * bpm / 60`. It closes on each beat, gold for beat one; `el.on` says whether you
+are within `window` beats of one (0.15). `still`, or reduced motion, keeps it one size.
+
+**Effects chain** (from funkadelic-astronaut's synth rack): `<kernel-chain items="Delay|Granulator" slots="4"></kernel-chain>`.
+The arrows and × change `items` and send `change` with `detail.action` (`move` or `remove`), `from`, `to`, `item` and the new
+`items` array. `add('Phase')` fills the first free slot and returns false when there is none. The app does the processing.
+
+**Dot scope** (from funkadelic-astronaut's shot preview): `<kernel-dotscope dots="0,0,1|0.25,0.4,0.6,alt|0.5,-0.4,0.3,dim square"></kernel-dotscope>`.
+Each dot is `time,height,size,style`: seconds, spread either side of 0, power 0..1, and any of `alt`, `dim` and `square`. From
+script, set `el.dots = [{time, height, size, alt, dim, square}]`. `play()` shows them again, each at its own time.
 
 **Part chip** (from Slice Lab's Patterns page): `<kernel-chip label="Drums · 14 hits"></kernel-chip>`. Clicking the ×
 sends `change` with `detail.removed` and `detail.label`; the chip stays put until its owner removes it.
