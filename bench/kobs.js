@@ -55,6 +55,7 @@ const PRESETS = [
     { id: 'trackpatbar', type: 'patternbar', name: 'Tracks / Bass pattern bar', x: 0, y: 2570, html: T.patternbar.html },
     { id: 'trackdub', type: 'toggle', name: 'Overdub (Shift+Rec)', x: 310, y: 2570, html: '<kernel-toggle>Overdub</kernel-toggle>' },
     { id: 'drumworkplay', type: 'toggle', name: 'Play working pattern', x: 330, y: 2620, html: '<kernel-toggle>Play</kernel-toggle>' },
+    { id: 'statusline', type: 'status', name: 'Status line (longest wording that fits)', x: 0, y: 1630, html: '<kernel-status state="error" text="3 MIDI note-ons not received since this project opened" forms="3 note-ons not received|3 not received" style="--width:240px;--kernel-bad:#f0a020"></kernel-status>' },
     { id: 'history', type: 'history', name: 'Undo / Redo bar', x: 425, y: 1630, html: T.history.html },
     { id: 'editingwave', type: 'editingwave', name: 'Slice markers + overview', x: 0, y: 1800, html: T.editingwave.html },
     { id: 'cropwave', type: 'cropwave', name: 'Crop In / Out markers', x: 310, y: 1800, html: T.cropwave.html },

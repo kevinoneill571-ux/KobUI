@@ -65,7 +65,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-lfo | an LFO screen: one cycle of the shape with a running dot, click to pick from 7 shapes or scroll to step through them; `rate`, `depth`, `phase`, `running`, `restart()` (Slice Lab Bass LFO); `map` adds a MAP button: press it, click any `[data-map]` control on the page to make it the `target`, × clears it (CrystalShift's LFOs); `power` adds an on/off switch, off until `on` is set: off folds it into a slim bar and holds it at 0, and clicking the bar turns it on and unfolds it (CrystalShift's LFO lanes) | Slice Lab | input, change |
 | kernel-meter | dB level bar with peak hold (display) | SSL strip | none |
 | kernel-notebars | one bar per note over a MIDI range: height = how hard it rings, lit = active (display; Feedback Bloom's strings display) | Feedback Bloom | none |
-| kernel-status | one status line with a state dot: `state` idle / busy (pulses gently) / ok / error, `text` the message (display; Pocket Drummer's status line) | Pocket Drummer | none |
+| kernel-status | one status line with a state dot: `state` idle / busy (pulses gently) / ok / error, `text` the message (display; Pocket Drummer's status line); `forms` gives shorter wordings and shows the longest that fits, with the whole text as its tooltip (Slice Lab's status line) | Pocket Drummer · Slice Lab | none |
 | kernel-steps | strip of steps showing hits, with a playhead (Slice Lab's Patterns page); `movable` lets you drag a lit step to another step; `notes` + `editable` draw a pitch and length on each step, with a selected note a key can re-pitch (Slice Lab's Bass page); `length` greys the steps past a pattern's end, `per-row` stacks them a bar per row, and `extends` lengthens the pattern when a greyed step is clicked (Slice Lab's Drums page) | Slice Lab | input, change |
 | kernel-waveform | waveform and playhead, optional draggable slices, crop handles, and overview; `.frames` trims over video thumbnails and `entire` adds an entire-file checkbox (yadlos-wokshop) | Slice Lab · yadlos-wokshop | seek, input, change, viewportchange |
 
@@ -166,6 +166,10 @@ property) to fill it from the host; that sends no event. The kernel sends nothin
 `busy` (amber dot that pulses gently; still with reduced motion), `ok` (green) or `error` (red dot and text), coloured by
 `--kernel-dim`, `--kernel-warn`, `--kernel-good` and `--kernel-bad`. Set `text` (attribute or `.text`) for the message; long
 text stops at `--lines` lines (default 2) with the full message as a tooltip. Display only: it sends no events.
+For a narrow line (Slice Lab's), give `forms` shorter wordings of the text, longest first, split by `|`:
+`text="3 MIDI note-ons not received since this project opened" forms="3 note-ons not received|3 not received"`. It then
+stays one line high and shows the longest wording that fits, choosing again when its width changes; the tooltip is always
+the whole text. From script, `el.forms` also takes an array.
 
 **Bar pager** (from Slice Lab's Drums and Sequencer pages): `<kernel-pager count="16" value="4"></kernel-pager>`.
 `value` counts from 0; `format` sets the label (`{n}` from 1, `{count}`), default `Bar {n} of {count}`.
