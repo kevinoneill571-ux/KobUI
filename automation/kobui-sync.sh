@@ -28,6 +28,7 @@ find_claude() {
 run_one() {   # repo remote branch sha range
   local repo="$1" remote="$2" branch="$3" sha="$4" range="$5" name log claude out
   name=$(basename "$repo")
+  grep -qxF -- "$name" "$STATE/skip.txt" 2>/dev/null && return   # skipped like in kobui-watch.sh; this covers pushes queued earlier
   log="$LOGS/$(date +%Y%m%d-%H%M%S)-${name// /_}.log"
   claude=$(find_claude)
   if [ -z "$claude" ] || ! "$claude" auth status >/dev/null 2>&1; then

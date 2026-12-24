@@ -5,7 +5,8 @@
 # files it keeps a copy of the repo in Application Support and hands the commits to kobui-sync.sh.
 # - The first time it sees a branch it only records it, so old history is never re-synced; but a repo
 #   created in the last day is synced in full, so brand-new apps and plugins are picked up.
-# - Skips KobUI itself, anything named RD-8 / Revival (confidential), and private repos (KobUI is public).
+# - Skips KobUI itself, anything named RD-8 / Revival (confidential), private repos (KobUI is public), and the
+#   repos named in skip.txt in the state folder, one name per line. That list is kept there because KobUI is public.
 set -u
 AUTO="$(cd "$(dirname "$0")" && pwd)"
 STATE="$HOME/Library/Application Support/KobUI-sync"
@@ -25,6 +26,7 @@ date -u +%Y-%m-%dT%H:%M:%SZ > "$STATE/last-poll"
 while IFS=$'\t' read -r -u 3 full private pushed created url; do
   name=${full#*/}
   case "$name" in KobUI|*RD-8*|*rd8*|*rd-8*|*Revival*|*revival*) continue;; esac
+  grep -qxF -- "$name" "$STATE/skip.txt" 2>/dev/null && continue
   [ "$private" = "true" ] && continue
   # nothing pushed since the last poll (a minute of slack for clock skew)
   [ -n "$last_poll" ] && [ "$(iso2s "$pushed")" -lt $(( $(iso2s "$last_poll") - 60 )) ] && continue

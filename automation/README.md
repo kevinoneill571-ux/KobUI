@@ -12,7 +12,7 @@ Whenever a push lands on GitHub from any of your app or plugin repos (made by yo
    If nothing new is a UI control, it changes nothing.
 4. A Mac notification says what was added. Logs are in `~/Library/Logs/KobUI-sync/`.
 
-**Skipped:** KobUI itself, anything named RD-8 / Revival (confidential), and **private repos** (KobUI is public, so private or contract work never flows into it).
+**Skipped:** KobUI itself, anything named RD-8 / Revival (confidential), **private repos** (KobUI is public, so private or contract work never flows into it), and every repo named in `~/Library/Application Support/KobUI-sync/skip.txt`, one name per line. That list stays on this Mac because KobUI is public. To sync a repo again, take its name out. Its next push then also covers everything it missed.
 
 **Rules for the headless session:** it may only edit inside KobUI, and run read-only git in the app repo, plus git, `./mac/install.sh` and a JS syntax check in KobUI. Anything else is refused.
 
