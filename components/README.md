@@ -13,7 +13,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 <!-- kernels:start · written by tools/catalogue.sh from each kernel's static meta: edit those, not this -->
 
-43 kernels, by what you do with them.
+44 kernels, by what you do with them.
 
 ### Turn: set a value
 
@@ -48,6 +48,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses; `total` past `count` pages through banks of 16 with arrows (SliceBox's Seq page) | SliceBox | input, change |
 | kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | Pocket Drummer | input, change |
 | kernel-quantize | playback quantize toggle and note division; `apply` adds a one-shot Quantize button that snaps a recorded pattern for good (`apply-only` shows just it; Slice Lab's Patterns page); `grid-only` shows just the 1/4–1/64 note menu (Slice Lab's top bar), which also holds 'Recorded hits play quantized' to switch on/off and reads Quantize Off while off (SliceLab) | Slice Lab | change |
+| kernel-reward | one achievement: `name`, `how` to earn it and progress (`value` of `goal`), then a button that collects the `prize` once; `collected` shows it as done (funkadelic-astronaut's Cosmic Collection) | funkadelic-astronaut | change |
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | Crate-Digger · Slice Lab | transfer |
 | kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | Slice Lab · SSL strip · Implant Review Assistant | change |
 | kernel-shotlist | cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance) | yadlos-wokshop | change |
@@ -159,6 +160,8 @@ with `detail.index`, `detail.angle` and `detail.shots` (`[{start, angle}]`); set
 Each counted tap sends `input` with `detail.count`, `needed` and `uneven`; from the fourth even tap on, `change` carries
 `detail.value` (BPM) and `detail.first` (when the first tap was, in seconds: beat one). To tap along to a player, set
 `el.clock = () => audio.currentTime`. Set `beat` (from 0) to light a dot as the bar goes round. `reset()` forgets the taps.
+
+**Achievement** (from funkadelic-astronaut's Cosmic Collection): `<kernel-reward name="Heavy Rotation" how="Free 5 gold-framed elites" value="3" goal="5" prize="+2 ◉"></kernel-reward>`. A button appears when `value` reaches `goal`; collecting sends `change` once and sets `collected`. The host keeps the record.
 
 **Beat ring** (from funkadelic-astronaut's timing ring): `<kernel-beatring beats="4"></kernel-beatring>`. Every frame, set
 `el.position = (audio.currentTime - first) * bpm / 60`. It closes on each beat, gold for beat one; `el.on` says whether you

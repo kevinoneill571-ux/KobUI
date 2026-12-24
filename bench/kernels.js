@@ -203,6 +203,11 @@ const T = {
   // funkadelic-astronaut's shot preview: a trigger plays the dots again
   dotscope: { name: 'Dot scope', g: 'basic', html: '<kernel-dotscope label="Echoes" dots="0,0,1|0.25,0.35,0.6|0.25,-0.35,0.6|0.5,0.7,0.4,alt|0.5,-0.7,0.4,alt|0.75,0,0.3,dim square" style="--width:240px"></kernel-dotscope>',
             ins: ['play'], outs: [], write: (el, p, n, m) => { if (rising(m, p, n)) el.play(); } },
+  // funkadelic-astronaut's Collection: progress 0..1 fills it, and collecting sends a pulse. A trigger on reset makes it new again
+  reward: { name: 'Achievement', g: 'basic', html: '<kernel-reward name="Heavy Rotation" how="Reach the goal, then collect" value="0" goal="5" prize="+2" style="--width:240px"></kernel-reward>',
+            ins: ['progress', 'reset'], outs: ['collected'],
+            setup: m => m.part.addEventListener('change', () => pulse(m, 'collected', 1)),
+            write: (el, p, n, m) => { if (p === 'reset') { if (rising(m, p, n)) el.collected = false; } else el.value = n * el.goal; } },
   // funkadelic-astronaut's timing ring: position 0..1 runs through one bar
   beatring: { name: 'Beat ring', g: 'basic', html: '<kernel-beatring label="On the beat"></kernel-beatring>',
             ins: ['position'], outs: [], write: (el, p, n) => { el.position = n * el.beats; } },
