@@ -508,17 +508,6 @@ window.KOB_MAPS = [
   links: [['lessons', 'tempo', 'c', 'pick an exercise'], ['lessons', 'status', 'c'], ['tempo', 'click', 'c'], ['tempo', 'cur', 'c'], ['cur', 'para', 'c'],
     ['click', 'log', 'c'], ['log', 'week', 'c']] },
 
-{ key: 'ttsu', name: 'TTSU-Dashboard', group: 'Apps', repo: 'TTSU-Dashboard', what: 'Festival mission-control dashboard',
-  stages: ['Data', 'Map', 'Lists', 'Display'],
-  nodes: [
-    [0, 'feed', 'Festival feed (every 15 s)', 'io'],
-    [1, 'map', 'Zone map', 'hotspots'],
-    [2, 'tasks', 'Tasks', 'checklist'],
-    [2, 'nodes', 'Node status', 'list', list('', 'Main stage · online|Food court · degraded|Gate B · offline')],
-    [2, 'activity', 'Activity', 'list', list('', 'Task done: Find the beacon|Gate B went offline')],
-    [3, 'tv', 'TV mode', 'toggle', tg('TV mode')]],
-  links: [['feed', 'map', 'c'], ['feed', 'tasks', 'c'], ['feed', 'nodes', 'c'], ['feed', 'activity', 'c'], ['map', 'tasks', 'c', 'pick a zone'], ['map', 'nodes', 'c'], ['tv', 'map', 'c', 'big-screen layout']] },
-
 { key: 'handoff', name: 'Handoff Desk', group: 'Apps', repo: 'handoff-desk', what: 'Writes Markdown handoffs when projects change',
   stages: ['Watch', 'Scan', 'Briefs', 'Decisions'],
   nodes: [

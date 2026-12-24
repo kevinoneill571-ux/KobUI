@@ -1,5 +1,5 @@
 /* <kernel-hotspots> — landmarks pinned over a map or picture; pick one, click it again to show all. Standalone: no imports, no globals.
-   Attributes: spots("Universal Eyes@18,30|Crystallize@81,29") — label@x,y in percent of the area
+   Attributes: spots("Main Stage@18,30|Food Court@81,29") — label@x,y in percent of the area
                icons("◉|◇")  optional glyph per spot
                states("ready|issue") optional status dot per spot: ready busy issue unknown
                value(index of the picked spot, -1 = none)  src(background image)  label(aria name)  disabled
@@ -7,7 +7,7 @@
    Keys:       arrows move between spots, Enter/Space picks, Escape clears
    Styling:    --kernel-panel --kernel-text --kernel-dim --kernel-accent --kernel-outline --kernel-btn,
                --kernel-ready --kernel-busy --kernel-issue --kernel-unknown, --width --height
-   (from TTSU-Dashboard's festival map landmarks) */
+   (from an event dashboard's map landmarks) */
 (() => {
   const TAG = 'kernel-hotspots';
   if (customElements.get(TAG)) return;
@@ -31,7 +31,7 @@ button[aria-pressed=true] .name{background:var(--kernel-accent,#e5203a);color:va
 
   class KernelHotspots extends HTMLElement {
     // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
-    static meta = { kind: "press", does: "pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard)", apps: ["TTSU-Dashboard"], events: ["change"] };
+    static meta = { kind: "press", does: "pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (an event dashboard's map)", apps: ["Event dashboard"], events: ["change"] };
     static observedAttributes = ['spots', 'icons', 'states', 'value', 'src', 'label'];
     constructor() {
       super();

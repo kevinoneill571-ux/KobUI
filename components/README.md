@@ -39,7 +39,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-dropzone | click/drop a file | Slice Lab | file |
 | kernel-filepicker | browse places (drives) and folders with big touch rows; tick files in any folders and confirm, `mode="folder"` to choose a folder, or `mode="file"` to pick one file (SliceBox's Import, Save project, Open project and Pull from project) | SliceBox | input, change |
 | kernel-history | Undo/Redo banner with host-controlled availability | Slice Lab | undo, redo |
-| kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (TTSU-Dashboard) | TTSU-Dashboard | change |
+| kernel-hotspots | pick one landmark pinned over a map or picture, click again to clear; optional icon and status dot per spot (an event dashboard's map) | Event dashboard | change |
 | kernel-insertslot | an insert slot holding one of a set of things (an effect) or nothing: tap its name to pick or empty it, its switch to turn it off and on; `selected` outlines it (SliceBox's FX page) | SliceBox | change |
 | kernel-list | pick one row of a list, each up to three lines; `search` adds a field that filters it (handoff-desk); `removable` adds a trash button per row (yadlos-wokshop); `marks` ticks rows already dealt with (SliceBox's Pull from project) | handoff-desk | input, change |
 | kernel-pad | drum pad with lit edge, sends velocity; `key` plays it from the computer keyboard (Slice Lab) | Slice Lab | trigger, release |
@@ -101,8 +101,8 @@ home's mark brightest. Pair it with a `kernel-toggle` for an on/off filter card 
 `<kernel-formant shift="0"></kernel-formant>` with a `kernel-toggle`. Set the graph's `shift` from the knob's
 `input` events; the dashed line stays at the original voice and the solid line shows where the peaks land.
 
-**Map hotspots** (from TTSU-Dashboard's festival map):
-`<kernel-hotspots src="map.jpg" spots="Universal Eyes@18,30|Crystallize@81,29" icons="◉|◇" states="ready|issue"></kernel-hotspots>`.
+**Map hotspots** (from an event dashboard's map):
+`<kernel-hotspots src="map.jpg" spots="Main Stage@18,30|Food Court@81,29" icons="◉|◇" states="ready|issue"></kernel-hotspots>`.
 Each spot is `label@x,y` in percent of the area. `value` is the picked index, `-1` for none; clicking the picked
 spot again or pressing Escape clears it. `states` takes `ready`, `busy`, `issue` or `unknown` per spot; the host
 works out each status. `change` carries `detail.value` and `detail.text`.
