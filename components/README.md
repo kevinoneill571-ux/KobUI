@@ -30,7 +30,7 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 
 | Kernel | Does one thing | From | Events |
 |---|---|---|---|
-| kernel-chain | a chain of effects in order, left to right: arrows move one earlier or later, × takes it out, free `slots` show dashed (funkadelic-astronaut's synth rack) | funkadelic-astronaut | change |
+| kernel-chain | a chain of effects in order, left to right: arrows move one earlier or later, × takes it out, free `slots` show dashed (a music game's synth rack) | Music game | change |
 | kernel-checklist | requirements marked met / not met / not documented / n/a, each with a note; `selectable` to pick a row (Implant Review Assistant) | Implant Review Assistant | change |
 | kernel-chip | tag with a label and an × to remove it (Slice Lab's pattern parts) | Slice Lab | change |
 | kernel-cliplane | timeline lane of clips sized by length: pick one, drag or move it earlier/later or remove it, with a playhead (yadlos-wokshop's Studio timeline and Merge tracks; `drag="false"` turns off drag-to-reorder; `ruler` adds a shared time ruler) | yadlos-wokshop | change |
@@ -48,11 +48,11 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | kernel-patternslots | a row of numbered pattern slots: tap to pick one, hold for its menu; stripes show each slot's parts, a dot the ones the song uses; `total` past `count` pages through banks of 16 with arrows (SliceBox's Seq page) | SliceBox | input, change |
 | kernel-prompt | labelled free-text box a few `lines` tall: `input` as you type, `change` on Enter, Shift+Enter for a new line (Pocket Drummer's vibe / notes for Claude) | Pocket Drummer | input, change |
 | kernel-quantize | playback quantize toggle and note division; `apply` adds a one-shot Quantize button that snaps a recorded pattern for good (`apply-only` shows just it; Slice Lab's Patterns page); `grid-only` shows just the 1/4–1/64 note menu (Slice Lab's top bar), which also holds 'Recorded hits play quantized' to switch on/off and reads Quantize Off while off (SliceLab) | Slice Lab | change |
-| kernel-reward | one achievement: `name`, `how` to earn it and progress (`value` of `goal`), then a button that collects the `prize` once; `collected` shows it as done (funkadelic-astronaut's Cosmic Collection) | funkadelic-astronaut | change |
+| kernel-reward | one achievement: `name`, `how` to earn it and progress (`value` of `goal`), then a button that collects the `prize` once; `collected` shows it as done (a music game's Cosmic Collection) | Music game | change |
 | kernel-sample-transfer | gold transfer action with sample or stem metadata | Crate-Digger · Slice Lab | transfer |
 | kernel-segmented | one of many (pills or tabs); `multiple`: each on/off, last one stays on (Slice Lab step pages); `tones` colours the picked option good/bad/warn (Implant Review Assistant) | Slice Lab · SSL strip · Implant Review Assistant | change |
 | kernel-shotlist | cut list: each shot's time range with a camera pick (yadlos-wokshop's Auto-Cut Performance) | yadlos-wokshop | change |
-| kernel-taptempo | tap a button in time to set a BPM, with a dot per beat of the bar; uneven taps start again, `key` taps from the computer keyboard and `clock` can follow a media player (funkadelic-astronaut's Rhythm panel) | funkadelic-astronaut | input, change |
+| kernel-taptempo | tap a button in time to set a BPM, with a dot per beat of the bar; uneven taps start again, `key` taps from the computer keyboard and `clock` can follow a media player (a music game's Rhythm panel) | Music game | input, change |
 | kernel-toggle | latching or momentary pill button | Slice Lab · openflowfm/widgets | change, press, release |
 | kernel-track-picker | tick list of arranged tracks, each with a picture of its blocks over the bars; muted ones start unticked; Select all / none (Slice Lab's Export) | Slice Lab | change |
 | kernel-transport | shared Play/Stop/Rec banner with target, count-in, and recording setup; `master` makes Play green (always the Grid arrangement, off when `empty-grid`) and Rec red, with a two-line Play/Rec note (Slice Lab) | Slice Lab | transport-action |
@@ -62,8 +62,8 @@ no imports, no shared state, styles sealed in Shadow DOM. Use only the ones you 
 | Kernel | Does one thing | From | Events |
 |---|---|---|---|
 | kernel-bar | thin bar with target marker (display) | Practice tracker · SSL strip | none |
-| kernel-beatring | a ring that closes on every beat and turns gold for beat one, thick while you are on the beat; the host sets `position` in beats (display; funkadelic-astronaut's timing ring) | funkadelic-astronaut | none |
-| kernel-dotscope | events as dots on a time line: across is when, height is spread, size is power; each dot arrives at its own time (display; funkadelic-astronaut's shot preview) | funkadelic-astronaut | none |
+| kernel-beatring | a ring that closes on every beat and turns gold for beat one, thick while you are on the beat; the host sets `position` in beats (display; a music game's timing ring) | Music game | none |
+| kernel-dotscope | events as dots on a time line: across is when, height is spread, size is power; each dot arrives at its own time (display; a music game's shot preview) | Music game | none |
 | kernel-formant | formant peaks before (dashed) and after a shift in semitones (display; Red-Shift's Formant card) | Red-Shift | none |
 | kernel-lattice | a living kagome lattice: singlet pairs that keep re-pairing, spinons when `energy` is above `gap`, braids around two visons flip a spinon's colour; click a site to break its pair. Geometry attributes: `visons` (pair/none/row/column/crystal/wide), `sector` (0–3, the four topological ground states), `defects` (none/pair/triangle/line/sublattice/cluster zinc holes; an odd count leaves a lone spinon), `temperature` (K: thermal spinon and vison pairs) and `vison-hop` (visons wander and annihilate). Display + click; CrystalShift's Herbertsmithite spin liquid | CrystalShift | input, change |
 | kernel-leds | LED ladder (display); `direction="dot"` lights only the nearest LED, a balance stack (Clarion 822 Hi Contour) | SSL strip · Clarion | none |
@@ -156,22 +156,22 @@ is changed and `reset()` puts them back. Moving a slider sends `input` (and `cha
 `start:angle`, and it runs to the next shot's start (the last one to `length`). Picking another camera sends `change`
 with `detail.index`, `detail.angle` and `detail.shots` (`[{start, angle}]`); set `.shots` to load a new cut.
 
-**Tap tempo** (from funkadelic-astronaut's Rhythm panel): `<kernel-taptempo beats="4" key="T"></kernel-taptempo>`.
+**Tap tempo** (from a music game's Rhythm panel): `<kernel-taptempo beats="4" key="T"></kernel-taptempo>`.
 Each counted tap sends `input` with `detail.count`, `needed` and `uneven`; from the fourth even tap on, `change` carries
 `detail.value` (BPM) and `detail.first` (when the first tap was, in seconds: beat one). To tap along to a player, set
 `el.clock = () => audio.currentTime`. Set `beat` (from 0) to light a dot as the bar goes round. `reset()` forgets the taps.
 
-**Achievement** (from funkadelic-astronaut's Cosmic Collection): `<kernel-reward name="Heavy Rotation" how="Free 5 gold-framed elites" value="3" goal="5" prize="+2 ◉"></kernel-reward>`. A button appears when `value` reaches `goal`; collecting sends `change` once and sets `collected`. The host keeps the record.
+**Achievement** (from a music game's Cosmic Collection): `<kernel-reward name="Heavy Rotation" how="Free 5 gold-framed elites" value="3" goal="5" prize="+2 ◉"></kernel-reward>`. A button appears when `value` reaches `goal`; collecting sends `change` once and sets `collected`. The host keeps the record.
 
-**Beat ring** (from funkadelic-astronaut's timing ring): `<kernel-beatring beats="4"></kernel-beatring>`. Every frame, set
+**Beat ring** (from a music game's timing ring): `<kernel-beatring beats="4"></kernel-beatring>`. Every frame, set
 `el.position = (audio.currentTime - first) * bpm / 60`. It closes on each beat, gold for beat one; `el.on` says whether you
 are within `window` beats of one (0.15). `still`, or reduced motion, keeps it one size.
 
-**Effects chain** (from funkadelic-astronaut's synth rack): `<kernel-chain items="Delay|Granulator" slots="4"></kernel-chain>`.
+**Effects chain** (from a music game's synth rack): `<kernel-chain items="Delay|Granulator" slots="4"></kernel-chain>`.
 The arrows and × change `items` and send `change` with `detail.action` (`move` or `remove`), `from`, `to`, `item` and the new
 `items` array. `add('Phase')` fills the first free slot and returns false when there is none. The app does the processing.
 
-**Dot scope** (from funkadelic-astronaut's shot preview): `<kernel-dotscope dots="0,0,1|0.25,0.4,0.6,alt|0.5,-0.4,0.3,dim square"></kernel-dotscope>`.
+**Dot scope** (from a music game's shot preview): `<kernel-dotscope dots="0,0,1|0.25,0.4,0.6,alt|0.5,-0.4,0.3,dim square"></kernel-dotscope>`.
 Each dot is `time,height,size,style`: seconds, spread either side of 0, power 0..1, and any of `alt`, `dim` and `square`. From
 script, set `el.dots = [{time, height, size, alt, dim, square}]`. `play()` shows them again, each at its own time.
 

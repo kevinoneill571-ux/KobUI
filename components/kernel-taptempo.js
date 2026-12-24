@@ -1,5 +1,5 @@
 /* <kernel-taptempo> — tap a button in time to set a tempo, with a dot for each beat of the bar. Standalone: no imports, no globals.
-   From funkadelic-astronaut's Rhythm panel. After enough even taps it works out the BPM; more taps refine it.
+   From a music game's Rhythm panel. After enough even taps it works out the BPM; more taps refine it.
    Uneven taps start again from the last one, a long gap starts a new count, and a double-hit is ignored.
    Attributes: value (BPM; absent = not set yet)  min(40) max(240)  decimals(1)  taps (how many it needs; 4)
                beats (dots, one per beat of the bar; 4, or 0 for none)  beat (the lit dot from 0; absent = none lit)
@@ -34,7 +34,7 @@ button:focus-visible{box-shadow:0 0 0 2px var(--kernel-accent,#5fe0c0)}
 
   class KernelTapTempo extends HTMLElement {
     // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
-    static meta = { kind: "press", does: "tap a button in time to set a BPM, with a dot per beat of the bar; uneven taps start again, `key` taps from the computer keyboard and `clock` can follow a media player (funkadelic-astronaut's Rhythm panel)", apps: ["funkadelic-astronaut"], events: ["input", "change"] };
+    static meta = { kind: "press", does: "tap a button in time to set a BPM, with a dot per beat of the bar; uneven taps start again, `key` taps from the computer keyboard and `clock` can follow a media player (a music game's Rhythm panel)", apps: ["Music game"], events: ["input", "change"] };
     static observedAttributes = ['value', 'min', 'max', 'decimals', 'taps', 'beats', 'beat', 'label', 'key', 'disabled'];
     constructor() {
       super();

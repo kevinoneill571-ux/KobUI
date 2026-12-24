@@ -1,5 +1,5 @@
 /* <kernel-beatring> — a ring that closes on every beat: act when it shuts. Gold for beat one of the bar. Display only.
-   From funkadelic-astronaut's timing ring. It keeps no time itself: the host sets position from its own clock. Standalone: no imports, no globals.
+   From a music game's timing ring. It keeps no time itself: the host sets position from its own clock. Standalone: no imports, no globals.
    Attributes: position (in beats from beat one: 5.5 is halfway between the 6th and 7th beats)  beats (per bar; 4)
                window (how close to the beat counts as on it, in beats; 0.15)  label
                still (keep the ring one size and only light it on the beat; reduced motion does this by itself)
@@ -22,7 +22,7 @@ circle{fill:none;vector-effect:non-scaling-stroke}
 
   class KernelBeatRing extends HTMLElement {
     // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
-    static meta = { kind: "show", does: "a ring that closes on every beat and turns gold for beat one, thick while you are on the beat; the host sets `position` in beats (display; funkadelic-astronaut's timing ring)", apps: ["funkadelic-astronaut"], events: [] };
+    static meta = { kind: "show", does: "a ring that closes on every beat and turns gold for beat one, thick while you are on the beat; the host sets `position` in beats (display; a music game's timing ring)", apps: ["Music game"], events: [] };
     static observedAttributes = ['position', 'beats', 'window', 'still', 'label'];
     constructor() {
       super();

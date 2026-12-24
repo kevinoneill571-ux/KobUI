@@ -1,5 +1,5 @@
 /* <kernel-reward> — one achievement: its name, how to earn it, how far along it is, then a button to collect it once.
-   From funkadelic-astronaut's Cosmic Collection. It keeps no record of its own: the host stores what was collected. Standalone: no imports, no globals.
+   From a music game's Cosmic Collection. It keeps no record of its own: the host stores what was collected. Standalone: no imports, no globals.
    Attributes: name how prize ("+3 ◉") · value goal (progress, default 0 of 1) · collected · disabled
      The button appears when value reaches goal. Until then the prize is only shown. With a goal of 1 the count is hidden.
    Methods:    collect() does what the button does; it returns false when there is nothing to collect
@@ -28,7 +28,7 @@ button:disabled{opacity:.45;cursor:default}
 
   class KernelReward extends HTMLElement {
     // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
-    static meta = { kind: "press", does: "one achievement: `name`, `how` to earn it and progress (`value` of `goal`), then a button that collects the `prize` once; `collected` shows it as done (funkadelic-astronaut's Cosmic Collection)", apps: ["funkadelic-astronaut"], events: ["change"] };
+    static meta = { kind: "press", does: "one achievement: `name`, `how` to earn it and progress (`value` of `goal`), then a button that collects the `prize` once; `collected` shows it as done (a music game's Cosmic Collection)", apps: ["Music game"], events: ["change"] };
     static observedAttributes = ['name', 'how', 'prize', 'value', 'goal', 'collected', 'disabled'];
     constructor() {
       super();

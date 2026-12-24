@@ -1,5 +1,5 @@
 /* <kernel-dotscope> — events as dots on a time line: left to right is when, height is spread, size is power. Display only.
-   From funkadelic-astronaut's synth rack, where it previews every echo and grain one shot turns into. Standalone: no imports, no globals.
+   From a music game's synth rack, where it previews every echo and grain one shot turns into. Standalone: no imports, no globals.
    Attributes: dots="time,height,size,style|..."  time in seconds; height either side of 0 (up is positive); size 0..1 (default 0.5);
                  style is any of: alt (second colour), dim (might not happen), square
                span (seconds across; default fits the last dot)  spread (height at the edge; default fits the furthest dot)
@@ -25,7 +25,7 @@ i.square{border-radius:0}
 
   class KernelDotScope extends HTMLElement {
     // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
-    static meta = { kind: "show", does: "events as dots on a time line: across is when, height is spread, size is power; each dot arrives at its own time (display; funkadelic-astronaut's shot preview)", apps: ["funkadelic-astronaut"], events: [] };
+    static meta = { kind: "show", does: "events as dots on a time line: across is when, height is spread, size is power; each dot arrives at its own time (display; a music game's shot preview)", apps: ["Music game"], events: [] };
     static observedAttributes = ['dots', 'span', 'spread', 'label'];
     constructor() {
       super();

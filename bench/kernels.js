@@ -188,27 +188,27 @@ const T = {
              } },
   drop:   { name: 'Sample box', g: 'basic', html: '<kernel-dropzone style="width:200px"></kernel-dropzone>',
             listen: ['file'], ins: [], outs: ['loaded'], fromEvent: () => ({ loaded: 1 }) },
-  // funkadelic-astronaut's Rhythm panel: tap a tempo. tempo is 0..1 from min to max BPM; beat 0..1 moves along the dots
+  // A music game's Rhythm panel: tap a tempo. tempo is 0..1 from min to max BPM; beat 0..1 moves along the dots
   taptempo: { name: 'Tap tempo', g: 'basic', html: '<kernel-taptempo value="120" beats="4"></kernel-taptempo>',
             listen: ['change'], ins: ['tap', 'beat'], outs: ['tempo', 'tapped'],
             read: el => ({ tempo: ((el.value ?? el.min) - el.min) / ((el.max - el.min) || 1) }),
             fromEvent: el => ({ tempo: ((el.value ?? el.min) - el.min) / ((el.max - el.min) || 1) }),
             setup: m => m.part.addEventListener('input', () => pulse(m, 'tapped', 1)),
             write: (el, p, n, m) => { if (p === 'tap') { if (rising(m, p, n)) el.tap(); } else el.beat = Math.min(el.beats - 1, Math.floor(n * el.beats)); } },
-  // funkadelic-astronaut's synth rack: effects in order. filled is how full the chain is
+  // A music game's synth rack: effects in order. filled is how full the chain is
   chain:  { name: 'Effects chain', g: 'basic', html: '<kernel-chain label="Effects" items="Delay|Granulator|Phase" slots="4" style="--width:440px"></kernel-chain>',
             listen: ['change'], ins: [], outs: ['filled', 'changed'],
             read: el => ({ filled: el.items.length / el.slots }), fromEvent: el => ({ filled: el.items.length / el.slots }),
             setup: m => m.part.addEventListener('change', () => pulse(m, 'changed', 1)) },
-  // funkadelic-astronaut's shot preview: a trigger plays the dots again
+  // A music game's shot preview: a trigger plays the dots again
   dotscope: { name: 'Dot scope', g: 'basic', html: '<kernel-dotscope label="Echoes" dots="0,0,1|0.25,0.35,0.6|0.25,-0.35,0.6|0.5,0.7,0.4,alt|0.5,-0.7,0.4,alt|0.75,0,0.3,dim square" style="--width:240px"></kernel-dotscope>',
             ins: ['play'], outs: [], write: (el, p, n, m) => { if (rising(m, p, n)) el.play(); } },
-  // funkadelic-astronaut's Collection: progress 0..1 fills it, and collecting sends a pulse. A trigger on reset makes it new again
+  // A music game's Collection: progress 0..1 fills it, and collecting sends a pulse. A trigger on reset makes it new again
   reward: { name: 'Achievement', g: 'basic', html: '<kernel-reward name="Heavy Rotation" how="Reach the goal, then collect" value="0" goal="5" prize="+2" style="--width:240px"></kernel-reward>',
             ins: ['progress', 'reset'], outs: ['collected'],
             setup: m => m.part.addEventListener('change', () => pulse(m, 'collected', 1)),
             write: (el, p, n, m) => { if (p === 'reset') { if (rising(m, p, n)) el.collected = false; } else el.value = n * el.goal; } },
-  // funkadelic-astronaut's timing ring: position 0..1 runs through one bar
+  // A music game's timing ring: position 0..1 runs through one bar
   beatring: { name: 'Beat ring', g: 'basic', html: '<kernel-beatring label="On the beat"></kernel-beatring>',
             ins: ['position'], outs: [], write: (el, p, n) => { el.position = n * el.beats; } },
   // Pocket Drummer's vibe / notes box: Return sends the text

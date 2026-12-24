@@ -1,5 +1,5 @@
 /* <kernel-chain> — a chain of things in order (effects), left to right, with arrows to reorder them and × to take one out.
-   From funkadelic-astronaut's synth rack, where the order of the effects changes the sound. Standalone: no imports, no globals.
+   From a music game's synth rack, where the order of the effects changes the sound. Standalone: no imports, no globals.
    Attributes: items="Delay|Granulator" (in order)  slots (how many fit; 4)  empty ("Empty": what a free slot says)
                label (names the chain for screen readers)  disabled
    Properties: items (an array of names), full (true when no slot is free)
@@ -29,7 +29,7 @@ button:disabled{opacity:.3;cursor:default;border-color:var(--kernel-outline,#556
 
   class KernelChain extends HTMLElement {
     // Catalogue facts. components/README.md is written from these: run tools/catalogue.sh
-    static meta = { kind: "press", does: "a chain of effects in order, left to right: arrows move one earlier or later, × takes it out, free `slots` show dashed (funkadelic-astronaut's synth rack)", apps: ["funkadelic-astronaut"], events: ["change"] };
+    static meta = { kind: "press", does: "a chain of effects in order, left to right: arrows move one earlier or later, × takes it out, free `slots` show dashed (a music game's synth rack)", apps: ["Music game"], events: ["change"] };
     static observedAttributes = ['items', 'slots', 'empty', 'label', 'disabled'];
     constructor() {
       super();
