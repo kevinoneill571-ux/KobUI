@@ -30,6 +30,7 @@ const canvas = $('canvas'), stage = $('stage'), wires = $('wires');
 const mods = new Map(); let cables = [], nextId = 1, selMod = null, selCable = null, zTop = 2;
 const undoStack = [];
 const KEY = 'kernel-patch-bench-v2';
+// Every control whose value a saved patch keeps. A new kernel with a value to keep goes in this list.
 const VAL_TAGS = 'kernel-knob,kernel-fader,kernel-field,kernel-toggle,kernel-segmented,kernel-xypad,kernel-quantize,kernel-taptempo,kernel-waveform[editable],kernel-waveform[crop]';
 const getVals = m => qa(m, VAL_TAGS).map(e => e.tagName === 'KERNEL-XYPAD' ? [e.x, e.y] : e.tagName === 'KERNEL-TOGGLE' ? (e.hasAttribute('momentary') ? 0 : +e.on) : e.value);
 const setVals = (m, vals) => qa(m, VAL_TAGS).forEach((e, i) => {
